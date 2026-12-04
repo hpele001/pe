@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04 11:18:22",
+  "updated_at": "2026-12-04 11:18:26",
   "links": {
     "pfps/cert": {
       "short_url": "https://hpele001.github.io/pe/pfps/cert/",
@@ -9,6 +9,15 @@
       "image": "",
       "created_at": "2026-12-04 11:18:22",
       "updated_at": "2026-12-04 11:18:22"
+    },
+    "pfps/cert-s": {
+      "short_url": "https://hpele001.github.io/pe/pfps/cert-s/",
+      "title": "彭福國小｜體育休閒能力認證－學生查詢",
+      "description": "輸入班級、座號與學號查詢個人認證進度與點數（學號可至新北校園通查詢）",
+      "url": "https://script.google.com/macros/s/AKfycbyd2Q-90aJ3S9IGJcM6G_Oy6lP5vhWnbSPnjYBscOcs88m1k8fnET5zkT_1NCi3RGUQ/exec?page=student",
+      "image": "",
+      "created_at": "2026-12-04 11:18:26",
+      "updated_at": "2026-12-04 11:18:26"
     }
   }
 }
