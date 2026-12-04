@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04 11:18:37",
+  "updated_at": "2026-12-04 11:27:40",
   "links": {
     "pfps/cert": {
       "short_url": "https://hpele001.github.io/pe/pfps/cert/",
@@ -45,6 +45,15 @@
       "image": "",
       "created_at": "2026-12-04 11:18:37",
       "updated_at": "2026-12-04 11:18:37"
+    },
+    "pfps/track": {
+      "short_url": "https://hpele001.github.io/pe/pfps/track/",
+      "title": "彭福國小｜品格田徑隊成績管理與列印系統",
+      "description": "教練專用：雙軌成績登錄、歷年進步追蹤與A4一鍵列印（107～115學年度）",
+      "url": "https://script.google.com/macros/s/AKfycbzYoM4PzftS35-NlYSXvMSn6ZNFBR7dbqWRFL0IM36QP5Ba0Zw5DgBfD4vErwUtJXlo/exec",
+      "image": "",
+      "created_at": "2026-12-04 11:27:40",
+      "updated_at": "2026-12-04 11:27:40"
     }
   }
 }
