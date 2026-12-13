@@ -1,0 +1,30 @@
+{
+  "id": "/pe/pfps/cert-t/",
+  "name": "教師認證登錄｜彭福國小體育休閒能力認證",
+  "short_name": "教師認證",
+  "start_url": "/pe/pfps/cert-t/",
+  "scope": "/pe/pfps/cert-t/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
+  "icons": [
+    {
+      "src": "/pe/pfps/cert-icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pe/pfps/cert-icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pe/pfps/cert-icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
