@@ -1,0 +1,32 @@
+{
+  "id": "/pe/pfps/track/",
+  "name": "彭福國小品格田徑隊｜成績管理與列印",
+  "short_name": "彭福田徑",
+  "description": "彭福國小品格田徑隊成績紀錄、查詢、通知單與一鍵列印系統",
+  "start_url": "/pe/pfps/track/",
+  "scope": "/pe/pfps/track/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#C2410C",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "/pe/pfps/track/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pe/pfps/track/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pe/pfps/track/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
