@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04 11:27:40",
+  "updated_at": "2026-12-13 16:31:37",
   "links": {
     "pfps/cert": {
       "short_url": "https://hpele001.github.io/pe/pfps/cert/",
@@ -54,6 +54,15 @@
       "image": "",
       "created_at": "2026-12-04 11:27:40",
       "updated_at": "2026-12-04 11:27:40"
+    },
+    "pfps/track-sheet": {
+      "short_url": "https://hpele001.github.io/pe/pfps/track-sheet/",
+      "title": "彭福國小｜品格田徑隊成績－後台試算表",
+      "description": "彭福國小品格田徑隊成績資料庫試算表（系統自動同步，僅供查閱與備份）",
+      "url": "https://docs.google.com/spreadsheets/d/1nLI-KgATJhu7rqfUgLv2Rvx2sO-cd1GhmwhzyCso3JE/edit",
+      "image": "",
+      "created_at": "2026-12-13 16:31:37",
+      "updated_at": "2026-12-13 16:31:37"
     }
   }
 }
