@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>彭福國小 寒暑假行政輪值排班系統</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --aqua-splash: #85CED1;
+      --aqua-soft: #E8F7F8;
+      --aqua-border: #CEE8EA;
+      --deep-teal: #29696C;
+      --deep-teal-hover: #1F5457;
+      --deep-navy: #122F40;
+      --muted-slate: #5C7480;
+      --mist-bg: #F5FAFB;
+      --warm-coral: #D96B52;
+      --coral-soft: #FDF2EF;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--mist-bg);
+      color: var(--deep-navy);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .aqua-top-bar {
+      background: linear-gradient(90deg, #85CED1 0%, #6BBCC0 50%, #85CED1 100%);
+    }
+
+    .btn-primary {
+      background-color: var(--deep-teal);
+      color: #ffffff;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover {
+      background-color: var(--deep-teal-hover);
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .surface {
+      background-color: #ffffff;
+      border: 1px solid #DCEDEF;
+      box-shadow: 0 2px 12px rgba(18, 47, 64, 0.035);
+    }
+
+    .dept-entry-card {
+      background-color: #ffffff;
+      border: 1.5px solid #DCEDEF;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .dept-entry-card:hover {
+      border-color: var(--aqua-splash);
+      box-shadow: 0 8px 24px rgba(41, 105, 108, 0.09);
+      transform: translateY(-2px);
+    }
+
+    .duty-card-mine {
+      background-color: var(--aqua-soft);
+      border: 2px solid var(--aqua-splash);
+    }
+
+    /* Official A4 Preview Table */
+    .official-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-family: 'DFKai-SB', 'BiauKai', 'Noto Sans TC', serif;
+      color: #000000;
+    }
+    .official-table th,
+    .official-table td {
+      border: 1px solid #000000;
+      text-align: center;
+      vertical-align: middle;
+      padding: 3px 2px;
+      word-break: break-word;
+    }
+    .official-holiday-bg {
+      background-color: #D9D9D9 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .official-duty-hl {
+      background-color: #FFFF00 !important;
+      font-weight: 700;
+      padding: 0 2px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .official-red {
+      color: #C00000 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="aqua-top-bar h-1.5 w-full"></div>
+
+  <!-- ========================================================= -->
+  <!-- PASSCODE GATE (014775)                                    -->
+  <!-- ========================================================= -->
+  <div id="passcode-gate" class="hidden fixed inset-0 z-50 bg-[#F5FAFB] flex items-center justify-center p-5">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 border border-[#CEE8EA] shadow-xl space-y-5 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-[#E8F7F8] text-[#29696C] flex items-center justify-center mx-auto">
+        <i data-lucide="shield-check" class="w-6 h-6"></i>
+      </div>
+      <div class="space-y-1.5">
+        <h1 class="text-xl font-bold text-[#122F40]">彭福國小 行政輪值排班</h1>
+        <p class="text-xs text-[#5C7480]">為保護校內同仁輪值與分機資訊，請輸入學校代碼進入</p>
+      </div>
+      <form id="passcode-form" class="space-y-3">
+        <input
+          id="passcode-input"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="請輸入學校代碼"
+          class="w-full text-center tracking-[0.25em] text-lg font-bold rounded-2xl border border-[#CEE8EA] bg-[#F5FAFB] px-4 py-3 text-[#122F40] focus:outline-none focus:border-[#29696C]"
+        />
+        <p id="passcode-error" class="hidden text-xs font-semibold text-[#D96B52]"></p>
+        <button id="passcode-submit-btn" type="submit" class="btn-primary w-full py-3 rounded-2xl text-sm font-semibold">
+          進入系統
+        </button>
+      </form>
+      <p class="text-[11px] text-[#5C7480]">驗證一次後此裝置會自動記住，不須重複輸入</p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOADING OVERLAY (ONLY ON FIRST EMPTY LOAD)                -->
+  <!-- ========================================================= -->
+  <div id="initial-loading" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
+    <div class="w-10 h-10 rounded-2xl bg-[#E8F7F8] flex items-center justify-center animate-pulse">
+      <i data-lucide="calendar-clock" class="w-5 h-5 text-[#29696C]"></i>
+    </div>
+    <p class="text-sm font-semibold text-[#122F40]">正在開啟班表，請稍候...</p>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 1: CLEAR DEPARTMENT ENTRY PORTAL                   -->
+  <!-- ========================================================= -->
+  <div id="screen-entry" class="hidden flex-1 flex flex-col justify-between max-w-3xl w-full mx-auto px-5 py-10 sm:py-14">
+    <div>
+      <div class="text-center space-y-2.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#CEE8EA] text-xs font-semibold text-[#29696C] shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-[#85CED1]"></span>
+          <span id="entry-period-badge">載入中...</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#122F40]">
+          彭福國小 行政輪值排班
+        </h1>
+        <p class="text-sm text-[#5C7480]">
+          請選擇您的處室進入選班，免登入、點兩下就能完成
+        </p>
+      </div>
+
+      <div id="entry-dept-grid" class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="entry-quick-lookup-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#CEE8EA] text-sm font-semibold text-[#122F40] hover:bg-[#E8F7F8] transition-colors shadow-sm">
+          <i data-lucide="phone-call" class="w-4 h-4 text-[#29696C]"></i>
+          <span>查詢今日各處室誰值班（含分機）</span>
+        </button>
+      </div>
+    </div>
+
+    <footer class="mt-12 pt-6 border-t border-[#E2F0F2] text-center space-y-2">
+      <button id="pantone-tip-btn-entry" type="button" class="inline-flex items-center gap-1.5 text-xs text-[#5C7480] hover:text-[#122F40] transition-colors bg-white px-3 py-1 rounded-full border border-[#DCEDEF]">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#85CED1]"></span>
+        <span>小彩蛋：介面採用 2027 Pantone 年度代表色「水漾藍 Aqua Splash」</span>
+        <i data-lucide="info" class="w-3 h-3 text-[#29696C]"></i>
+      </button>
+      <p id="entry-fullday-notice" class="text-[11px] text-[#5C7480]/85"></p>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 2: MINIMALIST OFFICE DUTY PICKER                   -->
+  <!-- ========================================================= -->
+  <div id="screen-office" class="hidden flex-1 flex flex-col">
+    <header class="bg-white/95 backdrop-blur border-b border-[#DCEDEF] sticky top-0 z-30">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="back-to-entry-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#5C7480] hover:text-[#122F40] hover:bg-[#F5FAFB] transition-colors shrink-0">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>處室</span>
+          </button>
+          <div class="h-4 w-px bg-[#DCEDEF]"></div>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <h1 id="office-header-title" class="text-base sm:text-lg font-bold text-[#122F40] truncate">學務處</h1>
+              <span id="office-lock-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FDF2EF] text-[#D96B52]">
+                <i data-lucide="lock" class="w-3 h-3"></i>已鎖定
+              </span>
+            </div>
+            <p id="office-header-subtitle" class="text-[11px] text-[#5C7480] truncate"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="refresh-data-btn" type="button" title="更新最新班表" class="inline-flex items-center justify-center p-2 rounded-xl text-xs font-semibold text-[#5C7480] hover:text-[#122F40] hover:bg-[#E8F7F8] transition-colors">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-[#29696C]"></i>
+          </button>
+          <button id="office-quick-lookup-btn" type="button" title="查詢全校今日值班" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#5C7480] hover:text-[#122F40] hover:bg-[#E8F7F8] transition-colors">
+            <i data-lucide="phone-call" class="w-4 h-4 text-[#29696C]"></i>
+            <span class="hidden sm:inline">全校值班</span>
+          </button>
+          <button id="open-advanced-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#F5FAFB] border border-[#CEE8EA] text-[#122F40] hover:bg-[#E8F7F8] transition-colors">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#29696C]"></i>
+            <span>管理與進階</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+      <div id="hr-notice-banner" class="hidden rounded-2xl bg-[#FDF2EF] border border-[#F2C6BC] px-4 py-3 flex items-center justify-between gap-3 text-xs text-[#122F40]">
+        <div class="flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-[#D96B52] shrink-0"></i>
+          <span>本表先前曾送交人事室，調整後請記得由「管理與進階」重新列印或知會人事室更新。</span>
+        </div>
+        <button id="dismiss-hr-notice-btn" type="button" class="font-semibold text-[#D96B52] shrink-0">知道了</button>
+      </div>
+
+      <section id="swap-banner-container" class="hidden space-y-2.5"></section>
+
+      <!-- STEP 1 -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-[#122F40] flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#85CED1] text-[#122F40] text-xs font-bold">1</span>
+            點一下您的名字
+          </h2>
+          <span id="office-progress-text" class="text-xs font-semibold text-[#29696C]"></span>
+        </div>
+        <div id="member-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-[#122F40] flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#85CED1] text-[#122F40] text-xs font-bold">2</span>
+            選擇輪值日期
+          </h2>
+          <button id="toggle-calendar-btn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-[#29696C] hover:underline">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            <span id="toggle-calendar-label">看完整寒假月曆</span>
+          </button>
+        </div>
+
+        <p id="office-rule-hint" class="text-xs text-[#5C7480] -mt-1"></p>
+
+        <div id="duty-cards-list" class="space-y-2.5"></div>
+
+        <div id="full-calendar-panel" class="hidden surface rounded-2xl p-4 overflow-x-auto">
+          <div id="full-calendar-container" class="min-w-[540px]"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="max-w-3xl w-full mx-auto px-4 py-6 text-center space-y-2">
+      <button id="pantone-tip-btn-office" type="button" class="inline-flex items-center gap-1.5 text-[11px] text-[#5C7480] hover:text-[#122F40]">
+        <span class="inline-block w-2 h-2 rounded-full bg-[#85CED1]"></span>
+        <span>2027 Pantone 水漾藍 Aqua Splash 設計</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ADVANCED & ADMIN TOOLBOX                           -->
+  <!-- ========================================================= -->
+  <div id="advanced-modal" class="hidden fixed inset-0 z-50 bg-[#122F40]/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-[#DCEDEF]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#DCEDEF]">
+        <div>
+          <h3 id="adv-modal-title" class="text-base font-bold text-[#122F40]">學務處・管理與進階工具</h3>
+          <p class="text-xs text-[#5C7480]">給承辦人與主任使用的輸出、調班、規則設定與紀錄</p>
+        </div>
+        <button data-close-modal="advanced-modal" type="button" class="text-[#5C7480] hover:text-[#122F40] p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex border-b border-[#DCEDEF] px-4 pt-2 gap-1 overflow-x-auto bg-[#F5FAFB]">
+        <button data-adv-tab="export" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap">輸出與分享</button>
+        <button data-adv-tab="adjust" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap">調班與代接</button>
+        <button data-adv-tab="rules" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap">規則與名單</button>
+        <button data-adv-tab="logs" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap">異動紀錄</button>
+      </div>
+
+      <div class="overflow-y-auto p-5 text-sm flex-1">
+        <!-- Tab 1 -->
+        <div id="adv-panel-export" class="space-y-3">
+          <div class="p-4 rounded-2xl bg-[#F5FAFB] border border-[#DCEDEF] space-y-2.5">
+            <h4 class="font-bold text-[#122F40]">交件與公佈欄列印</h4>
+            <p class="text-xs text-[#5C7480]">自動還原人事室原 Word 檔格式（含處室名稱、說明 1～3 點與列印時間）。</p>
+            <button id="open-print-btn" type="button" class="btn-primary w-full py-2.5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>預覽並列印 A4 正式輪值表</span>
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-[#DCEDEF] space-y-2.5">
+            <h4 class="font-bold text-[#122F40]">LINE 群組協作分享</h4>
+            <p class="text-xs text-[#5C7480]">連結已自動加上跳開 LINE 內建瀏覽器參數，同仁點擊更順手。</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="copy-line-btn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-[#E8F7F8] text-[#29696C] hover:bg-[#D4EFF1] inline-flex items-center justify-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>複製 LINE 班表摘要</span>
+              </button>
+              <button id="copy-link-btn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-[#F5FAFB] border border-[#CEE8EA] text-[#122F40] hover:bg-[#E8F7F8] inline-flex items-center justify-center gap-1.5">
+                <i data-lucide="link" class="w-3.5 h-3.5 text-[#29696C]"></i>
+                <span>複製本處室專屬網址</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="period-switcher-box" class="hidden p-4 rounded-2xl bg-white border border-[#DCEDEF] space-y-2">
+            <h4 class="font-bold text-[#122F40] text-xs">切換查看期別</h4>
+            <select id="period-select" class="w-full rounded-xl border border-[#CEE8EA] px-3 py-2 text-xs font-semibold text-[#122F40] bg-[#F5FAFB]"></select>
+          </div>
+        </div>
+
+        <!-- Tab 2 -->
+        <div id="adv-panel-adjust" class="hidden space-y-5">
+          <div class="space-y-2.5">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">口頭講好・快速直接對調</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="direct-swap-a" class="rounded-xl border border-[#CEE8EA] px-3 py-2 text-xs text-[#122F40] bg-white"></select>
+              <select id="direct-swap-b" class="rounded-xl border border-[#CEE8EA] px-3 py-2 text-xs text-[#122F40] bg-white"></select>
+            </div>
+            <button id="exec-direct-swap-btn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-[#E8F7F8] text-[#29696C] hover:bg-[#D4EFF1]">立即互換兩日人員</button>
+          </div>
+
+          <div class="space-y-2.5 pt-4 border-t border-[#E8F7F8]">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">各輪值日「空窗代接」與「請假／代班備註」</h4>
+            <p class="text-xs text-[#5C7480]">人數較少的處室遇到無人值班日可直接指定他處室代接電話；備註預設僅內部查看。</p>
+            <div id="adv-days-adjust-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3 -->
+        <div id="adv-panel-rules" class="hidden space-y-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">排班規則與送件鎖定</h4>
+              <div class="flex items-center gap-1.5">
+                <button id="preset-1day-btn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#E8F7F8] text-[#29696C]">互助 (1天/1人)</button>
+                <button id="preset-2day-btn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F5FAFB] text-[#5C7480]">公文 (2天/2人)</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block">
+                <span class="text-xs text-[#5C7480]">每人應選天數</span>
+                <input id="setting-quota" type="number" min="1" max="5" class="mt-1 w-full rounded-xl border border-[#CEE8EA] px-3 py-2 text-sm font-semibold" />
+              </label>
+              <label class="block">
+                <span class="text-xs text-[#5C7480]">每日名額上限</span>
+                <input id="setting-max-per-day" type="number" min="1" max="5" class="mt-1 w-full rounded-xl border border-[#CEE8EA] px-3 py-2 text-sm font-semibold" />
+              </label>
+            </div>
+            <label class="flex items-center justify-between p-3 rounded-xl bg-[#F5FAFB] border border-[#DCEDEF] cursor-pointer">
+              <div>
+                <span class="font-semibold text-[#122F40] block text-xs">鎖定本期班表（已送人事室）</span>
+                <span class="text-[11px] text-[#5C7480]">鎖定後主畫面唯讀；解鎖異動會提醒通知人事室</span>
+              </div>
+              <input id="setting-locked" type="checkbox" class="w-5 h-5 accent-[#29696C]" />
+            </label>
+            <button id="save-rules-btn" type="button" class="btn-primary w-full py-2 rounded-xl text-xs font-semibold">套用規則與鎖定設定</button>
+          </div>
+
+          <div class="space-y-2.5 pt-4 border-t border-[#E8F7F8]">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">當日校園重要活動標註（全校共用）</h4>
+            <div id="settings-events-list" class="space-y-2"></div>
+            <button id="save-events-btn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-[#E8F7F8] text-[#29696C]">儲存活動標註</button>
+          </div>
+
+          <div class="space-y-2.5 pt-4 border-t border-[#E8F7F8]">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">本處室輪值名單（主任與組長・僅存校內分機）</h4>
+            <div id="settings-roster-list" class="space-y-1.5"></div>
+            <div class="grid grid-cols-12 gap-2">
+              <input id="new-member-title" type="text" placeholder="職稱" class="col-span-5 rounded-xl border border-[#CEE8EA] px-2.5 py-2 text-xs" />
+              <input id="new-member-name" type="text" placeholder="姓名" class="col-span-3 rounded-xl border border-[#CEE8EA] px-2.5 py-2 text-xs" />
+              <input id="new-member-ext" type="text" placeholder="分機" class="col-span-2 rounded-xl border border-[#CEE8EA] px-2 py-2 text-xs" />
+              <button id="add-member-btn" type="button" class="col-span-2 btn-primary py-2 rounded-xl text-xs font-semibold">新增</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4 -->
+        <div id="adv-panel-logs" class="hidden space-y-2">
+          <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">最近異動紀錄</h4>
+          <div id="settings-log-list" class="space-y-1.5 text-xs text-[#5C7480]"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: QUICK FULL-SCHOOL DUTY LOOKUP                      -->
+  <!-- ========================================================= -->
+  <div id="lookup-modal" class="hidden fixed inset-0 z-50 bg-[#122F40]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl border border-[#DCEDEF]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#DCEDEF]">
+        <div class="flex items-center gap-2">
+          <i data-lucide="phone-call" class="w-4 h-4 text-[#29696C]"></i>
+          <h3 class="text-base font-bold text-[#122F40]">全校四處室輪值快查</h3>
+        </div>
+        <button data-close-modal="lookup-modal" type="button" class="text-[#5C7480] hover:text-[#122F40] p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="overflow-y-auto p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[#5C7480]">選擇查詢日期</span>
+          <select id="quick-day-select" class="text-xs font-bold bg-[#F5FAFB] border border-[#CEE8EA] text-[#122F40] rounded-xl px-3 py-1.5"></select>
+        </div>
+        <div id="today-quick-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: SWAP REQUEST                                       -->
+  <!-- ========================================================= -->
+  <div id="swap-modal" class="hidden fixed inset-0 z-50 bg-[#122F40]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-[#DCEDEF]">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-[#122F40]">提出換班請求</h3>
+        <button data-close-modal="swap-modal" type="button" class="text-[#5C7480] hover:text-[#122F40] p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="swap-modal-body" class="space-y-3 text-sm text-[#122F40]"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: PANTONE COLOR STORY                                -->
+  <!-- ========================================================= -->
+  <div id="pantone-modal" class="hidden fixed inset-0 z-50 bg-[#122F40]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-[#DCEDEF]">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-[#85CED1] border border-[#29696C]/15 shrink-0"></div>
+          <div>
+            <p class="text-[11px] font-semibold text-[#29696C] uppercase tracking-wider">Pantone 2027 Color of the Year</p>
+            <h3 class="text-base font-bold text-[#122F40]">水漾藍 Aqua Splash（14-4812）</h3>
+          </div>
+        </div>
+        <button data-close-modal="pantone-modal" type="button" class="text-[#5C7480] hover:text-[#122F40] p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="mt-3.5 text-sm leading-relaxed text-[#5C7480]">
+        本系統採用 2027 年 Pantone 年度代表色「水漾藍（<code class="px-1.5 py-0.5 rounded bg-[#E8F7F8] text-[#122F40]">#85CED1</code>）」搭配高對比深海藍文字，讓大家在寒暑假排班時視覺清爽無負擔；需要印出交給人事室時，點選「管理與進階 → A4 正式表」會自動切換回正式公文格式。
+      </p>
+      <div class="mt-4 flex justify-end">
+        <button data-close-modal="pantone-modal" type="button" class="btn-primary px-4 py-2 rounded-xl text-sm font-semibold">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: OFFICIAL A4 PRINT PREVIEW                          -->
+  <!-- ========================================================= -->
+  <div id="print-modal" class="hidden fixed inset-0 z-50 bg-[#122F40]/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#DCEDEF]">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-[#DCEDEF]">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h3 class="text-base font-bold text-[#122F40]">A4 正式輪值表預覽</h3>
+          <label class="inline-flex items-center gap-1.5 text-xs text-[#5C7480] cursor-pointer">
+            <input id="print-include-notes" type="checkbox" class="accent-[#29696C]" />
+            <span>一併印出內部備註</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="trigger-print-btn" type="button" class="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>列印 / 另存 PDF</span>
+          </button>
+          <button data-close-modal="print-modal" type="button" class="text-[#5C7480] hover:text-[#122F40] p-1.5">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div class="overflow-y-auto p-4 sm:p-6 bg-[#F5FAFB]">
+        <div id="print-preview-canvas" class="bg-white p-6 sm:p-8 shadow-sm border border-gray-200 max-w-[210mm] mx-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-xl bg-[#122F40] text-white text-sm font-medium shadow-lg"></div>
+  </div>
+
+  <script>
+    (function () {
+      const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwwDnXN-s5gAdNjGORpttWc9kaTFujl2YwyyY-_iq6CbGT-Q6_B5Lnx3INTAIfgFjYx/exec';
+      const SHARE_BASE_URL = 'https://hpele001.github.io/pe/pfps/duty/';
+      const STORAGE_CODE_KEY = 'pfps_duty_code_v1';
+      const STORAGE_CACHE_KEY = 'pfps_duty_snapshot_v1';
+      const STORAGE_MEMBER_KEY = 'pfps_duty_selected_members_v1';
+
+      const DEPTS = [
+        { id: '學務處', icon: 'shield-check', desc: '主任與生教、活動、體育、環保組' },
+        { id: '教務處', icon: 'book-open', desc: '主任與課研、教學、註冊、資訊組' },
+        { id: '輔導處', icon: 'heart-handshake', desc: '主任與輔導、親師、特教組' },
+        { id: '總務處', icon: 'building-2', desc: '主任與事務、出納組' }
+      ];
+      const DEPT_NAMES = DEPTS.map((d) => d.id);
+      const DOW_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const initDeptParam = urlParams.get('dept');
+      const initPeriodParam = urlParams.get('period') || '';
+      const initSwapIdParam = urlParams.get('swapId') || '';
+
+      const state = {
+        code: localStorage.getItem(STORAGE_CODE_KEY) || '',
+        screen: DEPT_NAMES.includes(initDeptParam) ? 'office' : 'entry',
+        currentDept: DEPT_NAMES.includes(initDeptParam) ? initDeptParam : '學務處',
+        requestedPeriod: initPeriodParam,
+        pendingSwapId: initSwapIdParam,
+        showFullCalendar: false,
+        activeAdvTab: 'export',
+        quickLookupDate: '',
+        lastFetchAt: 0,
+        selectedMemberByDept: loadSavedMembers(),
+        hrNoticeByDept: {},
+        periods: [],
+        periodInfo: null,
+        calendarDays: [],
+        dayEvents: {},
+        rosters: { 學務處: [], 教務處: [], 輔導處: [], 總務處: [] },
+        rules: {
+          學務處: { quotaPerPerson: 1, maxPerDay: 1, locked: false, everLocked: false },
+          教務處: { quotaPerPerson: 1, maxPerDay: 1, locked: false, everLocked: false },
+          輔導處: { quotaPerPerson: 1, maxPerDay: 1, locked: false, everLocked: false },
+          總務處: { quotaPerPerson: 1, maxPerDay: 1, locked: false, everLocked: false }
+        },
+        assignments: { 學務處: {}, 教務處: {}, 輔導處: {}, 總務處: {} },
+        swapRequests: [],
+        logs: []
+      };
+
+      function loadSavedMembers() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_MEMBER_KEY) || '{}') || {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveSelectedMember(dept, name) {
+        state.selectedMemberByDept[dept] = name;
+        try {
+          localStorage.setItem(STORAGE_MEMBER_KEY, JSON.stringify(state.selectedMemberByDept));
+        } catch (e) {}
+      }
+
+      function getDutyDays() {
+        return state.calendarDays.filter((d) => d.type === '輪值日');
+      }
+
+      function getCurrentMember() {
+        const dept = state.currentDept;
+        const roster = state.rosters[dept] || [];
+        const saved = state.selectedMemberByDept[dept];
+        if (roster.some((m) => m.name === saved)) return saved;
+        return roster[0] ? roster[0].name : '';
+      }
+
+      function findMemberExt(dept, name) {
+        const m = (state.rosters[dept] || []).find((x) => x.name === name);
+        return m && m.ext ? `#${m.ext}` : '';
+      }
+
+      function getMemberPickedDates(dept, memberName) {
+        const deptMap = state.assignments[dept] || {};
+        return getDutyDays().filter((d) => (deptMap[d.date]?.members || []).includes(memberName));
+      }
+
+      function getDeptCompletion(dept) {
+        const roster = state.rosters[dept] || [];
+        const quota = state.rules[dept]?.quotaPerPerson || 1;
+        const done = roster.filter((m) => getMemberPickedDates(dept, m.name).length >= quota).length;
+        return { done, total: roster.length };
+      }
+
+      function getProxyDutiesForDept(targetDept, dateStr) {
+        return DEPT_NAMES.filter((other) => {
+          if (other === targetDept) return false;
+          const slot = state.assignments[other]?.[dateStr];
+          return slot && slot.proxyDept === targetDept;
+        });
+      }
+
+      function nowFullTimestamp() {
+        const d = new Date();
+        return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-inner').textContent = msg;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2800);
+      }
+
+      function copyTextSafe(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(successMsg),
+            () => fallbackCopy(text, successMsg)
+          );
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (e) {
+          showToast('請手動複製內容');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function buildGoogleCalUrl(dayObj, dept) {
+        const ymd = dayObj.date.replace(/-/g, '');
+        const pTitle = state.periodInfo ? state.periodInfo.title : '行政輪值';
+        const timeRange = (state.periodInfo?.dutyTimeRange || '13:00-16:00').split('-');
+        const tStart = (timeRange[0] || '13:00').replace(':', '') + '00';
+        const tEnd = (timeRange[1] || '16:00').replace(':', '') + '00';
+        const title = encodeURIComponent(`彭福國小 ${dept} ${pTitle}`);
+        const details = encodeURIComponent(`${pTitle}（${dept}），時段 ${state.periodInfo?.dutyTimeRange || '13:00-16:00'}。`);
+        const loc = encodeURIComponent(`${state.periodInfo?.schoolName || '新北市樹林區彭福國小'} ${dept}`);
+        return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${ymd}T${tStart}/${ymd}T${tEnd}&details=${details}&location=${loc}`;
+      }
+
+      function buildShareUrl(dept, extraParams = '') {
+        const pCode = state.periodInfo ? state.periodInfo.periodCode : state.requestedPeriod;
+        return `${SHARE_BASE_URL}?dept=${encodeURIComponent(dept)}&period=${encodeURIComponent(pCode)}${extraParams}&openExternalBrowser=1`;
+      }
+
+      // =========================================================
+      // API COMMUNICATION & OPTIMISTIC SYNC
+      // =========================================================
+      async function callApi(action, payload = {}) {
+        const body = JSON.stringify({
+          action,
+          code: state.code,
+          periodCode: state.periodInfo ? state.periodInfo.periodCode : state.requestedPeriod,
+          ...payload
+        });
+        const resp = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body
+        });
+        if (!resp.ok) throw new Error('網路連線不穩');
+        return await resp.json();
+      }
+
+      function applyServerData(data) {
+        if (!data) return;
+        state.periods = data.periods || [];
+        state.periodInfo = data.periodInfo || null;
+        state.calendarDays = data.calendarDays || [];
+        state.dayEvents = data.dayEvents || {};
+        state.rosters = data.rosters || state.rosters;
+        state.rules = data.rules || state.rules;
+        state.assignments = data.assignments || state.assignments;
+        state.swapRequests = data.swapRequests || [];
+        state.logs = data.logs || [];
+        state.lastFetchAt = Date.now();
+
+        const dutyDays = getDutyDays();
+        if (dutyDays.length && !dutyDays.some((d) => d.date === state.quickLookupDate)) {
+          state.quickLookupDate = dutyDays[0].date;
+        }
+
+        // 若從換班邀請連結進入，自動切換身分為受邀人
+        if (state.pendingSwapId) {
+          const targetReq = state.swapRequests.find((r) => r.id === state.pendingSwapId && r.status === '待確認');
+          if (targetReq) {
+            state.currentDept = targetReq.dept;
+            state.screen = 'office';
+            saveSelectedMember(targetReq.dept, targetReq.toMember);
+          }
+          state.pendingSwapId = '';
+        }
+
+        try {
+          localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify({ periodCode: state.periodInfo?.periodCode, data }));
+        } catch (e) {}
+      }
+
+      async function loadInitialData(showLoadingSpinner = false) {
+        if (showLoadingSpinner && !state.periodInfo) {
+          document.getElementById('initial-loading').classList.remove('hidden');
+        }
+        try {
+          const res = await callApi('getInitialData', { periodCode: state.requestedPeriod });
+          if (res.authError) {
+            localStorage.removeItem(STORAGE_CODE_KEY);
+            state.code = '';
+            showPasscodeGate(res.message || '請重新輸入學校代碼');
+            return false;
+          }
+          if (!res.ok) {
+            showToast(res.message || '讀取資料失敗');
+            return false;
+          }
+          applyServerData(res.data);
+          document.getElementById('initial-loading').classList.add('hidden');
+          renderApp();
+          return true;
+        } catch (err) {
+          document.getElementById('initial-loading').classList.add('hidden');
+          showToast('目前網路連線較慢，請稍後再試');
+          return false;
+        }
+      }
+
+      async function runWriteAction(action, payload, optimisticFn) {
+        const backupSnapshot = JSON.stringify({
+          assignments: state.assignments,
+          rules: state.rules,
+          dayEvents: state.dayEvents,
+          swapRequests: state.swapRequests,
+          rosters: state.rosters
+        });
+
+        if (optimisticFn) {
+          optimisticFn();
+          renderApp();
+        }
+
+        try {
+          const res = await callApi(action, payload);
+          if (res.authError) {
+            localStorage.removeItem(STORAGE_CODE_KEY);
+            showPasscodeGate(res.message);
+            return;
+          }
+          if (!res.ok) {
+            const restored = JSON.parse(backupSnapshot);
+            Object.assign(state, restored);
+            showToast(res.message || '操作未完成，已為您恢復畫面');
+            if (res.conflict) await loadInitialData(false);
+            else renderApp();
+            return;
+          }
+          if (res.needsHrNotice && payload.dept) {
+            state.hrNoticeByDept[payload.dept] = true;
+          }
+          applyServerData(res.data);
+          renderApp();
+          if (!document.getElementById('advanced-modal').classList.contains('hidden')) {
+            renderAdvancedModal();
+          }
+          if (res.message) showToast(res.message);
+        } catch (err) {
+          const restored = JSON.parse(backupSnapshot);
+          Object.assign(state, restored);
+          renderApp();
+          showToast('儲存時網路中斷，請重新點選一次');
+        }
+      }
+
+      // =========================================================
+      // PASSCODE GATE
+      // =========================================================
+      function showPasscodeGate(errorMsg = '') {
+        document.getElementById('initial-loading').classList.add('hidden');
+        document.getElementById('screen-entry').classList.add('hidden');
+        document.getElementById('screen-office').classList.add('hidden');
+        document.getElementById('passcode-gate').classList.remove('hidden');
+        const errEl = document.getElementById('passcode-error');
+        if (errorMsg) {
+          errEl.textContent = errorMsg;
+          errEl.classList.remove('hidden');
+        } else {
+          errEl.classList.add('hidden');
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      document.getElementById('passcode-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const val = document.getElementById('passcode-input').value.trim();
+        if (!val) return;
+        const btn = document.getElementById('passcode-submit-btn');
+        btn.disabled = true;
+        btn.textContent = '確認中...';
+        state.code = val;
+        try {
+          const res = await callApi('verifyCode');
+          if (res.ok) {
+            localStorage.setItem(STORAGE_CODE_KEY, val);
+            document.getElementById('passcode-gate').classList.add('hidden');
+            await loadInitialData(true);
+          } else {
+            state.code = '';
+            const errEl = document.getElementById('passcode-error');
+            errEl.textContent = res.message || '學校代碼不正確';
+            errEl.classList.remove('hidden');
+          }
+        } catch (err) {
+          const errEl = document.getElementById('passcode-error');
+          errEl.textContent = '連線發生問題，請稍後再試';
+          errEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '進入系統';
+        }
+      });
+
+      // =========================================================
+      // RENDER: SCREEN 1 (ENTRY PORTAL)
+      // =========================================================
+      function renderEntryScreen() {
+        const dutyDays = getDutyDays();
+        const rangeText = dutyDays.length ? `${dutyDays[0].md} – ${dutyDays[dutyDays.length - 1].md}` : '';
+        const pTitle = state.periodInfo ? state.periodInfo.title.replace('表', '') : '行政輪值';
+        document.getElementById('entry-period-badge').textContent = rangeText ? `${pTitle}（${rangeText}）` : pTitle;
+        document.getElementById('entry-fullday-notice').textContent = state.periodInfo?.fullDayNotice || '';
+
+        const grid = document.getElementById('entry-dept-grid');
+        grid.innerHTML = DEPTS.map((d) => {
+          const { done, total } = getDeptCompletion(d.id);
+          const allDone = total > 0 && done === total;
+          const locked = state.rules[d.id]?.locked;
+
+          return `
+            <button type="button" data-enter-dept="${d.id}" class="dept-entry-card rounded-2xl p-5 text-left flex flex-col justify-between gap-4 group">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[#E8F7F8] text-[#29696C] group-hover:bg-[#85CED1] group-hover:text-[#122F40] transition-colors">
+                    <i data-lucide="${d.icon}" class="w-5 h-5"></i>
+                  </span>
+                  <div>
+                    <h2 class="text-lg font-bold text-[#122F40]">${d.id}</h2>
+                    <p class="text-xs text-[#5C7480] mt-0.5">${d.desc}</p>
+                  </div>
+                </div>
+                <i data-lucide="arrow-right" class="w-5 h-5 text-[#85CED1] group-hover:text-[#29696C] group-hover:translate-x-0.5 transition-all shrink-0 mt-1"></i>
+              </div>
+              <div class="flex items-center justify-between pt-3 border-t border-[#F0F7F8]">
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold ${allDone ? 'text-[#29696C]' : 'text-[#5C7480]'}">
+                  <span class="w-2 h-2 rounded-full ${allDone ? 'bg-[#29696C]' : 'bg-[#85CED1]'}"></span>
+                  ${allDone ? '全員已完成登記' : `已登記 ${done} / ${total} 位`}
+                </span>
+                ${locked ? '<span class="text-[11px] font-semibold text-[#D96B52] bg-[#FDF2EF] px-2 py-0.5 rounded-full">已鎖定</span>' : '<span class="text-xs font-semibold text-[#29696C]">進入選班</span>'}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // =========================================================
+      // RENDER: SCREEN 2 (MINIMALIST OFFICE VIEW)
+      // =========================================================
+      function renderOfficeScreen() {
+        const dept = state.currentDept;
+        const rule = state.rules[dept];
+        const roster = state.rosters[dept] || [];
+        const me = getCurrentMember();
+        const dutyDays = getDutyDays();
+        const rangeText = dutyDays.length ? `${dutyDays[0].md} – ${dutyDays[dutyDays.length - 1].md}` : '';
+        const pTitle = state.periodInfo ? state.periodInfo.title.replace('表', '') : '行政輪值';
+
+        document.getElementById('office-header-title').textContent = dept;
+        document.getElementById('office-header-subtitle').textContent = rangeText ? `${pTitle}（${rangeText}）` : pTitle;
+        document.getElementById('office-lock-badge').classList.toggle('hidden', !rule.locked);
+        document.getElementById('hr-notice-banner').classList.toggle('hidden', !state.hrNoticeByDept[dept]);
+
+        const { done, total } = getDeptCompletion(dept);
+        document.getElementById('office-progress-text').textContent =
+          total > 0 && done === total ? '全員已完成 ✓' : `已完成 ${done} / ${total} 位`;
+
+        const timeRange = state.periodInfo?.dutyTimeRange || '13:00–16:00';
+        document.getElementById('office-rule-hint').textContent = rule.locked
+          ? '本期班表已鎖定送交人事室，目前為唯讀檢視（如需調整請點右上角「管理與進階」）。'
+          : `每人選 ${rule.quotaPerPerson} 天・時段 ${timeRange}（${state.periodInfo?.fullDayNotice || ''}）`;
+
+        renderSwapBanner();
+
+        document.getElementById('member-picker-grid').innerHTML = roster
+          .map((m) => {
+            const picked = getMemberPickedDates(dept, m.name);
+            const isDone = picked.length >= rule.quotaPerPerson;
+            const isMe = m.name === me;
+            const statusText = picked.length ? picked.map((d) => d.md).join('、') : '未選';
+
+            return `
+              <button type="button" data-member="${m.name}" class="member-btn text-left px-3.5 py-2.5 rounded-2xl border transition-all ${
+                isMe
+                  ? 'bg-[#E8F7F8] border-[#85CED1] ring-2 ring-[#85CED1]/60'
+                  : 'bg-white border-[#DCEDEF] hover:bg-[#F5FAFB]'
+              }">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-sm text-[#122F40] truncate">${m.name}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                    isDone ? 'bg-white text-[#29696C]' : 'bg-[#FDF2EF] text-[#D96B52]'
+                  }">${statusText}</span>
+                </div>
+                <div class="text-[11px] text-[#5C7480] mt-0.5 truncate">${m.title}</div>
+              </button>
+            `;
+          })
+          .join('');
+
+        const myPickedCount = getMemberPickedDates(dept, me).length;
+        document.getElementById('duty-cards-list').innerHTML = dutyDays.map((day) => {
+          const slot = state.assignments[dept]?.[day.date] || { members: [], proxyDept: '', note: '' };
+          const isMine = slot.members.includes(me);
+          const isFull = slot.members.length >= rule.maxPerDay;
+          const otherMember = slot.members.find((m) => m !== me) || '';
+          const dayEvent = state.dayEvents[day.date] || '';
+          const proxyForOthers = getProxyDutiesForDept(dept, day.date);
+
+          let rightControl = '';
+          if (rule.locked) {
+            rightControl = isMine
+              ? `<a href="${buildGoogleCalUrl(day, dept)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#29696C] text-white">加行事曆</a>`
+              : `<span class="text-xs text-[#5C7480]">已鎖定</span>`;
+          } else if (isMine) {
+            rightControl = `
+              <div class="flex items-center gap-2">
+                <a href="${buildGoogleCalUrl(day, dept)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-[#CEE8EA] text-[#29696C] hover:bg-[#F5FAFB]">加行事曆</a>
+                <button type="button" data-cancel-date="${day.date}" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-[#E5B8AD] text-[#D96B52] hover:bg-[#FDF2EF]">改選別天</button>
+              </div>
+            `;
+          } else if (!isFull) {
+            const reachedQuota = myPickedCount >= rule.quotaPerPerson;
+            rightControl = `
+              <button type="button" data-pick-date="${day.date}" class="btn-primary px-4 py-2 rounded-xl text-sm font-semibold ${reachedQuota ? 'opacity-50' : ''}">
+                選這一天
+              </button>
+            `;
+          } else {
+            rightControl = `
+              <button type="button" data-swap-target-date="${day.date}" data-swap-target-member="${otherMember}" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F5FAFB] border border-[#CEE8EA] text-[#29696C] hover:bg-[#E8F7F8]">
+                跟${otherMember}換班
+              </button>
+            `;
+          }
+
+          let whoLine = '';
+          if (slot.members.length) {
+            whoLine = `<span class="font-bold text-[#122F40]">${slot.members.join('、')}</span>${isMine ? ' <span class="text-xs font-semibold text-[#29696C]">（您）</span>' : ''}`;
+          } else if (slot.proxyDept) {
+            whoLine = `<span class="text-xs font-semibold text-[#29696C]">由${slot.proxyDept}代接電話</span>`;
+          } else {
+            whoLine = `<span class="text-xs text-[#5C7480]">尚未有人登記</span>`;
+          }
+
+          return `
+            <div class="rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-all ${isMine ? 'duty-card-mine' : 'surface'}">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 ${
+                  isMine ? 'bg-[#85CED1] text-[#122F40]' : 'bg-[#F5FAFB] text-[#122F40] border border-[#E2F0F2]'
+                }">
+                  <span class="text-base font-bold leading-none">${day.md}</span>
+                  <span class="text-[11px] font-medium mt-1 opacity-80">週${DOW_NAMES[day.dow]}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm truncate">${whoLine}</div>
+                  <div class="flex flex-wrap gap-1.5 mt-1">
+                    ${dayEvent ? `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-[#29696C] bg-[#E8F7F8] px-2 py-0.5 rounded-md">${dayEvent}</span>` : ''}
+                    ${proxyForOthers.length ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D96B52] bg-[#FDF2EF] px-2 py-0.5 rounded-md">另協助代接：${proxyForOthers.join('、')}</span>` : ''}
+                  </div>
+                  ${slot.note ? `<div class="mt-1 text-[11px] text-[#5C7480] truncate">備註：${slot.note}</div>` : ''}
+                </div>
+              </div>
+              <div class="shrink-0 self-end sm:self-center">${rightControl}</div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('full-calendar-panel').classList.toggle('hidden', !state.showFullCalendar);
+        document.getElementById('toggle-calendar-label').textContent = state.showFullCalendar ? '收合完整月曆' : '看完整寒假月曆';
+        if (state.showFullCalendar) renderFullCalendar();
+      }
+
+      function renderSwapBanner() {
+        const container = document.getElementById('swap-banner-container');
+        const dept = state.currentDept;
+        const me = getCurrentMember();
+        const dutyDays = getDutyDays();
+        const pending = state.swapRequests.filter((r) => r.dept === dept && r.status === '待確認');
+
+        if (!pending.length) {
+          container.classList.add('hidden');
+          container.innerHTML = '';
+          return;
+        }
+
+        container.classList.remove('hidden');
+        container.innerHTML = pending
+          .map((req) => {
+            const fDay = dutyDays.find((d) => d.date === req.fromDate) || { md: req.fromDate };
+            const tDay = dutyDays.find((d) => d.date === req.toDate) || { md: req.toDate };
+            const isTarget = req.toMember === me;
+            const isSender = req.fromMember === me;
+            return `
+              <div class="rounded-2xl bg-[#FDF2EF] border border-[#F2C6BC] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div class="text-xs sm:text-sm">
+                  <p class="font-bold text-[#122F40]">換班邀請：${req.fromMember}（${fDay.md}）⇄ ${req.toMember}（${tDay.md}）</p>
+                  <p class="text-xs text-[#5C7480] mt-0.5">${isTarget ? '同事想跟您交換輪值日，是否同意？' : isSender ? '等待對方確認中，您可隨時撤回。' : `等待 ${req.toMember} 確認中`}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${isTarget ? `<button type="button" data-swap-action="accept" data-swap-id="${req.id}" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold">同意互換</button><button type="button" data-swap-action="reject" data-swap-id="${req.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-[#E5B8AD] text-[#D96B52]">婉拒</button>` : ''}
+                  ${isSender ? `<button type="button" data-swap-action="copy" data-swap-id="${req.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-[#CEE8EA] text-[#29696C]">複製通知</button><button type="button" data-swap-action="withdraw" data-swap-id="${req.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-[#E5B8AD] text-[#D96B52]">撤回</button>` : ''}
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderFullCalendar() {
+        const dept = state.currentDept;
+        const container = document.getElementById('full-calendar-container');
+        const headers = ['日', '一', '二', '三', '四', '五', '六'];
+        let html = '<div class="grid grid-cols-7 gap-1">';
+        html += headers
+          .map((h, i) => `<div class="text-center text-xs font-bold py-1.5 rounded-lg ${i === 0 || i === 6 ? 'bg-[#FDF2EF] text-[#D96B52]' : 'bg-[#E8F7F8] text-[#122F40]'}">週${h}</div>`)
+          .join('');
+
+        state.calendarDays.forEach((day) => {
+          const isDuty = day.type === '輪值日';
+          const isHoliday = day.type === '例假日' || day.type === '春節';
+          const slot = isDuty ? state.assignments[dept]?.[day.date] : null;
+          const names = slot ? slot.members.join('、') : '';
+
+          html += `
+            <div class="rounded-xl p-1.5 min-h-[66px] border flex flex-col justify-between ${
+              isDuty ? 'bg-[#E8F7F8] border-[#85CED1]' : isHoliday ? 'bg-[#F1F5F9] border-[#E2E8F0]' : 'bg-white border-[#EEF6F7]'
+            }">
+              <span class="text-[11px] font-bold ${isHoliday ? 'text-[#D96B52]' : 'text-[#122F40]'}">${day.md}</span>
+              <div class="text-[11px] leading-tight ${isHoliday ? 'text-[#D96B52]' : 'text-[#5C7480]'}">
+                ${isDuty ? (names ? `<strong class="text-[#122F40]">${names}</strong>` : slot?.proxyDept ? `${slot.proxyDept}代接` : '空缺') : day.label}
+              </div>
+            </div>
+          `;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+      }
+
+      // =========================================================
+      // RENDER: MODALS
+      // =========================================================
+      function renderLookupModal() {
+        const dutyDays = getDutyDays();
+        const sel = document.getElementById('quick-day-select');
+        sel.innerHTML = dutyDays.map((d) => `<option value="${d.date}">${d.md}（週${DOW_NAMES[d.dow]}）</option>`).join('');
+        sel.value = state.quickLookupDate;
+
+        document.getElementById('today-quick-grid').innerHTML = DEPT_NAMES.map((dept) => {
+          const slot = state.assignments[dept]?.[state.quickLookupDate] || { members: [], proxyDept: '', note: '' };
+          let body = '';
+          if (slot.members.length) {
+            body = slot.members.map((m) => `<strong class="text-[#122F40]">${m}</strong> <span class="text-xs text-[#5C7480]">${findMemberExt(dept, m)}</span>`).join('、');
+          } else if (slot.proxyDept) {
+            body = `<span class="text-xs font-semibold text-[#29696C]">由${slot.proxyDept}代接電話</span>`;
+          } else {
+            body = `<span class="text-xs text-[#D96B52]">尚未登記</span>`;
+          }
+          return `
+            <div class="p-3.5 rounded-xl bg-[#F5FAFB] border border-[#DCEDEF]">
+              <div class="text-xs font-semibold text-[#5C7480]">${dept}</div>
+              <div class="text-sm mt-1">${body}</div>
+              ${slot.note ? `<div class="text-[11px] text-[#5C7480] mt-1">備註：${slot.note}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAdvancedModal() {
+        const dept = state.currentDept;
+        const rule = state.rules[dept];
+        const roster = state.rosters[dept] || [];
+        const otherDepts = DEPT_NAMES.filter((d) => d !== dept);
+        const dutyDays = getDutyDays();
+
+        document.getElementById('adv-modal-title').textContent = `${dept}・管理與進階工具`;
+
+        document.querySelectorAll('.adv-tab-btn').forEach((btn) => {
+          const active = btn.dataset.advTab === state.activeAdvTab;
+          btn.className = `adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap transition-colors ${
+            active ? 'bg-white text-[#29696C] border-t border-x border-[#DCEDEF]' : 'text-[#5C7480] hover:text-[#122F40]'
+          }`;
+        });
+        ['export', 'adjust', 'rules', 'logs'].forEach((t) => {
+          document.getElementById(`adv-panel-${t}`).classList.toggle('hidden', state.activeAdvTab !== t);
+        });
+
+        // 期別切換（若超過 1 個期別顯示）
+        const pBox = document.getElementById('period-switcher-box');
+        if (state.periods.length > 1) {
+          pBox.classList.remove('hidden');
+          const pSel = document.getElementById('period-select');
+          pSel.innerHTML = state.periods.map((p) => `<option value="${p.periodCode}">${p.periodCode}（${p.title}）</option>`).join('');
+          pSel.value = state.periodInfo?.periodCode || '';
+        } else {
+          pBox.classList.add('hidden');
+        }
+
+        // Adjust Tab
+        const filled = [];
+        dutyDays.forEach((d) => {
+          (state.assignments[dept]?.[d.date]?.members || []).forEach((m) => filled.push({ date: d.date, md: d.md, dow: d.dow, member: m }));
+        });
+        const optHtml = filled.length
+          ? filled.map((s) => `<option value="${s.date}|${s.member}">${s.md}(週${DOW_NAMES[s.dow]}) — ${s.member}</option>`).join('')
+          : '<option value="">尚無已排定班次</option>';
+        document.getElementById('direct-swap-a').innerHTML = optHtml;
+        document.getElementById('direct-swap-b').innerHTML = optHtml;
+        if (filled.length >= 2) document.getElementById('direct-swap-b').selectedIndex = 1;
+
+        document.getElementById('adv-days-adjust-list').innerHTML = dutyDays.map((d) => {
+          const slot = state.assignments[dept]?.[d.date] || { members: [], proxyDept: '', note: '' };
+          const isZero = slot.members.length === 0;
+          return `
+            <div class="p-3 rounded-xl bg-[#F5FAFB] border border-[#DCEDEF] space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <strong class="text-[#122F40]">${d.md}（週${DOW_NAMES[d.dow]}）</strong>
+                <span class="${isZero ? 'text-[#D96B52] font-semibold' : 'text-[#29696C] font-semibold'}">${isZero ? '空窗日' : slot.members.join('、')}</span>
+              </div>
+              ${
+                isZero
+                  ? `<select data-proxy-date="${d.date}" class="proxy-select w-full text-xs rounded-lg border border-[#CEE8EA] bg-white px-2.5 py-1.5">
+                      <option value="">不指定代接處室</option>
+                      ${otherDepts.map((od) => `<option value="${od}" ${slot.proxyDept === od ? 'selected' : ''}>由${od}代接電話</option>`).join('')}
+                    </select>`
+                  : ''
+              }
+              <div class="flex gap-1.5">
+                <input type="text" data-inline-note-date="${d.date}" value="${slot.note || ''}" placeholder="內部備註（如：公差、請假）" class="flex-1 text-xs rounded-lg border border-[#CEE8EA] bg-white px-2.5 py-1.5" />
+                <button type="button" data-save-inline-note="${d.date}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#CEE8EA] text-[#29696C] hover:bg-[#E8F7F8]">存備註</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Rules Tab
+        document.getElementById('setting-quota').value = rule.quotaPerPerson;
+        document.getElementById('setting-max-per-day').value = rule.maxPerDay;
+        document.getElementById('setting-locked').checked = rule.locked;
+
+        document.getElementById('settings-events-list').innerHTML = dutyDays.map(
+          (d) => `
+          <div class="flex items-center gap-2">
+            <span class="w-16 text-xs font-bold text-[#122F40] shrink-0">${d.md}(${DOW_NAMES[d.dow]})</span>
+            <input type="text" data-event-date="${d.date}" value="${state.dayEvents[d.date] || ''}" placeholder="如：冬令營、寒訓" class="event-input flex-1 rounded-lg border border-[#CEE8EA] px-2.5 py-1.5 text-xs" />
+          </div>
+        `
+        ).join('');
+
+        document.getElementById('settings-roster-list').innerHTML = roster
+          .map(
+            (m) => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#F5FAFB] border border-[#E8F7F8] text-xs">
+              <span><span class="text-[#5C7480] mr-1.5">${m.title}</span><strong class="text-[#122F40]">${m.name}</strong>${m.ext ? ` <span class="text-[#5C7480]">#${m.ext}</span>` : ''}</span>
+              <button type="button" data-remove-member-name="${m.name}" class="text-[#D96B52] font-semibold">移除</button>
+            </div>
+          `
+          )
+          .join('');
+
+        // Logs Tab
+        const deptLogs = state.logs.filter((l) => l.dept === dept);
+        document.getElementById('settings-log-list').innerHTML = deptLogs.length
+          ? deptLogs.map((l) => `<div class="flex justify-between gap-2 py-1.5 border-b border-[#F0F7F8]"><span>${l.text}</span><span class="shrink-0 opacity-75">${l.time}</span></div>`).join('')
+          : '<p>尚無異動紀錄</p>';
+      }
+
+      function buildOfficialA4Html(includeNotes) {
+        const dept = state.currentDept;
+        const pInfo = state.periodInfo || {};
+        const schoolName = pInfo.schoolName || '新北市樹林區彭福國小';
+        const periodTitle = pInfo.title || '寒假下午輪值表';
+        const officialNotes = pInfo.notes || [];
+        const officialFooter = pInfo.footerText || '';
+
+        const weeks = [];
+        for (let i = 0; i < state.calendarDays.length; i += 7) weeks.push(state.calendarDays.slice(i, i + 7));
+
+        // 週數越多時自動微調列高，確保 2 人＋備註依然穩定塞進單張 A4
+        const cellHeight = weeks.length >= 6 ? 54 : 62;
+
+        let rowsHtml = '';
+        weeks.forEach((week) => {
+          rowsHtml += '<tr><td style="font-weight:700;">日期</td>';
+          week.forEach((d) => {
+            const isRed = d.dow === 0 || d.dow === 6;
+            rowsHtml += `<td class="${isRed ? 'official-red official-holiday-bg' : ''}" style="font-weight:600; font-size:11.5px;">${d.md}</td>`;
+          });
+          rowsHtml += `</tr><tr style="height:${cellHeight}px;"><td style="font-weight:700; line-height:1.2;">下午輪<br/>值人員</td>`;
+          week.forEach((d) => {
+            const isHoliday = d.type === '例假日' || d.type === '春節';
+            if (d.type === '輪值日') {
+              const slot = state.assignments[dept]?.[d.date] || { members: [], proxyDept: '', note: '' };
+              const names = slot.members.join('、');
+              const displayMain = names || (slot.proxyDept ? `（由${slot.proxyDept}代接）` : '');
+              const nameSize = slot.members.length >= 2 ? '12px' : names ? '13.5px' : '10.5px';
+              const noteLine = includeNotes && slot.note ? `<div style="font-size:9.5px; color:#333; margin-top:2px; line-height:1.15;">(${slot.note})</div>` : '';
+              rowsHtml += `<td style="vertical-align:top; text-align:left; padding:3px;"><div><span class="official-duty-hl" style="font-size:10.5px;">輪值人員：</span></div><div style="text-align:center; font-size:${nameSize}; font-weight:700; margin-top:4px; line-height:1.2;">${displayMain}</div>${noteLine}</td>`;
+            } else {
+              rowsHtml += `<td class="${isHoliday ? 'official-holiday-bg official-red' : ''}" style="font-size:12px;">${d.label}</td>`;
+            }
+          });
+          rowsHtml += '</tr>';
+        });
+
+        return `
+          <div>
+            <h1 style="text-align:center; font-size:19px; font-weight:700; margin:0 0 8px 0; font-family:'DFKai-SB','BiauKai','Noto Sans TC',serif; color:#000;">
+              ${schoolName} <u>&nbsp;${dept}&nbsp;</u> ${periodTitle}
+            </h1>
+            <table class="official-table" style="font-size:11.5px;">
+              <thead>
+                <tr style="height:28px;">
+                  <th style="width:11%;">星期</th>
+                  <th class="official-red official-holiday-bg">星期日</th>
+                  <th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th>
+                  <th class="official-red official-holiday-bg">星期六</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr>
+                  <td colspan="8" style="text-align:left; padding:6px 8px; font-size:11px; line-height:1.45;">
+                    <div style="font-weight:700;">說明：</div>
+                    ${officialNotes.map((n) => `<div>${n}</div>`).join('')}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:11px; font-family:'DFKai-SB','BiauKai','Noto Sans TC',serif; color:#000;">
+              <span>${officialFooter}</span>
+              <span style="color:#444; font-size:10px;">列印時間：${nowFullTimestamp()}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function openStandalonePrintWindow() {
+        const includeNotes = document.getElementById('print-include-notes').checked;
+        const bodyHtml = buildOfficialA4Html(includeNotes);
+        const docHtml = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>${state.currentDept} 輪值表列印</title>
+  <style>
+    @page { size: A4 portrait; margin: 9mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: #fff; color: #000; font-family: 'DFKai-SB', 'BiauKai', 'Noto Sans TC', serif; }
+    .official-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-family: 'DFKai-SB', 'BiauKai', 'Noto Sans TC', serif; color: #000; }
+    .official-table th, .official-table td { border: 1px solid #000; text-align: center; vertical-align: middle; padding: 3px 2px; word-break: break-word; }
+    .official-holiday-bg { background-color: #D9D9D9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .official-duty-hl { background-color: #FFFF00 !important; font-weight: 700; padding: 0 2px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .official-red { color: #C00000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  </style>
+</head>
+<body>
+  ${bodyHtml}
+  <script>
+    window.onload = function() { setTimeout(function() { window.print(); }, 250); };
+  <\/script>
+</body>
+</html>`;
+        const win = window.open('', '_blank');
+        if (!win) {
+          showToast('請允許瀏覽器開啟列印視窗');
+          return;
+        }
+        win.document.open();
+        win.document.write(docHtml);
+        win.document.close();
+      }
+
+      function renderApp() {
+        if (!state.periodInfo) return;
+        const isEntry = state.screen === 'entry';
+        document.getElementById('screen-entry').classList.toggle('hidden', !isEntry);
+        document.getElementById('screen-office').classList.toggle('hidden', isEntry);
+        if (isEntry) renderEntryScreen();
+        else renderOfficeScreen();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function openSwapModal(targetDate, targetMember) {
+        const dept = state.currentDept;
+        const me = getCurrentMember();
+        const myDates = getMemberPickedDates(dept, me);
+        const dutyDays = getDutyDays();
+        const targetDay = dutyDays.find((d) => d.date === targetDate);
+        const body = document.getElementById('swap-modal-body');
+
+        if (!myDates.length) {
+          body.innerHTML = `
+            <p class="text-[#5C7480]">您目前尚未選班，請先點選一個空缺日，再向 ${targetMember} 提出換班。</p>
+            <div class="flex justify-end pt-2"><button data-close-modal="swap-modal" type="button" class="btn-primary px-4 py-2 rounded-xl text-sm font-semibold">知道了</button></div>
+          `;
+        } else {
+          body.innerHTML = `
+            <div class="p-3 rounded-xl bg-[#F5FAFB] border border-[#DCEDEF] text-xs text-[#5C7480]">
+              向 <strong class="text-[#122F40]">${targetMember}</strong> 提出互換 <strong class="text-[#122F40]">${targetDay.md}（週${DOW_NAMES[targetDay.dow]}）</strong>。
+            </div>
+            <label class="block">
+              <span class="text-xs text-[#5C7480]">選擇您要用來交換的日期：</span>
+              <select id="swap-my-date-select" class="mt-1 w-full rounded-xl border border-[#CEE8EA] px-3 py-2 text-sm font-semibold">
+                ${myDates.map((d) => `<option value="${d.date}">${d.md}（週${DOW_NAMES[d.dow]}）</option>`).join('')}
+              </select>
+            </label>
+            <div class="flex justify-end gap-2 pt-2">
+              <button data-close-modal="swap-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#F5FAFB] text-[#5C7480]">取消</button>
+              <button id="confirm-send-swap-btn" data-to-date="${targetDate}" data-to-member="${targetMember}" type="button" class="btn-primary px-4 py-2 rounded-xl text-sm font-semibold">送出換班請求</button>
+            </div>
+          `;
+        }
+        document.getElementById('swap-modal').classList.remove('hidden');
+      }
+
+      // =========================================================
+      // EVENT LISTENERS
+      // =========================================================
+      document.addEventListener('change', (e) => {
+        const proxySel = e.target.closest('.proxy-select');
+        if (proxySel) {
+          const dept = state.currentDept;
+          const date = proxySel.dataset.proxyDate;
+          const val = proxySel.value;
+          runWriteAction('setProxyDept', { dept, dateStr: date, proxyDept: val, actorName: getCurrentMember() }, () => {
+            state.assignments[dept][date].proxyDept = val;
+          });
+        }
+      });
+
+      document.getElementById('period-select').addEventListener('change', async (e) => {
+        state.requestedPeriod = e.target.value;
+        document.getElementById('advanced-modal').classList.add('hidden');
+        await loadInitialData(false);
+        showToast(`已切換至 ${state.requestedPeriod}`);
+      });
+
+      document.addEventListener('click', async (e) => {
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) {
+          document.getElementById(closeBtn.dataset.closeModal).classList.add('hidden');
+          return;
+        }
+
+        const enterBtn = e.target.closest('[data-enter-dept]');
+        if (enterBtn) {
+          state.currentDept = enterBtn.dataset.enterDept;
+          state.screen = 'office';
+          state.showFullCalendar = false;
+          renderApp();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        const memberBtn = e.target.closest('.member-btn');
+        if (memberBtn) {
+          saveSelectedMember(state.currentDept, memberBtn.dataset.member);
+          renderApp();
+          return;
+        }
+
+        const pickBtn = e.target.closest('[data-pick-date]');
+        if (pickBtn) {
+          const dept = state.currentDept;
+          const date = pickBtn.dataset.pickDate;
+          const me = getCurrentMember();
+          const rule = state.rules[dept];
+          if (rule.locked) return showToast('本期班表已鎖定');
+          if (getMemberPickedDates(dept, me).length >= rule.quotaPerPerson) {
+            return showToast(`您已選滿 ${rule.quotaPerPerson} 天，請先點「改選別天」再選新日期`);
+          }
+          const slot = state.assignments[dept][date];
+          if (slot.members.length >= rule.maxPerDay) return showToast('這一天已經額滿囉');
+          runWriteAction('pickDuty', { dept, dateStr: date, memberName: me }, () => {
+            slot.members.push(me);
+            slot.proxyDept = '';
+          });
+          return;
+        }
+
+        const cancelBtn = e.target.closest('[data-cancel-date]');
+        if (cancelBtn) {
+          const dept = state.currentDept;
+          const date = cancelBtn.dataset.cancelDate;
+          const me = getCurrentMember();
+          runWriteAction('cancelDuty', { dept, dateStr: date, memberName: me, actorName: me }, () => {
+            state.assignments[dept][date].members = state.assignments[dept][date].members.filter((m) => m !== me);
+          });
+          return;
+        }
+
+        const swapTargetBtn = e.target.closest('[data-swap-target-date]');
+        if (swapTargetBtn) {
+          openSwapModal(swapTargetBtn.dataset.swapTargetDate, swapTargetBtn.dataset.swapTargetMember);
+          return;
+        }
+
+        const confirmSwapBtn = e.target.closest('#confirm-send-swap-btn');
+        if (confirmSwapBtn) {
+          const dept = state.currentDept;
+          const me = getCurrentMember();
+          const fromDate = document.getElementById('swap-my-date-select').value;
+          const toDate = confirmSwapBtn.dataset.toDate;
+          const toMember = confirmSwapBtn.dataset.toMember;
+          document.getElementById('swap-modal').classList.add('hidden');
+          const res = await callApi('requestSwap', { dept, fromMember: me, fromDate, toMember, toDate });
+          if (res.ok) {
+            applyServerData(res.data);
+            renderApp();
+            const dutyDays = getDutyDays();
+            const fDay = dutyDays.find((d) => d.date === fromDate);
+            const tDay = dutyDays.find((d) => d.date === toDate);
+            const lineMsg = `【${dept}${state.periodInfo.title.replace('表', '')}換班請求】\n${toMember} 您好，${me} 想跟您交換輪值日：\n${me}（${fDay.md} 週${DOW_NAMES[fDay.dow]}）⇄ ${toMember}（${tDay.md} 週${DOW_NAMES[tDay.dow]}）\n請點連結確認：${buildShareUrl(dept, `&swapId=${res.swapId}`)}`;
+            copyTextSafe(lineMsg, '已送出換班請求，並自動複製 LINE 通知文字！');
+          } else {
+            showToast(res.message || '換班請求未送出');
+          }
+          return;
+        }
+
+        const swapActionBtn = e.target.closest('[data-swap-action]');
+        if (swapActionBtn) {
+          const action = swapActionBtn.dataset.swapAction;
+          const swapId = swapActionBtn.dataset.swapId;
+          const req = state.swapRequests.find((r) => r.id === swapId);
+          if (!req) return;
+          const dutyDays = getDutyDays();
+          const fDay = dutyDays.find((d) => d.date === req.fromDate) || { md: req.fromDate, dow: 0 };
+          const tDay = dutyDays.find((d) => d.date === req.toDate) || { md: req.toDate, dow: 0 };
+          if (action === 'copy') {
+            const lineMsg = `【${req.dept}${state.periodInfo.title.replace('表', '')}換班請求】\n${req.toMember} 您好，${req.fromMember} 想跟您交換輪值日：\n${req.fromMember}（${fDay.md} 週${DOW_NAMES[fDay.dow]}）⇄ ${req.toMember}（${tDay.md} 週${DOW_NAMES[tDay.dow]}）\n請點連結確認：${buildShareUrl(req.dept, `&swapId=${req.id}`)}`;
+            copyTextSafe(lineMsg, '已複製換班通知文字！');
+          } else {
+            runWriteAction('respondSwap', { dept: req.dept, swapId: req.id, actionType: action, actorName: getCurrentMember() });
+          }
+          return;
+        }
+
+        const advTabBtn = e.target.closest('.adv-tab-btn');
+        if (advTabBtn) {
+          state.activeAdvTab = advTabBtn.dataset.advTab;
+          renderAdvancedModal();
+          return;
+        }
+
+        const saveNoteBtn = e.target.closest('[data-save-inline-note]');
+        if (saveNoteBtn) {
+          const date = saveNoteBtn.dataset.saveInlineNote;
+          const inp = document.querySelector(`[data-inline-note-date="${date}"]`);
+          const noteText = inp ? inp.value.trim() : '';
+          runWriteAction('updateNote', { dept: state.currentDept, dateStr: date, noteText, actorName: getCurrentMember() }, () => {
+            state.assignments[state.currentDept][date].note = noteText;
+          });
+          return;
+        }
+
+        const remBtn = e.target.closest('[data-remove-member-name]');
+        if (remBtn) {
+          const dept = state.currentDept;
+          const name = remBtn.dataset.removeMemberName;
+          runWriteAction('removeMember', { dept, memberName: name, actorName: getCurrentMember() });
+        }
+      });
+
+      document.getElementById('back-to-entry-btn').addEventListener('click', () => {
+        state.screen = 'entry';
+        renderApp();
+      });
+
+      document.getElementById('refresh-data-btn').addEventListener('click', async () => {
+        showToast('正在更新最新班表...');
+        await loadInitialData(false);
+        showToast('班表已更新');
+      });
+
+      document.getElementById('toggle-calendar-btn').addEventListener('click', () => {
+        state.showFullCalendar = !state.showFullCalendar;
+        renderOfficeScreen();
+      });
+
+      function openLookup() {
+        renderLookupModal();
+        document.getElementById('lookup-modal').classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
+      document.getElementById('entry-quick-lookup-btn').addEventListener('click', openLookup);
+      document.getElementById('office-quick-lookup-btn').addEventListener('click', openLookup);
+      document.getElementById('quick-day-select').addEventListener('change', (e) => {
+        state.quickLookupDate = e.target.value;
+        renderLookupModal();
+      });
+
+      function openPantone() {
+        document.getElementById('pantone-modal').classList.remove('hidden');
+      }
+      document.getElementById('pantone-tip-btn-entry').addEventListener('click', openPantone);
+      document.getElementById('pantone-tip-btn-office').addEventListener('click', openPantone);
+
+      document.getElementById('dismiss-hr-notice-btn').addEventListener('click', () => {
+        state.hrNoticeByDept[state.currentDept] = false;
+        renderOfficeScreen();
+      });
+
+      document.getElementById('open-advanced-btn').addEventListener('click', () => {
+        state.activeAdvTab = 'export';
+        renderAdvancedModal();
+        document.getElementById('advanced-modal').classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      document.getElementById('copy-line-btn').addEventListener('click', () => {
+        const dept = state.currentDept;
+        const rule = state.rules[dept];
+        const dutyDays = getDutyDays();
+        const pTitle = state.periodInfo ? state.periodInfo.title.replace('表', '') : '行政輪值';
+        const lines = [`【彭福國小 ${dept} ${pTitle}現況】`];
+        dutyDays.forEach((d) => {
+          const slot = state.assignments[dept]?.[d.date] || { members: [], proxyDept: '' };
+          const text = slot.members.length ? slot.members.join('、') : slot.proxyDept ? `由${slot.proxyDept}代接電話` : '（尚缺）';
+          lines.push(`• ${d.md}（週${DOW_NAMES[d.dow]}）：${text}`);
+        });
+        const unfinished = (state.rosters[dept] || []).filter((m) => getMemberPickedDates(dept, m.name).length < rule.quotaPerPerson).map((m) => m.name);
+        lines.push(unfinished.length ? `\n尚未登記：${unfinished.join('、')}` : '\n✅ 本處室全員皆已完成登記！');
+        lines.push(`點此填報：${buildShareUrl(dept)}`);
+        copyTextSafe(lines.join('\n'), '已複製 LINE 班表摘要！');
+      });
+
+      document.getElementById('copy-link-btn').addEventListener('click', () => {
+        const dept = state.currentDept;
+        copyTextSafe(buildShareUrl(dept), `已複製「${dept}」專屬連結`);
+      });
+
+      document.getElementById('preset-1day-btn').addEventListener('click', () => {
+        document.getElementById('setting-quota').value = 1;
+        document.getElementById('setting-max-per-day').value = 1;
+        showToast('已帶入互助模式（1 天 / 1 人），請按套用');
+      });
+      document.getElementById('preset-2day-btn').addEventListener('click', () => {
+        document.getElementById('setting-quota').value = 2;
+        document.getElementById('setting-max-per-day').value = 2;
+        showToast('已帶入公文標準（2 天 / 2 人），請按套用');
+      });
+
+      document.getElementById('save-rules-btn').addEventListener('click', () => {
+        const dept = state.currentDept;
+        const quotaPerPerson = Math.max(1, Math.min(5, Number(document.getElementById('setting-quota').value) || 1));
+        const maxPerDay = Math.max(1, Math.min(5, Number(document.getElementById('setting-max-per-day').value) || 1));
+        const isLocked = document.getElementById('setting-locked').checked;
+        runWriteAction('updateOfficeSettings', { dept, quotaPerPerson, maxPerDay, isLocked, actorName: getCurrentMember() });
+      });
+
+      document.getElementById('save-events-btn').addEventListener('click', () => {
+        const eventsMap = {};
+        document.querySelectorAll('.event-input').forEach((inp) => {
+          eventsMap[inp.dataset.eventDate] = inp.value.trim();
+        });
+        runWriteAction('updateDayEvents', { dept: state.currentDept, eventsMap, actorName: getCurrentMember() });
+      });
+
+      document.getElementById('exec-direct-swap-btn').addEventListener('click', () => {
+        const dept = state.currentDept;
+        const valA = document.getElementById('direct-swap-a').value;
+        const valB = document.getElementById('direct-swap-b').value;
+        if (!valA || !valB || valA === valB) return showToast('請選擇兩筆不同的班次');
+        const [dateA, memberA] = valA.split('|');
+        const [dateB, memberB] = valB.split('|');
+        if (dateA === dateB) return showToast('同一天不須對調');
+        runWriteAction('directSwap', { dept, dateA, memberA, dateB, memberB, actorName: getCurrentMember() });
+      });
+
+      document.getElementById('add-member-btn').addEventListener('click', () => {
+        const dept = state.currentDept;
+        const title = document.getElementById('new-member-title').value.trim() || '組長';
+        const name = document.getElementById('new-member-name').value.trim();
+        const ext = document.getElementById('new-member-ext').value.trim();
+        if (!name) return showToast('請輸入姓名');
+        document.getElementById('new-member-title').value = '';
+        document.getElementById('new-member-name').value = '';
+        document.getElementById('new-member-ext').value = '';
+        runWriteAction('addMember', { dept, title, name, ext, actorName: getCurrentMember() });
+      });
+
+      function refreshPrintPreview() {
+        const includeNotes = document.getElementById('print-include-notes').checked;
+        document.getElementById('print-preview-canvas').innerHTML = buildOfficialA4Html(includeNotes);
+      }
+
+      document.getElementById('open-print-btn').addEventListener('click', () => {
+        document.getElementById('advanced-modal').classList.add('hidden');
+        refreshPrintPreview();
+        document.getElementById('print-modal').classList.remove('hidden');
+      });
+      document.getElementById('print-include-notes').addEventListener('change', refreshPrintPreview);
+      document.getElementById('trigger-print-btn').addEventListener('click', openStandalonePrintWindow);
+
+      // 切回分頁超過 30 秒自動更新資料
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.code && Date.now() - state.lastFetchAt > 30000) {
+          loadInitialData(false);
+        }
+      });
+
+      // Boot: 若本機已記住密碼，先秒開快取畫面再背景同步
+      (async function boot() {
+        if (!state.code) {
+          showPasscodeGate();
+          return;
+        }
+        try {
+          const cachedRaw = localStorage.getItem(STORAGE_CACHE_KEY);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (parsed && parsed.data && (!state.requestedPeriod || parsed.periodCode === state.requestedPeriod)) {
+              applyServerData(parsed.data);
+              renderApp();
+            }
+          }
+        } catch (e) {}
+        await loadInitialData(!state.periodInfo);
+      })();
+    })();
+  </script>
+</body>
+</html>
