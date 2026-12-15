@@ -157,7 +157,7 @@
           <span class="w-2 h-2 rounded-full bg-[#85CED1]"></span>
           <span id="entry-period-badge">請稍候...</span>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#122F40]">
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#122F40]">
           彭福國小 行政輪值排班
         </h1>
         <p class="text-sm text-[#5C7480]">
@@ -195,7 +195,7 @@
           <div class="h-4 w-px bg-[#DCEDEF]"></div>
           <div class="truncate">
             <div class="flex items-center gap-2">
-              <h1 id="office-header-title" class="text-base sm:text-lg font-bold text-[#122F40] truncate">學務處</h1>
+              <h1 id="office-header-title" class="text-lg sm:text-xl font-extrabold text-[#122F40] truncate">學務處</h1>
               <span id="office-lock-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FDF2EF] text-[#D96B52]">
                 <i data-lucide="lock" class="w-3 h-3"></i>已鎖定
               </span>
@@ -248,11 +248,11 @@
       <!-- STEP 1 -->
       <section id="step-1-section" class="space-y-3 scroll-mt-16">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-[#122F40] flex items-center gap-2">
-            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#85CED1] text-[#122F40] text-xs font-bold">1</span>
+          <h2 class="text-base font-extrabold text-[#122F40] flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#85CED1] text-[#122F40] text-sm font-extrabold">1</span>
             點一下您的名字
           </h2>
-          <span id="office-progress-text" class="text-xs font-semibold text-[#29696C]"></span>
+          <span id="office-progress-text" class="text-xs sm:text-sm font-bold text-[#29696C]"></span>
         </div>
         <div id="member-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
       </section>
@@ -260,17 +260,17 @@
       <!-- STEP 2 -->
       <section class="space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-[#122F40] flex items-center gap-2">
-            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#85CED1] text-[#122F40] text-xs font-bold">2</span>
+          <h2 class="text-base font-extrabold text-[#122F40] flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#85CED1] text-[#122F40] text-sm font-extrabold">2</span>
             選擇輪值日期
           </h2>
-          <button id="toggle-calendar-btn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-[#29696C] hover:underline">
+          <button id="toggle-calendar-btn" type="button" class="inline-flex items-center gap-1 text-xs font-bold text-[#29696C] hover:underline">
             <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
             <span id="toggle-calendar-label">收合完整月曆</span>
           </button>
         </div>
 
-        <p id="office-rule-hint" class="text-xs text-[#5C7480] -mt-1"></p>
+        <p id="office-rule-hint" class="text-xs sm:text-sm font-bold text-[#122F40] -mt-1"></p>
 
         <div id="full-calendar-panel" class="surface rounded-2xl p-2 sm:p-4">
           <div id="full-calendar-container" class="w-full"></div>
@@ -516,10 +516,10 @@
       const STORAGE_MEMBER_KEY = 'pfps_duty_selected_members_v1';
 
       const DEPTS = [
-        { id: '學務處', icon: 'shield-check', desc: '主任與生教、活動、體育、環保組' },
+        { id: '學務處', icon: 'shield-check', desc: '主任與生教、活動、體育、環保組、護理師' },
         { id: '教務處', icon: 'book-open', desc: '主任與課研、教學、註冊、資訊組' },
         { id: '輔導處', icon: 'heart-handshake', desc: '主任與輔導、親師、特教組' },
-        { id: '總務處', icon: 'building-2', desc: '主任與事務、出納組' }
+        { id: '總務處', icon: 'building-2', desc: '主任與事務、文書、出納、營養師' }
       ];
       const DEPT_NAMES = DEPTS.map((d) => d.id);
       const DOW_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
@@ -870,7 +870,7 @@
                     <i data-lucide="${d.icon}" class="w-5 h-5"></i>
                   </span>
                   <div>
-                    <h2 class="text-lg font-bold text-[#122F40]">${d.id}</h2>
+                    <h2 class="text-xl font-extrabold text-[#122F40]">${d.id}</h2>
                     <p class="text-xs text-[#5C7480] mt-0.5">${d.desc}</p>
                   </div>
                 </div>
@@ -941,7 +941,7 @@
                   : 'bg-white border-[#DCEDEF] hover:bg-[#F5FAFB]'
               }">
                 <div class="flex items-center justify-between gap-1">
-                  <span class="font-bold text-sm text-[#122F40] truncate">${m.name}</span>
+                  <span class="font-extrabold text-base text-[#122F40] truncate">${m.name}</span>
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                     isDone ? 'bg-white text-[#29696C]' : 'bg-[#FDF2EF] text-[#D96B52]'
                   }">${statusText}</span>
@@ -990,7 +990,7 @@
 
           let whoLine = '';
           if (slot.members.length) {
-            whoLine = `<span class="font-bold text-[#122F40]">${slot.members.join('、')}</span>${isMine ? ' <span class="text-xs font-semibold text-[#29696C]">（您）</span>' : ''}`;
+            whoLine = `<span class="text-base font-extrabold text-[#122F40]">${slot.members.join('、')}</span>${isMine ? ' <span class="text-xs font-bold text-[#29696C]">（您）</span>' : ''}`;
           } else if (slot.proxyDept) {
             whoLine = `<span class="text-xs font-semibold text-[#29696C]">由${slot.proxyDept}代接電話</span>`;
           } else {
@@ -1003,7 +1003,7 @@
                 <div class="w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 ${
                   isMine ? 'bg-[#85CED1] text-[#122F40]' : 'bg-[#F5FAFB] text-[#122F40] border border-[#E2F0F2]'
                 }">
-                  <span class="text-base font-bold leading-none">${day.md}</span>
+                  <span class="text-lg font-extrabold leading-none">${day.md}</span>
                   <span class="text-[11px] font-medium mt-1 opacity-80">週${DOW_NAMES[day.dow]}</span>
                 </div>
                 <div class="min-w-0">
@@ -1074,15 +1074,18 @@
           const isDuty = day.type === '輪值日';
           const isHoliday = day.type === '例假日' || day.type === '春節';
           const slot = isDuty ? state.assignments[dept]?.[day.date] : null;
-          const names = slot ? slot.members.join('、') : '';
+          const members = slot ? slot.members : [];
+          const namesHtml = members.length
+            ? members.map((n) => `<div class="bg-[#29696C] text-white text-[11px] sm:text-xs font-extrabold px-1 py-0.5 rounded mt-0.5 leading-tight text-center shadow-sm">${n}</div>`).join('')
+            : '';
 
           html += `
-            <div class="rounded-lg sm:rounded-xl p-1 sm:p-1.5 min-h-[52px] sm:min-h-[66px] border flex flex-col justify-between overflow-hidden ${
-              isDuty ? 'bg-[#E8F7F8] border-[#85CED1]' : isHoliday ? 'bg-[#F1F5F9] border-[#E2E8F0]' : 'bg-white border-[#EEF6F7]'
+            <div class="rounded-lg sm:rounded-xl p-1 sm:p-1.5 min-h-[56px] sm:min-h-[72px] border flex flex-col justify-between overflow-hidden ${
+              isDuty ? 'bg-[#E8F7F8] border-[#85CED1] border-2' : isHoliday ? 'bg-[#F1F5F9] border-[#E2E8F0]' : 'bg-white border-[#EEF6F7]'
             }">
               <span class="text-[10px] sm:text-[11px] font-bold leading-none ${isHoliday ? 'text-[#D96B52]' : 'text-[#122F40]'}">${day.md}</span>
-              <div class="text-[9px] sm:text-[11px] leading-tight break-all mt-0.5 ${isHoliday ? 'text-[#D96B52]' : 'text-[#5C7480]'}">
-                ${isDuty ? (names ? `<strong class="text-[#122F40]">${names}</strong>` : slot?.proxyDept ? `${slot.proxyDept.replace('處', '')}代` : '<span class="text-[#D96B52] font-semibold">空缺</span>') : day.label}
+              <div class="mt-0.5 ${isHoliday ? 'text-[9px] sm:text-[10px] text-[#D96B52]' : 'text-[9px] sm:text-[10px] text-[#5C7480]'} leading-tight break-all">
+                ${isDuty ? (namesHtml || (slot?.proxyDept ? `<span class="font-bold text-[#29696C]">${slot.proxyDept.replace('處', '')}代</span>` : '<span class="text-[#D96B52] font-bold text-[10px] sm:text-xs">空缺</span>')) : day.label}
               </div>
             </div>
           `;
