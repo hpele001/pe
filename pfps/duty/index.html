@@ -222,6 +222,20 @@
           </button>
         </div>
       </div>
+      <!-- 懸浮身分確認條（滑動到步驟二時顯示，防呆確認目前操作人） -->
+      <div id="floating-identity-bar" class="hidden border-t border-[#CEE8EA] bg-[#E8F7F8]/95">
+        <div class="max-w-3xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0 text-xs">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#29696C] text-white text-[11px] font-bold shrink-0">1</span>
+            <span class="text-[#5C7480] shrink-0">目前選班身分：</span>
+            <span id="floating-identity-name" class="font-bold text-sm text-[#122F40] truncate"></span>
+            <span id="floating-identity-status" class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"></span>
+          </div>
+          <button id="scroll-to-step1-btn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-[#85CED1] text-[#29696C] hover:bg-[#F5FAFB] shrink-0">
+            換人
+          </button>
+        </div>
+      </div>
     </header>
 
     <main class="max-w-3xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
@@ -236,7 +250,7 @@
       <section id="swap-banner-container" class="hidden space-y-2.5"></section>
 
       <!-- STEP 1 -->
-      <section class="space-y-3">
+      <section id="step-1-section" class="space-y-3 scroll-mt-16">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-[#122F40] flex items-center gap-2">
             <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#85CED1] text-[#122F40] text-xs font-bold">1</span>
@@ -914,6 +928,17 @@
           ? '本期班表已鎖定送交人事室，目前僅供查看，不能直接修改（如需調整請點右上角「管理與進階」）。'
           : `每人選 ${rule.quotaPerPerson} 天・時段 ${timeRange}（${state.periodInfo?.fullDayNotice || ''}）`;
 
+        // 更新懸浮身分確認條
+        const meObj = roster.find((m) => m.name === me);
+        const mePicked = getMemberPickedDates(dept, me);
+        const meDone = mePicked.length >= rule.quotaPerPerson;
+        document.getElementById('floating-identity-name').textContent = meObj ? `${meObj.name}（${meObj.title}）` : me;
+        const statusBadge = document.getElementById('floating-identity-status');
+        statusBadge.textContent = mePicked.length ? `已選 ${mePicked.map((d) => d.md).join('、')}` : '尚未選班';
+        statusBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+          meDone ? 'bg-white text-[#29696C] border border-[#CEE8EA]' : 'bg-[#FDF2EF] text-[#D96B52] border border-[#F2C6BC]'
+        }`;
+
         renderSwapBanner();
 
         document.getElementById('member-picker-grid').innerHTML = roster
@@ -1508,8 +1533,32 @@
 
       document.getElementById('back-to-entry-btn').addEventListener('click', () => {
         state.screen = 'entry';
+        document.getElementById('floating-identity-bar').classList.add('hidden');
         renderApp();
       });
+
+      document.getElementById('scroll-to-step1-btn').addEventListener('click', () => {
+        const s1 = document.getElementById('step-1-section');
+        if (s1) s1.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // 偵測步驟一是否滑出畫面，自動顯示懸浮身分確認條防呆
+      if ('IntersectionObserver' in window) {
+        const step1El = document.getElementById('step-1-section');
+        const floatingBar = document.getElementById('floating-identity-bar');
+        const obs = new IntersectionObserver(
+          (entries) => {
+            if (state.screen !== 'office') {
+              floatingBar.classList.add('hidden');
+              return;
+            }
+            const visible = entries[0]?.isIntersecting;
+            floatingBar.classList.toggle('hidden', Boolean(visible));
+          },
+          { threshold: 0.15 }
+        );
+        if (step1El) obs.observe(step1El);
+      }
 
       document.getElementById('refresh-data-btn').addEventListener('click', async () => {
         showToast('正在更新最新班表...');
