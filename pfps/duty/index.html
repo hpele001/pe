@@ -1443,9 +1443,9 @@
             <p class="text-xs text-[#5C7480]">按下「確定登記」後，會立刻為您登記並更新全校班表。</p>
           `;
           const submitBtn = document.getElementById('confirm-pick-submit-btn');
-          submitBtn.dataset.pickDept = dept;
-          submitBtn.dataset.pickDate = date;
-          submitBtn.dataset.pickMember = me;
+          submitBtn.dataset.confirmDept = dept;
+          submitBtn.dataset.confirmDate = date;
+          submitBtn.dataset.confirmMember = me;
           document.getElementById('pick-confirm-modal').classList.remove('hidden');
           if (window.lucide) window.lucide.createIcons();
           return;
@@ -1453,9 +1453,9 @@
 
         const confirmPickBtn = e.target.closest('#confirm-pick-submit-btn');
         if (confirmPickBtn) {
-          const dept = confirmPickBtn.dataset.pickDept;
-          const date = confirmPickBtn.dataset.pickDate;
-          const me = confirmPickBtn.dataset.pickMember;
+          const dept = confirmPickBtn.dataset.confirmDept;
+          const date = confirmPickBtn.dataset.confirmDate;
+          const me = confirmPickBtn.dataset.confirmMember;
           document.getElementById('pick-confirm-modal').classList.add('hidden');
           const slot = state.assignments[dept][date];
           runWriteAction('pickDuty', { dept, dateStr: date, memberName: me }, () => {
