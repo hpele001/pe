@@ -133,7 +133,7 @@
           進入系統
         </button>
       </form>
-      <p class="text-[11px] text-[#5C7480]">驗證一次後此裝置會自動記住，不須重複輸入</p>
+      <p class="text-[11px] text-[#5C7480]">輸入一次後這支手機或電腦會記住，下次不用重打</p>
     </div>
   </div>
 
@@ -155,7 +155,7 @@
       <div class="text-center space-y-2.5">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#CEE8EA] text-xs font-semibold text-[#29696C] shadow-sm">
           <span class="w-2 h-2 rounded-full bg-[#85CED1]"></span>
-          <span id="entry-period-badge">載入中...</span>
+          <span id="entry-period-badge">請稍候...</span>
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#122F40]">
           彭福國小 行政輪值排班
@@ -256,17 +256,17 @@
           </h2>
           <button id="toggle-calendar-btn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-[#29696C] hover:underline">
             <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-            <span id="toggle-calendar-label">看完整寒假月曆</span>
+            <span id="toggle-calendar-label">收合完整月曆</span>
           </button>
         </div>
 
         <p id="office-rule-hint" class="text-xs text-[#5C7480] -mt-1"></p>
 
-        <div id="duty-cards-list" class="space-y-2.5"></div>
-
-        <div id="full-calendar-panel" class="hidden surface rounded-2xl p-4 overflow-x-auto">
-          <div id="full-calendar-container" class="min-w-[540px]"></div>
+        <div id="full-calendar-panel" class="surface rounded-2xl p-2 sm:p-4">
+          <div id="full-calendar-container" class="w-full"></div>
         </div>
+
+        <div id="duty-cards-list" class="space-y-2.5"></div>
       </section>
     </main>
 
@@ -286,7 +286,7 @@
       <div class="flex items-center justify-between px-5 py-4 border-b border-[#DCEDEF]">
         <div>
           <h3 id="adv-modal-title" class="text-base font-bold text-[#122F40]">學務處・管理與進階工具</h3>
-          <p class="text-xs text-[#5C7480]">給承辦人與主任使用的輸出、調班、規則設定與紀錄</p>
+          <p class="text-xs text-[#5C7480]">給承辦人與主任使用的列印、調班、規則調整與紀錄</p>
         </div>
         <button data-close-modal="advanced-modal" type="button" class="text-[#5C7480] hover:text-[#122F40] p-1">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -456,8 +456,8 @@
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl bg-[#85CED1] border border-[#29696C]/15 shrink-0"></div>
           <div>
-            <p class="text-[11px] font-semibold text-[#29696C] uppercase tracking-wider">Pantone 2027 Color of the Year</p>
-            <h3 class="text-base font-bold text-[#122F40]">水漾藍 Aqua Splash（14-4812）</h3>
+            <p class="text-[11px] font-semibold text-[#29696C]">2027 Pantone 年度代表色</p>
+            <h3 class="text-base font-bold text-[#122F40]">水漾藍 Aqua Splash</h3>
           </div>
         </div>
         <button data-close-modal="pantone-modal" type="button" class="text-[#5C7480] hover:text-[#122F40] p-1">
@@ -465,7 +465,7 @@
         </button>
       </div>
       <p class="mt-3.5 text-sm leading-relaxed text-[#5C7480]">
-        本系統採用 2027 年 Pantone 年度代表色「水漾藍（<code class="px-1.5 py-0.5 rounded bg-[#E8F7F8] text-[#122F40]">#85CED1</code>）」搭配高對比深海藍文字，讓大家在寒暑假排班時視覺清爽無負擔；需要印出交給人事室時，點選「管理與進階 → A4 正式表」會自動切換回正式公文格式。
+        本系統採用 2027 年 Pantone 年度代表色「水漾藍」搭配深色文字，讓大家在寒暑假排班時視覺清爽無負擔；需要印出交給人事室時，點選「管理與進階 → 預覽並列印 A4 正式輪值表」就會自動切換回正式公文格式。
       </p>
       <div class="mt-4 flex justify-end">
         <button data-close-modal="pantone-modal" type="button" class="btn-primary px-4 py-2 rounded-xl text-sm font-semibold">知道了</button>
@@ -535,7 +535,7 @@
         currentDept: DEPT_NAMES.includes(initDeptParam) ? initDeptParam : '學務處',
         requestedPeriod: initPeriodParam,
         pendingSwapId: initSwapIdParam,
-        showFullCalendar: false,
+        showFullCalendar: true,
         activeAdvTab: 'export',
         quickLookupDate: '',
         lastFetchAt: 0,
@@ -687,7 +687,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body
         });
-        if (!resp.ok) throw new Error('網路連線不穩');
+        if (!resp.ok) throw new Error('目前網路不穩');
         return await resp.json();
       }
 
@@ -747,7 +747,7 @@
           return true;
         } catch (err) {
           document.getElementById('initial-loading').classList.add('hidden');
-          showToast('目前網路連線較慢，請稍後再試');
+          showToast('目前網路較慢，請稍等一下再試');
           return false;
         }
       }
@@ -794,7 +794,7 @@
           const restored = JSON.parse(backupSnapshot);
           Object.assign(state, restored);
           renderApp();
-          showToast('儲存時網路中斷，請重新點選一次');
+          showToast('剛剛沒有存到，請再點選一次');
         }
       }
 
@@ -838,7 +838,7 @@
           }
         } catch (err) {
           const errEl = document.getElementById('passcode-error');
-          errEl.textContent = '連線發生問題，請稍後再試';
+          errEl.textContent = '目前網路不穩，請稍等一下再試';
           errEl.classList.remove('hidden');
         } finally {
           btn.disabled = false;
@@ -911,7 +911,7 @@
 
         const timeRange = state.periodInfo?.dutyTimeRange || '13:00–16:00';
         document.getElementById('office-rule-hint').textContent = rule.locked
-          ? '本期班表已鎖定送交人事室，目前為唯讀檢視（如需調整請點右上角「管理與進階」）。'
+          ? '本期班表已鎖定送交人事室，目前僅供查看，不能直接修改（如需調整請點右上角「管理與進階」）。'
           : `每人選 ${rule.quotaPerPerson} 天・時段 ${timeRange}（${state.periodInfo?.fullDayNotice || ''}）`;
 
         renderSwapBanner();
@@ -1010,7 +1010,7 @@
         }).join('');
 
         document.getElementById('full-calendar-panel').classList.toggle('hidden', !state.showFullCalendar);
-        document.getElementById('toggle-calendar-label').textContent = state.showFullCalendar ? '收合完整月曆' : '看完整寒假月曆';
+        document.getElementById('toggle-calendar-label').textContent = state.showFullCalendar ? '收合月曆' : '展開完整月曆';
         if (state.showFullCalendar) renderFullCalendar();
       }
 
@@ -1054,9 +1054,9 @@
         const dept = state.currentDept;
         const container = document.getElementById('full-calendar-container');
         const headers = ['日', '一', '二', '三', '四', '五', '六'];
-        let html = '<div class="grid grid-cols-7 gap-1">';
+        let html = '<div class="grid grid-cols-7 gap-0.5 sm:gap-1">';
         html += headers
-          .map((h, i) => `<div class="text-center text-xs font-bold py-1.5 rounded-lg ${i === 0 || i === 6 ? 'bg-[#FDF2EF] text-[#D96B52]' : 'bg-[#E8F7F8] text-[#122F40]'}">週${h}</div>`)
+          .map((h, i) => `<div class="text-center text-[10px] sm:text-xs font-bold py-1 sm:py-1.5 rounded-md sm:rounded-lg ${i === 0 || i === 6 ? 'bg-[#FDF2EF] text-[#D96B52]' : 'bg-[#E8F7F8] text-[#122F40]'}">${h}</div>`)
           .join('');
 
         state.calendarDays.forEach((day) => {
@@ -1066,12 +1066,12 @@
           const names = slot ? slot.members.join('、') : '';
 
           html += `
-            <div class="rounded-xl p-1.5 min-h-[66px] border flex flex-col justify-between ${
+            <div class="rounded-lg sm:rounded-xl p-1 sm:p-1.5 min-h-[52px] sm:min-h-[66px] border flex flex-col justify-between overflow-hidden ${
               isDuty ? 'bg-[#E8F7F8] border-[#85CED1]' : isHoliday ? 'bg-[#F1F5F9] border-[#E2E8F0]' : 'bg-white border-[#EEF6F7]'
             }">
-              <span class="text-[11px] font-bold ${isHoliday ? 'text-[#D96B52]' : 'text-[#122F40]'}">${day.md}</span>
-              <div class="text-[11px] leading-tight ${isHoliday ? 'text-[#D96B52]' : 'text-[#5C7480]'}">
-                ${isDuty ? (names ? `<strong class="text-[#122F40]">${names}</strong>` : slot?.proxyDept ? `${slot.proxyDept}代接` : '空缺') : day.label}
+              <span class="text-[10px] sm:text-[11px] font-bold leading-none ${isHoliday ? 'text-[#D96B52]' : 'text-[#122F40]'}">${day.md}</span>
+              <div class="text-[9px] sm:text-[11px] leading-tight break-all mt-0.5 ${isHoliday ? 'text-[#D96B52]' : 'text-[#5C7480]'}">
+                ${isDuty ? (names ? `<strong class="text-[#122F40]">${names}</strong>` : slot?.proxyDept ? `${slot.proxyDept.replace('處', '')}代` : '<span class="text-[#D96B52] font-semibold">空缺</span>') : day.label}
               </div>
             </div>
           `;
@@ -1306,7 +1306,7 @@
 </html>`;
         const win = window.open('', '_blank');
         if (!win) {
-          showToast('請允許瀏覽器開啟列印視窗');
+          showToast('請讓瀏覽器開啟列印畫面');
           return;
         }
         win.document.open();
@@ -1390,7 +1390,7 @@
         if (enterBtn) {
           state.currentDept = enterBtn.dataset.enterDept;
           state.screen = 'office';
-          state.showFullCalendar = false;
+          state.showFullCalendar = true;
           renderApp();
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
