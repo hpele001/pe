@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="行政輪值" />
+  <meta name="apple-mobile-web-app-title" content="彭福國小行政輪值排班系統" />
   <meta name="theme-color" content="#29696C" />
   <link rel="apple-touch-icon" sizes="180x180" href="/pe/pfps/duty/apple-touch-icon.png" />
   <link rel="manifest" href="/pe/pfps/duty/manifest.webmanifest" />
@@ -151,6 +151,7 @@
       <i data-lucide="calendar-clock" class="w-5 h-5 text-[#29696C]"></i>
     </div>
     <p class="text-sm font-semibold text-[#122F40]">正在開啟班表，請稍候...</p>
+    <p id="loading-tip-text" class="max-w-xs text-xs text-[#5C7480] leading-relaxed bg-white px-4 py-2.5 rounded-2xl border border-[#DCEDEF] shadow-sm"></p>
   </div>
 
   <!-- ========================================================= -->
@@ -181,7 +182,11 @@
       </div>
     </div>
 
-    <footer class="mt-12 pt-6 border-t border-[#E2F0F2] text-center space-y-1.5">
+    <footer class="mt-12 pt-6 border-t border-[#E2F0F2] text-center space-y-2.5">
+      <button id="entry-tip-btn" type="button" class="inline-flex items-start gap-2 text-left text-xs text-[#5C7480] hover:text-[#122F40] transition-colors bg-white px-3.5 py-2 rounded-2xl border border-[#DCEDEF] max-w-md mx-auto">
+        <span class="shrink-0">💡</span>
+        <span id="entry-tip-text" class="leading-relaxed"></span>
+      </button>
       <p id="entry-fullday-notice" class="text-[11px] text-[#5C7480]/90"></p>
       <p class="text-xs text-[#5C7480]">© 新北市樹林區彭福國民小學 行政團隊專用</p>
     </footer>
@@ -286,7 +291,11 @@
       </section>
     </main>
 
-    <footer class="max-w-3xl w-full mx-auto px-4 py-6 text-center">
+    <footer class="max-w-3xl w-full mx-auto px-4 py-6 text-center space-y-2">
+      <button id="office-tip-btn" type="button" class="inline-flex items-start gap-2 text-left text-[11px] text-[#5C7480] hover:text-[#122F40] transition-colors bg-white px-3 py-1.5 rounded-xl border border-[#DCEDEF] max-w-md mx-auto">
+        <span class="shrink-0">💡</span>
+        <span id="office-tip-text" class="leading-relaxed"></span>
+      </button>
       <p class="text-[11px] text-[#5C7480]">© 新北市樹林區彭福國民小學 行政團隊專用</p>
     </footer>
   </div>
@@ -1706,6 +1715,36 @@
       });
       document.getElementById('print-include-notes').addEventListener('change', refreshPrintPreview);
       document.getElementById('trigger-print-btn').addEventListener('click', openStandalonePrintWindow);
+
+      // 軟體安裝式「今日小知識」輪播（載入中與頁尾共用，無工程術語）
+      const DAILY_TIPS = [
+        '「水漾藍」是 2027 年年度代表色，清爽的藍綠色調能讓看班表時的眼睛更放鬆。',
+        '寒假全天班與彈性輪值的天數，是依教育部函釋扣掉休業式與開學日後精算出來的喔！',
+        '遇到本處室當天沒人值班時，可以在「管理與進階」指定他處室代接電話，正式表也會一起印出。',
+        '選好日期後點「加行事曆」，就能把輪值時間直接存進自己的手機行事曆提醒。',
+        '點右上角「全校值班」，不用打私人手機就能秒查當天各處室的值班同仁與校內分機。',
+        '把這個網頁「加入主畫面」，以後點一下彭福校舍小圖示就能像 App 一樣快速打開！'
+      ];
+      let currentTipIdx = Math.floor(Math.random() * DAILY_TIPS.length);
+
+      function renderDailyTip() {
+        const text = `你知道嗎？${DAILY_TIPS[currentTipIdx]}`;
+        const loadEl = document.getElementById('loading-tip-text');
+        const entryEl = document.getElementById('entry-tip-text');
+        const officeEl = document.getElementById('office-tip-text');
+        if (loadEl) loadEl.textContent = text;
+        if (entryEl) entryEl.textContent = `${text}（點一下看下一則）`;
+        if (officeEl) officeEl.textContent = `${text}（點一下看下一則）`;
+      }
+
+      function nextDailyTip() {
+        currentTipIdx = (currentTipIdx + 1) % DAILY_TIPS.length;
+        renderDailyTip();
+      }
+
+      document.getElementById('entry-tip-btn').addEventListener('click', nextDailyTip);
+      document.getElementById('office-tip-btn').addEventListener('click', nextDailyTip);
+      renderDailyTip();
 
       // 切回分頁超過 30 秒自動更新資料
       document.addEventListener('visibilitychange', () => {
