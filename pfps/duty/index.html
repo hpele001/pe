@@ -221,21 +221,22 @@
           </button>
         </div>
       </div>
-      <!-- 懸浮身分確認條（滑動到步驟二時顯示，防呆確認目前操作人） -->
-      <div id="floating-identity-bar" class="hidden border-t border-[#CEE8EA] bg-[#E8F7F8]/95">
-        <div class="max-w-3xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0 text-xs">
-            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#29696C] text-white text-[11px] font-bold shrink-0">1</span>
-            <span class="text-[#5C7480] shrink-0">目前選班身分：</span>
-            <span id="floating-identity-name" class="font-bold text-sm text-[#122F40] truncate"></span>
-            <span id="floating-identity-status" class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"></span>
-          </div>
-          <button id="scroll-to-step1-btn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-[#85CED1] text-[#29696C] hover:bg-[#F5FAFB] shrink-0">
-            換人
-          </button>
-        </div>
-      </div>
     </header>
+
+    <!-- 懸浮身分確認條（採 fixed 定位脫離文流，滑動顯示時絕不推擠頁面造成閃動） -->
+    <div id="floating-identity-bar" class="hidden fixed left-0 right-0 z-20 border-b border-[#CEE8EA] bg-[#E8F7F8]/95 backdrop-blur shadow-sm">
+      <div class="max-w-3xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 text-xs">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#29696C] text-white text-[11px] font-bold shrink-0">1</span>
+          <span class="text-[#5C7480] shrink-0">目前選班身分：</span>
+          <span id="floating-identity-name" class="font-bold text-sm text-[#122F40] truncate"></span>
+          <span id="floating-identity-status" class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"></span>
+        </div>
+        <button id="scroll-to-step1-btn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-[#85CED1] text-[#29696C] hover:bg-[#F5FAFB] shrink-0">
+          換人
+        </button>
+      </div>
+    </div>
 
     <main class="max-w-3xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
       <!-- 常用工具列（放在步驟一上方，不擠壓頂部處室標題） -->
@@ -410,6 +411,15 @@
           </div>
 
           <div class="space-y-2.5 pt-4 border-t border-[#E8F7F8]">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">本處室進入密碼（3 位數字・防他處室誤改）</h4>
+            <p class="text-[11px] text-[#5C7480]">各處室主任可自行修改，修改後其他同仁下次進入需輸入新密碼。</p>
+            <div class="flex gap-2">
+              <input id="setting-dept-pin" type="text" inputmode="numeric" maxlength="3" placeholder="輸入 3 位新密碼" class="flex-1 rounded-xl border border-[#CEE8EA] px-3 py-2 text-sm font-bold tracking-widest" />
+              <button id="save-dept-pin-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#E8F7F8] text-[#29696C] hover:bg-[#D4EFF1] shrink-0">修改處室密碼</button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-4 border-t border-[#E8F7F8]">
             <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">當日校園重要活動標註（全校共用）</h4>
             <div id="settings-events-list" class="space-y-2"></div>
             <button id="save-events-btn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-[#E8F7F8] text-[#29696C]">儲存活動標註</button>
@@ -457,6 +467,38 @@
         </div>
         <div id="today-quick-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: DEPARTMENT 3-DIGIT PIN GATE                        -->
+  <!-- ========================================================= -->
+  <div id="dept-pin-modal" class="hidden fixed inset-0 z-50 bg-[#122F40]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#CEE8EA] space-y-4 text-center">
+      <div class="w-11 h-11 rounded-2xl bg-[#E8F7F8] text-[#29696C] flex items-center justify-center mx-auto">
+        <i data-lucide="key-round" class="w-5 h-5"></i>
+      </div>
+      <div class="space-y-1">
+        <h3 id="dept-pin-title" class="text-lg font-extrabold text-[#122F40]">請輸入處室進入密碼</h3>
+        <p class="text-xs text-[#5C7480]">避免誤進他處室修改資料，請輸入本處室 3 位數密碼（預設為主任分機）</p>
+      </div>
+      <form id="dept-pin-form" class="space-y-3">
+        <input
+          id="dept-pin-input"
+          type="password"
+          inputmode="numeric"
+          maxlength="3"
+          autocomplete="off"
+          placeholder="3 位數字"
+          class="w-full text-center tracking-[0.35em] text-xl font-bold rounded-2xl border border-[#CEE8EA] bg-[#F5FAFB] px-4 py-3 text-[#122F40] focus:outline-none focus:border-[#29696C]"
+        />
+        <p id="dept-pin-error" class="hidden text-xs font-semibold text-[#D96B52]"></p>
+        <div class="flex gap-2">
+          <button id="dept-pin-cancel-btn" type="button" class="flex-1 py-2.5 rounded-2xl text-sm font-semibold bg-[#F5FAFB] text-[#5C7480] hover:bg-[#E8F7F8]">返回處室</button>
+          <button id="dept-pin-submit-btn" type="submit" class="flex-1 btn-primary py-2.5 rounded-2xl text-sm font-semibold">確認進入</button>
+        </div>
+      </form>
+      <p class="text-[11px] text-[#5C7480]">輸入一次後此裝置會自動記住</p>
     </div>
   </div>
 
@@ -533,6 +575,7 @@
       const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwwDnXN-s5gAdNjGORpttWc9kaTFujl2YwyyY-_iq6CbGT-Q6_B5Lnx3INTAIfgFjYx/exec';
       const SHARE_BASE_URL = 'https://hpele001.github.io/pe/pfps/duty/';
       const STORAGE_CODE_KEY = 'pfps_duty_code_v1';
+      const STORAGE_DEPT_PINS_KEY = 'pfps_duty_dept_pins_v1';
       const STORAGE_CACHE_KEY = 'pfps_duty_snapshot_v1';
       const STORAGE_MEMBER_KEY = 'pfps_duty_selected_members_v1';
 
@@ -561,6 +604,8 @@
         quickLookupDate: '',
         lastFetchAt: 0,
         selectedMemberByDept: loadSavedMembers(),
+        deptPins: loadSavedDeptPins(),
+        pendingDeptAuth: '',
         hrNoticeByDept: {},
         periods: [],
         periodInfo: null,
@@ -577,6 +622,28 @@
         swapRequests: [],
         logs: []
       };
+
+      function loadSavedDeptPins() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_DEPT_PINS_KEY) || '{}') || {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveDeptPin(dept, pin) {
+        state.deptPins[dept] = pin;
+        try {
+          localStorage.setItem(STORAGE_DEPT_PINS_KEY, JSON.stringify(state.deptPins));
+        } catch (e) {}
+      }
+
+      function clearDeptPin(dept) {
+        delete state.deptPins[dept];
+        try {
+          localStorage.setItem(STORAGE_DEPT_PINS_KEY, JSON.stringify(state.deptPins));
+        } catch (e) {}
+      }
 
       function loadSavedMembers() {
         try {
@@ -700,9 +767,11 @@
       // API COMMUNICATION & OPTIMISTIC SYNC
       // =========================================================
       async function callApi(action, payload = {}) {
+        const targetDept = payload.dept || state.currentDept;
         const body = JSON.stringify({
           action,
           code: state.code,
+          deptPin: payload.deptPin !== undefined ? payload.deptPin : (state.deptPins[targetDept] || ''),
           periodCode: state.periodInfo ? state.periodInfo.periodCode : state.requestedPeriod,
           ...payload
         });
@@ -795,6 +864,14 @@
           if (res.authError) {
             localStorage.removeItem(STORAGE_CODE_KEY);
             showPasscodeGate(res.message);
+            return;
+          }
+          if (res.deptAuthError) {
+            const restored = JSON.parse(backupSnapshot);
+            Object.assign(state, restored);
+            clearDeptPin(res.dept || payload.dept || state.currentDept);
+            renderApp();
+            openDeptPinModal(res.dept || payload.dept || state.currentDept, res.message);
             return;
           }
           if (!res.ok) {
@@ -1360,8 +1437,17 @@
         const isEntry = state.screen === 'entry';
         document.getElementById('screen-entry').classList.toggle('hidden', !isEntry);
         document.getElementById('screen-office').classList.toggle('hidden', isEntry);
-        if (isEntry) renderEntryScreen();
-        else renderOfficeScreen();
+        if (isEntry) {
+          renderEntryScreen();
+        } else if (!state.deptPins[state.currentDept]) {
+          // 若透過網址直接進處室且尚未驗證過處室密碼，先顯示入口＋跳出處室密碼視窗
+          document.getElementById('screen-entry').classList.remove('hidden');
+          document.getElementById('screen-office').classList.add('hidden');
+          renderEntryScreen();
+          openDeptPinModal(state.currentDept);
+        } else {
+          renderOfficeScreen();
+        }
         applyFontScale(false);
         if (window.lucide) window.lucide.createIcons();
       }
@@ -1430,7 +1516,12 @@
 
         const enterBtn = e.target.closest('[data-enter-dept]');
         if (enterBtn) {
-          state.currentDept = enterBtn.dataset.enterDept;
+          const targetDept = enterBtn.dataset.enterDept;
+          if (!state.deptPins[targetDept]) {
+            openDeptPinModal(targetDept);
+            return;
+          }
+          state.currentDept = targetDept;
           state.screen = 'office';
           state.showFullCalendar = true;
           renderApp();
@@ -1607,23 +1698,113 @@
         if (s1) s1.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
-      // 偵測步驟一是否滑出畫面，自動顯示懸浮身分確認條防呆
-      if ('IntersectionObserver' in window) {
-        const step1El = document.getElementById('step-1-section');
-        const floatingBar = document.getElementById('floating-identity-bar');
-        const obs = new IntersectionObserver(
-          (entries) => {
-            if (state.screen !== 'office') {
-              floatingBar.classList.add('hidden');
-              return;
-            }
-            const visible = entries[0]?.isIntersecting;
-            floatingBar.classList.toggle('hidden', Boolean(visible));
-          },
-          { threshold: 0.15 }
-        );
-        if (step1El) obs.observe(step1El);
+      // =========================================================
+      // DEPARTMENT 3-DIGIT PIN MODAL
+      // =========================================================
+      function openDeptPinModal(dept, errMsg = '') {
+        state.pendingDeptAuth = dept;
+        document.getElementById('dept-pin-title').textContent = `請輸入「${dept}」進入密碼`;
+        document.getElementById('dept-pin-input').value = '';
+        const errEl = document.getElementById('dept-pin-error');
+        if (errMsg) {
+          errEl.textContent = errMsg;
+          errEl.classList.remove('hidden');
+        } else {
+          errEl.classList.add('hidden');
+        }
+        document.getElementById('dept-pin-modal').classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+        setTimeout(() => document.getElementById('dept-pin-input').focus(), 100);
       }
+
+      document.getElementById('dept-pin-cancel-btn').addEventListener('click', () => {
+        document.getElementById('dept-pin-modal').classList.add('hidden');
+        state.pendingDeptAuth = '';
+        if (state.screen === 'office') {
+          state.screen = 'entry';
+          renderApp();
+        }
+      });
+
+      document.getElementById('dept-pin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const dept = state.pendingDeptAuth;
+        const pin = document.getElementById('dept-pin-input').value.trim();
+        const errEl = document.getElementById('dept-pin-error');
+        if (!/^\d{3}$/.test(pin)) {
+          errEl.textContent = '請輸入 3 位數字密碼';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const btn = document.getElementById('dept-pin-submit-btn');
+        btn.disabled = true;
+        btn.textContent = '確認中...';
+        try {
+          const res = await callApi('verifyDeptPin', { dept, deptPin: pin });
+          if (res.ok) {
+            saveDeptPin(dept, pin);
+            document.getElementById('dept-pin-modal').classList.add('hidden');
+            state.currentDept = dept;
+            state.screen = 'office';
+            state.showFullCalendar = true;
+            renderApp();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            errEl.textContent = res.message || '密碼不正確';
+            errEl.classList.remove('hidden');
+          }
+        } catch (err) {
+          errEl.textContent = '目前網路不穩，請稍等一下再試';
+          errEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '確認進入';
+        }
+      });
+
+      document.getElementById('save-dept-pin-btn').addEventListener('click', async () => {
+        const dept = state.currentDept;
+        const newPin = document.getElementById('setting-dept-pin').value.trim();
+        if (!/^\d{3}$/.test(newPin)) return showToast('密碼請輸入 3 位數字');
+        const res = await callApi('updateDeptPin', { dept, newPin, actorName: getCurrentMember() });
+        if (res.ok) {
+          saveDeptPin(dept, newPin);
+          document.getElementById('setting-dept-pin').value = '';
+          showToast(res.message || `已更新為 ${newPin}`);
+        } else {
+          if (res.deptAuthError) {
+            clearDeptPin(dept);
+            document.getElementById('advanced-modal').classList.add('hidden');
+            openDeptPinModal(dept, res.message);
+          } else {
+            showToast(res.message || '密碼更新失敗');
+          }
+        }
+      });
+
+      // 懸浮身分確認條：改用 fixed 定位＋滾動位置檢查，徹底消除邊界閃動 Bug
+      function updateFloatingIdentityBar() {
+        const floatingBar = document.getElementById('floating-identity-bar');
+        if (state.screen !== 'office') {
+          floatingBar.classList.add('hidden');
+          return;
+        }
+        const headerEl = document.querySelector('#screen-office header');
+        const step1El = document.getElementById('step-1-section');
+        if (!headerEl || !step1El) return;
+        const headerBottom = headerEl.getBoundingClientRect().bottom;
+        const step1Bottom = step1El.getBoundingClientRect().bottom;
+        const shouldShow = step1Bottom < headerBottom;
+        if (shouldShow) {
+          floatingBar.style.top = `${headerBottom}px`;
+          floatingBar.classList.remove('hidden');
+        } else {
+          floatingBar.classList.add('hidden');
+        }
+      }
+
+      window.addEventListener('scroll', updateFloatingIdentityBar, { passive: true });
+      window.addEventListener('resize', updateFloatingIdentityBar, { passive: true });
 
       document.getElementById('refresh-data-btn').addEventListener('click', async () => {
         showToast('正在更新最新班表...');
