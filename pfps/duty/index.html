@@ -179,10 +179,6 @@
           <i data-lucide="phone-call" class="w-4 h-4 text-[#29696C]"></i>
           <span>查詢今日各處室誰值班（含分機）</span>
         </button>
-        <button id="entry-font-btn" type="button" class="font-scale-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-[#CEE8EA] text-sm font-semibold text-[#29696C] hover:bg-[#E8F7F8] transition-colors shadow-sm">
-          <i data-lucide="type" class="w-4 h-4"></i>
-          <span class="font-scale-label">字體：標準</span>
-        </button>
       </div>
     </div>
 
@@ -190,7 +186,7 @@
       <button id="entry-tip-btn" type="button" class="inline-block text-center text-xs text-[#5C7480] hover:text-[#122F40] transition-colors bg-white px-4 py-2.5 rounded-2xl border border-[#DCEDEF] max-w-md mx-auto">
         <div id="entry-tip-text"></div>
       </button>
-      <p id="entry-fullday-notice" class="text-[11px] text-[#5C7480]/90"></p>
+      <p id="entry-fullday-notice" class="text-xs text-[#5C7480]/90"></p>
       <p class="text-xs text-[#5C7480]">© 新北市樹林區彭福國民小學 行政團隊專用</p>
     </footer>
   </div>
@@ -1356,6 +1352,7 @@
         document.getElementById('screen-office').classList.toggle('hidden', isEntry);
         if (isEntry) renderEntryScreen();
         else renderOfficeScreen();
+        applyFontScale(false);
         if (window.lucide) window.lucide.createIcons();
       }
 
@@ -1765,15 +1762,18 @@
 
       function applyFontScale(showMsg = false) {
         const cfg = FONT_SCALES[currentFontIdx] || FONT_SCALES[0];
-        document.documentElement.style.fontSize = cfg.px;
-        document.querySelectorAll('#entry-font-btn .font-scale-label').forEach((el) => {
+        if (state.screen === 'entry') {
+          document.documentElement.style.fontSize = '22px';
+        } else {
+          document.documentElement.style.fontSize = cfg.px;
+        }
+        document.querySelectorAll('#office-font-btn .font-scale-label').forEach((el) => {
           el.textContent = `字體：${cfg.label}`;
         });
-        document.querySelectorAll('#office-font-btn .font-scale-label').forEach((el) => {
-          el.textContent = cfg.label;
-        });
-        try { localStorage.setItem(STORAGE_FONT_KEY, cfg.key); } catch (e) {}
-        if (showMsg) showToast(`字體已切換為：${cfg.label}`);
+        if (showMsg) {
+          try { localStorage.setItem(STORAGE_FONT_KEY, cfg.key); } catch (e) {}
+          showToast(`字體已切換為：${cfg.label}`);
+        }
       }
 
       document.querySelectorAll('.font-scale-btn').forEach((btn) => {
