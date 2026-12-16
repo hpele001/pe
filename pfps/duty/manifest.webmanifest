@@ -1,7 +1,7 @@
 {
   "id": "/pe/pfps/duty/",
   "name": "彭福國小行政輪值排班系統",
-  "short_name": "行政輪值",
+  "short_name": "彭福國小行政輪值排班系統",
   "start_url": "/pe/pfps/duty/",
   "scope": "/pe/pfps/duty/",
   "display": "standalone",
