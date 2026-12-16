@@ -174,17 +174,21 @@
 
       <div id="entry-dept-grid" class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
 
-      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-2.5">
         <button id="entry-quick-lookup-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#CEE8EA] text-sm font-semibold text-[#122F40] hover:bg-[#E8F7F8] transition-colors shadow-sm">
           <i data-lucide="phone-call" class="w-4 h-4 text-[#29696C]"></i>
           <span>查詢今日各處室誰值班（含分機）</span>
+        </button>
+        <button id="entry-font-btn" type="button" class="font-scale-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-[#CEE8EA] text-sm font-semibold text-[#29696C] hover:bg-[#E8F7F8] transition-colors shadow-sm">
+          <i data-lucide="type" class="w-4 h-4"></i>
+          <span class="font-scale-label">字體：標準</span>
         </button>
       </div>
     </div>
 
     <footer class="mt-12 pt-6 border-t border-[#E2F0F2] text-center space-y-2.5">
-      <button id="entry-tip-btn" type="button" class="inline-flex items-start gap-1 text-left text-xs text-[#5C7480] hover:text-[#122F40] transition-colors bg-white px-3 py-2 rounded-2xl border border-[#DCEDEF] max-w-md mx-auto">
-        <span class="shrink-0">💡</span><span id="entry-tip-text" class="leading-relaxed"></span>
+      <button id="entry-tip-btn" type="button" class="inline-block text-center text-xs text-[#5C7480] hover:text-[#122F40] transition-colors bg-white px-4 py-2.5 rounded-2xl border border-[#DCEDEF] max-w-md mx-auto">
+        <div id="entry-tip-text"></div>
       </button>
       <p id="entry-fullday-notice" class="text-[11px] text-[#5C7480]/90"></p>
       <p class="text-xs text-[#5C7480]">© 新北市樹林區彭福國民小學 行政團隊專用</p>
@@ -215,6 +219,10 @@
         </div>
 
         <div class="flex items-center gap-1 shrink-0">
+          <button id="office-font-btn" type="button" title="放大字體" class="font-scale-btn inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-semibold text-[#29696C] hover:bg-[#E8F7F8] transition-colors">
+            <i data-lucide="type" class="w-3.5 h-3.5"></i>
+            <span class="font-scale-label">標準</span>
+          </button>
           <button id="refresh-data-btn" type="button" title="更新最新班表" class="inline-flex items-center justify-center p-2 rounded-xl text-xs font-semibold text-[#5C7480] hover:text-[#122F40] hover:bg-[#E8F7F8] transition-colors">
             <i data-lucide="refresh-cw" class="w-4 h-4 text-[#29696C]"></i>
           </button>
@@ -291,8 +299,8 @@
     </main>
 
     <footer class="max-w-3xl w-full mx-auto px-4 py-6 text-center space-y-2">
-      <button id="office-tip-btn" type="button" class="inline-flex items-start gap-1 text-left text-[11px] text-[#5C7480] hover:text-[#122F40] transition-colors bg-white px-3 py-1.5 rounded-xl border border-[#DCEDEF] max-w-md mx-auto">
-        <span class="shrink-0">💡</span><span id="office-tip-text" class="leading-relaxed"></span>
+      <button id="office-tip-btn" type="button" class="inline-block text-center text-[11px] text-[#5C7480] hover:text-[#122F40] transition-colors bg-white px-4 py-2 rounded-2xl border border-[#DCEDEF] max-w-md mx-auto">
+        <div id="office-tip-text"></div>
       </button>
       <p class="text-[11px] text-[#5C7480]">© 新北市樹林區彭福國民小學 行政團隊專用</p>
     </footer>
@@ -1727,13 +1735,14 @@
       let currentTipIdx = Math.floor(Math.random() * DAILY_TIPS.length);
 
       function renderDailyTip() {
-        const text = `你知道嗎？${DAILY_TIPS[currentTipIdx]}`;
+        const body = DAILY_TIPS[currentTipIdx];
         const loadEl = document.getElementById('loading-tip-text');
         const entryEl = document.getElementById('entry-tip-text');
         const officeEl = document.getElementById('office-tip-text');
-        if (loadEl) loadEl.textContent = `💡${text}`;
-        if (entryEl) entryEl.textContent = `${text}（點一下看下一則）`;
-        if (officeEl) officeEl.textContent = `${text}（點一下看下一則）`;
+        if (loadEl) loadEl.innerHTML = `<div class="font-bold text-[#29696C]">💡你知道嗎？</div><div class="mt-0.5">${body}</div>`;
+        const footerHtml = `<div class="font-bold text-[#29696C]">💡你知道嗎？</div><div class="mt-0.5 leading-relaxed">${body}</div><div class="mt-0.5 opacity-80">（點一下看下一則）</div>`;
+        if (entryEl) entryEl.innerHTML = footerHtml;
+        if (officeEl) officeEl.innerHTML = footerHtml;
       }
 
       function nextDailyTip() {
@@ -1744,6 +1753,36 @@
       document.getElementById('entry-tip-btn').addEventListener('click', nextDailyTip);
       document.getElementById('office-tip-btn').addEventListener('click', nextDailyTip);
       renderDailyTip();
+
+      // 老花友善：三段式字體大小切換（標準 16px / 大字 19px / 特大 22px）
+      const FONT_SCALES = [
+        { key: 'normal', px: '16px', label: '標準' },
+        { key: 'large', px: '19px', label: '大字' },
+        { key: 'xlarge', px: '22px', label: '特大' }
+      ];
+      const STORAGE_FONT_KEY = 'pfps_duty_font_scale_v1';
+      let currentFontIdx = Math.max(0, FONT_SCALES.findIndex((f) => f.key === (localStorage.getItem(STORAGE_FONT_KEY) || 'normal')));
+
+      function applyFontScale(showMsg = false) {
+        const cfg = FONT_SCALES[currentFontIdx] || FONT_SCALES[0];
+        document.documentElement.style.fontSize = cfg.px;
+        document.querySelectorAll('#entry-font-btn .font-scale-label').forEach((el) => {
+          el.textContent = `字體：${cfg.label}`;
+        });
+        document.querySelectorAll('#office-font-btn .font-scale-label').forEach((el) => {
+          el.textContent = cfg.label;
+        });
+        try { localStorage.setItem(STORAGE_FONT_KEY, cfg.key); } catch (e) {}
+        if (showMsg) showToast(`字體已切換為：${cfg.label}`);
+      }
+
+      document.querySelectorAll('.font-scale-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentFontIdx = (currentFontIdx + 1) % FONT_SCALES.length;
+          applyFontScale(true);
+        });
+      });
+      applyFontScale(false);
 
       // 切回分頁超過 30 秒自動更新資料
       document.addEventListener('visibilitychange', () => {
