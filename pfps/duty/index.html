@@ -214,18 +214,7 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="office-font-btn" type="button" title="放大字體" class="font-scale-btn inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-semibold text-[#29696C] hover:bg-[#E8F7F8] transition-colors">
-            <i data-lucide="type" class="w-3.5 h-3.5"></i>
-            <span class="font-scale-label">標準</span>
-          </button>
-          <button id="refresh-data-btn" type="button" title="更新最新班表" class="inline-flex items-center justify-center p-2 rounded-xl text-xs font-semibold text-[#5C7480] hover:text-[#122F40] hover:bg-[#E8F7F8] transition-colors">
-            <i data-lucide="refresh-cw" class="w-4 h-4 text-[#29696C]"></i>
-          </button>
-          <button id="office-quick-lookup-btn" type="button" title="查詢全校今日值班" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#5C7480] hover:text-[#122F40] hover:bg-[#E8F7F8] transition-colors">
-            <i data-lucide="phone-call" class="w-4 h-4 text-[#29696C]"></i>
-            <span class="hidden sm:inline">全校值班</span>
-          </button>
+        <div class="flex items-center gap-1.5 shrink-0">
           <button id="open-advanced-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#F5FAFB] border border-[#CEE8EA] text-[#122F40] hover:bg-[#E8F7F8] transition-colors">
             <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#29696C]"></i>
             <span>管理與進階</span>
@@ -248,7 +237,22 @@
       </div>
     </header>
 
-    <main class="max-w-3xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+    <main class="max-w-3xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+      <!-- 常用工具列（放在步驟一上方，不擠壓頂部處室標題） -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="office-quick-lookup-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-[#CEE8EA] text-[#122F40] hover:bg-[#E8F7F8] transition-colors shadow-sm">
+          <i data-lucide="phone-call" class="w-3.5 h-3.5 text-[#29696C]"></i>
+          <span>全校值班</span>
+        </button>
+        <button id="refresh-data-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-[#CEE8EA] text-[#5C7480] hover:text-[#122F40] hover:bg-[#E8F7F8] transition-colors shadow-sm">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-[#29696C]"></i>
+          <span>更新班表</span>
+        </button>
+        <button id="office-font-btn" type="button" class="font-scale-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-[#CEE8EA] text-[#29696C] hover:bg-[#E8F7F8] transition-colors shadow-sm">
+          <i data-lucide="search" class="w-3.5 h-3.5"></i>
+          <span class="font-scale-label">放大字體</span>
+        </button>
+      </div>
       <div id="hr-notice-banner" class="hidden rounded-2xl bg-[#FDF2EF] border border-[#F2C6BC] px-4 py-3 flex items-center justify-between gap-3 text-xs text-[#122F40]">
         <div class="flex items-center gap-2">
           <i data-lucide="alert-triangle" class="w-4 h-4 text-[#D96B52] shrink-0"></i>
@@ -1753,9 +1757,9 @@
 
       // 老花友善：三段式字體大小切換（標準 16px / 大字 19px / 特大 22px）
       const FONT_SCALES = [
-        { key: 'normal', px: '16px', label: '標準' },
-        { key: 'large', px: '19px', label: '大字' },
-        { key: 'xlarge', px: '22px', label: '特大' }
+        { key: 'normal', px: '16px', btnText: '放大字體', toastText: '已恢復標準字體' },
+        { key: 'large', px: '19px', btnText: '大字中', toastText: '已放大為：大字' },
+        { key: 'xlarge', px: '22px', btnText: '特大字', toastText: '已放大為：特大字' }
       ];
       const STORAGE_FONT_KEY = 'pfps_duty_font_scale_v1';
       let currentFontIdx = Math.max(0, FONT_SCALES.findIndex((f) => f.key === (localStorage.getItem(STORAGE_FONT_KEY) || 'normal')));
@@ -1767,12 +1771,21 @@
         } else {
           document.documentElement.style.fontSize = cfg.px;
         }
-        document.querySelectorAll('#office-font-btn .font-scale-label').forEach((el) => {
-          el.textContent = `字體：${cfg.label}`;
-        });
+        const fontBtn = document.getElementById('office-font-btn');
+        if (fontBtn) {
+          const labelEl = fontBtn.querySelector('.font-scale-label');
+          if (labelEl) labelEl.textContent = cfg.btnText;
+          fontBtn.className = `font-scale-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors shadow-sm ${
+            cfg.key === 'xlarge'
+              ? 'bg-[#29696C] border border-[#29696C] text-white'
+              : cfg.key === 'large'
+                ? 'bg-[#E8F7F8] border border-[#85CED1] text-[#122F40]'
+                : 'bg-white border border-[#CEE8EA] text-[#29696C] hover:bg-[#E8F7F8]'
+          }`;
+        }
         if (showMsg) {
           try { localStorage.setItem(STORAGE_FONT_KEY, cfg.key); } catch (e) {}
-          showToast(`字體已切換為：${cfg.label}`);
+          showToast(cfg.toastText);
         }
       }
 
