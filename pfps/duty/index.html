@@ -312,7 +312,7 @@
   <!-- ========================================================= -->
   <div id="advanced-modal" class="hidden fixed inset-0 z-50 bg-[#122F40]/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-[#DCEDEF]">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-[#DCEDEF]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#DCEDEF] shrink-0">
         <div>
           <h3 id="adv-modal-title" class="text-base font-bold text-[#122F40]">學務處・管理與進階工具</h3>
           <p class="text-xs text-[#5C7480]">給承辦人與主任使用的列印、調班、規則調整與紀錄</p>
@@ -322,14 +322,14 @@
         </button>
       </div>
 
-      <div class="flex border-b border-[#DCEDEF] px-4 pt-2 gap-1 overflow-x-auto bg-[#F5FAFB]">
-        <button data-adv-tab="export" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap">輸出與分享</button>
-        <button data-adv-tab="adjust" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap">調班與代接</button>
-        <button data-adv-tab="rules" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap">規則與名單</button>
-        <button data-adv-tab="logs" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap">異動紀錄</button>
+      <div class="flex border-b border-[#DCEDEF] px-4 pt-2 gap-1 overflow-x-auto bg-[#F5FAFB] shrink-0">
+        <button data-adv-tab="export" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap shrink-0">輸出與分享</button>
+        <button data-adv-tab="adjust" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap shrink-0">調班與代接</button>
+        <button data-adv-tab="rules" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap shrink-0">規則與名單</button>
+        <button data-adv-tab="logs" class="adv-tab-btn px-3 py-2 text-xs font-semibold rounded-t-xl whitespace-nowrap shrink-0">異動紀錄</button>
       </div>
 
-      <div class="overflow-y-auto p-5 text-sm flex-1">
+      <div class="overflow-y-auto p-5 text-sm flex-1 min-h-0">
         <!-- Tab 1 -->
         <div id="adv-panel-export" class="space-y-3">
           <div class="p-4 rounded-2xl bg-[#F5FAFB] border border-[#DCEDEF] space-y-2.5">
@@ -411,10 +411,10 @@
           </div>
 
           <div class="space-y-2.5 pt-4 border-t border-[#E8F7F8]">
-            <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">本處室進入密碼（3 位數字・防他處室誤改）</h4>
+            <h4 class="font-bold text-xs uppercase tracking-wider text-[#29696C]">本處室進入密碼（建議為 3 位數字）</h4>
             <p class="text-[11px] text-[#5C7480]">各處室主任可自行修改，修改後其他同仁下次進入需輸入新密碼。</p>
             <div class="flex gap-2">
-              <input id="setting-dept-pin" type="text" inputmode="numeric" maxlength="3" placeholder="輸入 3 位新密碼" class="flex-1 rounded-xl border border-[#CEE8EA] px-3 py-2 text-sm font-bold tracking-widest" />
+              <input id="setting-dept-pin" type="text" inputmode="numeric" maxlength="12" placeholder="輸入新密碼" class="flex-1 rounded-xl border border-[#CEE8EA] px-3 py-2 text-sm font-bold tracking-widest" />
               <button id="save-dept-pin-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#E8F7F8] text-[#29696C] hover:bg-[#D4EFF1] shrink-0">修改處室密碼</button>
             </div>
           </div>
@@ -451,7 +451,7 @@
   <!-- ========================================================= -->
   <div id="lookup-modal" class="hidden fixed inset-0 z-50 bg-[#122F40]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl border border-[#DCEDEF]">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-[#DCEDEF]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#DCEDEF] shrink-0">
         <div class="flex items-center gap-2">
           <i data-lucide="phone-call" class="w-4 h-4 text-[#29696C]"></i>
           <h3 class="text-base font-bold text-[#122F40]">全校四處室輪值快查</h3>
@@ -480,16 +480,16 @@
       </div>
       <div class="space-y-1">
         <h3 id="dept-pin-title" class="text-lg font-extrabold text-[#122F40]">請輸入處室進入密碼</h3>
-        <p class="text-xs text-[#5C7480]">避免誤進他處室修改資料，請輸入本處室 3 位數密碼（預設為主任分機）</p>
+        <p class="text-xs text-[#5C7480]">為避免誤進他處室修改資料，請輸入本處室密碼</p>
       </div>
       <form id="dept-pin-form" class="space-y-3">
         <input
           id="dept-pin-input"
           type="password"
           inputmode="numeric"
-          maxlength="3"
+          maxlength="12"
           autocomplete="off"
-          placeholder="3 位數字"
+          placeholder="請輸入密碼"
           class="w-full text-center tracking-[0.35em] text-xl font-bold rounded-2xl border border-[#CEE8EA] bg-[#F5FAFB] px-4 py-3 text-[#122F40] focus:outline-none focus:border-[#29696C]"
         />
         <p id="dept-pin-error" class="hidden text-xs font-semibold text-[#D96B52]"></p>
@@ -1731,8 +1731,8 @@
         const dept = state.pendingDeptAuth;
         const pin = document.getElementById('dept-pin-input').value.trim();
         const errEl = document.getElementById('dept-pin-error');
-        if (!/^\d{3}$/.test(pin)) {
-          errEl.textContent = '請輸入 3 位數字密碼';
+        if (!pin) {
+          errEl.textContent = '請輸入密碼';
           errEl.classList.remove('hidden');
           return;
         }
@@ -1765,7 +1765,7 @@
       document.getElementById('save-dept-pin-btn').addEventListener('click', async () => {
         const dept = state.currentDept;
         const newPin = document.getElementById('setting-dept-pin').value.trim();
-        if (!/^\d{3}$/.test(newPin)) return showToast('密碼請輸入 3 位數字');
+        if (!/^\d{3,12}$/.test(newPin)) return showToast('密碼請輸入至少 3 位數字');
         const res = await callApi('updateDeptPin', { dept, newPin, actorName: getCurrentMember() });
         if (res.ok) {
           saveDeptPin(dept, newPin);
