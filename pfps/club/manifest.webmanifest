@@ -1,0 +1,32 @@
+{
+  "name": "彭福國小社團點名系統",
+  "short_name": "彭福國小社團點名系統",
+  "description": "彭福國小課後與寒暑假社團點名、動態追蹤管理系統",
+  "start_url": "/pe/pfps/club/",
+  "scope": "/pe/pfps/club/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F6F7",
+  "theme_color": "#1F3F49",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "/pe/pfps/club/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pe/pfps/club/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pe/pfps/club/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
