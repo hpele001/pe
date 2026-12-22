@@ -796,6 +796,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      cursor: pointer;
       transition: background var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
     }
     .light-card:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-8), var(--reveal-glow), var(--reveal-border-strong); transform: translateY(-1px); }
@@ -1554,6 +1555,7 @@
         clubPollInFlight: false,
         lastDutySig: '',
         lastClubSig: '',
+        clubDrawer: { clubId: '', data: null, proxyMode: false, pickedAbsent: {} },
         demoDb: IS_DEMO ? createDemoDb() : null
       };
 
@@ -1815,6 +1817,60 @@
           });
           return { ok: true, rows: rows, attendanceRows: attList, leaveRows: lvList };
         }
+        if (action === 'getClubRosterForDuty') {
+          var drClub = db.clubs.find(function (c) { return c.clubId === p.clubId; });
+          if (!drClub) return { ok: false, message: '找不到社團資料' };
+          var drAtt = db.attendance[drClub.clubId];
+          var cp = 0, cl = 0, ca = 0, cb = 0;
+          var drRoster = drClub.memberIds.map(function (sid) {
+            var st = db.students.find(function (s) { return s.studentId === sid; }) || {};
+            var lv = db.leaves.find(function (l) { return l.studentId === sid && (!l.clubId || l.clubId === drClub.clubId); });
+            var tc = db.cases.find(function (x) { return x.dateStr === t && x.clubId === drClub.clubId && !x.voided && x.studentId === sid; });
+            var isLv = !!lv, isArr = !!(tc && tc.status === '正前往社團'), isAbs = !!(tc && tc.status !== '已結案' && tc.status !== '正前往社團');
+            if (isLv) cl++; else if (isArr) ca++; else if (isAbs) cb++; else cp++;
+            return {
+              studentId: sid, className: st.className || '', seat: st.seat || '', name: st.name || '',
+              isLeave: isLv, leaveReason: lv ? lv.reason : '', isAbsent: isAbs, isArriving: isArr,
+              caseId: tc ? tc.caseId : '', caseStatus: tc ? tc.status : '',
+              foundUnit: tc ? (tc.foundUnit || '') : '', closingReason: tc ? (tc.closingReason || '') : ''
+            };
+          });
+          return {
+            ok: true, dateStr: t,
+            club: { clubId: drClub.clubId, name: drClub.name, weekday: drClub.weekday, startTime: drClub.startTime, endTime: drClub.endTime, room: drClub.room, teacherName: drClub.teacherName, ext: drClub.ext || '' },
+            suspended: { suspended: false, reason: '' },
+            attendanceStatus: drAtt ? drAtt.status : '未點名',
+            firstSubmitAt: drAtt ? (drAtt.firstAt || '') : '',
+            lastUpdateAt: drAtt ? (drAtt.lastAt || '') : '',
+            summary: { total: drRoster.length, present: cp, leave: cl, arriving: ca, absent: cb },
+            roster: drRoster
+          };
+        }
+        if (action === 'proxySubmitClubAttendance') {
+          var pClub = db.clubs.find(function (c) { return c.clubId === p.clubId; });
+          if (!pClub) return { ok: false, message: '找不到社團' };
+          var pNow = new Date().toTimeString().slice(0, 5);
+          var pAdded = 0;
+          (p.absentStudents || []).forEach(function (ab) {
+            var exists = db.cases.find(function (x) { return x.dateStr === t && x.clubId === p.clubId && !x.voided && x.status !== '已結案' && x.studentId === ab.studentId; });
+            if (exists) return;
+            db.cases.push({
+              caseId: 'TRK-DEMO-' + (db.cases.length + 1), dateStr: t, weekday: wd, clubId: p.clubId,
+              studentId: ab.studentId, className: ab.className, name: ab.name, status: '待排查',
+              checkedDest: false, foundUnit: '', checkedHomeroom: false, checkedAftercare: false,
+              parentStatus: '未聯絡', closingReason: '', handler: '', reportedAt: t + ' ' + pNow, note: '代為點名回報', voided: false
+            });
+            pAdded++;
+          });
+          var pOpenAbs = db.cases.filter(function (x) { return x.dateStr === t && x.clubId === p.clubId && !x.voided && x.status !== '已結案'; }).length;
+          db.attendance[p.clubId] = {
+            status: pOpenAbs > 0 ? '已回報缺席' : '全員到齊',
+            expected: pClub.memberIds.length, leave: 0, absent: pOpenAbs,
+            firstAt: (db.attendance[p.clubId] && db.attendance[p.clubId].firstAt) || (t + ' ' + pNow),
+            lastAt: t + ' ' + pNow
+          };
+          return { ok: true, status: db.attendance[p.clubId].status, createdCount: pAdded, submittedAt: t + ' ' + pNow };
+        }
         if (action === 'getSystemOptions') {
           return {
             ok: true, clubs: db.clubs, classes: Object.keys(db.homerooms),
@@ -2033,6 +2089,7 @@
         state.clubPollInFlight = false;
         state.lastDutySig = '';
         state.lastClubSig = '';
+        state.clubDrawer = { clubId: '', data: null, proxyMode: false, pickedAbsent: {} };
         state.mode = 'portal';
         state.knownCaseIds = {};
         if (!silent) showToast('已安全登出');
@@ -2554,12 +2611,12 @@
         var lightsHtml = d.clubCards.map(function (c, idx) {
           var badgeCls = c.light === 'ok' ? 'badge-success' : (c.light === 'absent' ? 'badge-danger' : (c.light === 'overdue' ? 'badge-warning' : 'badge-neutral'));
           var dialHtml = (c.light === 'overdue' && c.teacherPhone)
-            ? '<a class="tel-btn" href="tel:' + esc(c.teacherPhone) + '">' + IC.phone + ' 催點 ' + esc(c.teacherName) + '</a>'
+            ? '<a class="tel-btn" href="tel:' + esc(c.teacherPhone) + '" onclick="event.stopPropagation()">' + IC.phone + ' 催點 ' + esc(c.teacherName) + '</a>'
             : '<span class="light-meta">' + esc(c.teacherName) + (c.ext ? '（分機 ' + esc(c.ext) + '）' : '') + '</span>';
-          return '<div class="light-card anim-stagger light-' + esc(c.light) + '"' + staggerAttr(idx) + '>'
+          return '<div class="light-card anim-stagger light-' + esc(c.light) + '"' + staggerAttr(idx) + ' role="button" tabindex="0" onclick="window._openClubDutyDrawer(\'' + esc(c.clubId) + '\')">'
             + '  <div class="light-top"><span class="light-name">' + esc(c.name) + '</span><span class="badge ' + badgeCls + '">' + esc(c.statusLabel) + '</span></div>'
             + '  <div class="light-meta tabular">' + esc(c.startTime) + '–' + esc(c.endTime) + '｜' + esc(c.room) + '</div>'
-            + '  <div>' + dialHtml + '</div></div>';
+            + '  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' + dialHtml + '<span style="font-size:12px;color:var(--color-accent-solid);font-weight:600;">檢視名單</span></div></div>';
         }).join('');
 
         var filtered = state.dutyStatusFilter === '全部'
@@ -2920,6 +2977,139 @@
         if (!el) return;
         el.classList.add('is-closing');
         setTimeout(function () { document.getElementById('drawerRoot').innerHTML = ''; }, EXIT_MS);
+      };
+
+      // ===== 中控台：社團進度卡即時點名名單抽屜（A 唯讀檢視 ＋ B 緊急代點名） =====
+      window._openClubDutyDrawer = function (clubId) {
+        state.clubDrawer = { clubId: clubId, data: null, proxyMode: false, pickedAbsent: {} };
+        document.getElementById('drawerRoot').innerHTML = ''
+          + '<div class="drawer-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
+          + '  <div class="drawer"><div class="empty-state">讀取社團即時點名名單中...</div></div></div>';
+        callApi('getClubRosterForDuty', { clubId: clubId, dateStr: (state.dutyData && state.dutyData.dateStr) || todayStr() }).then(function (res) {
+          if (!res || !res.ok) { showToast((res && res.message) || '讀取社團名單失敗'); window._closeDrawer(); return; }
+          state.clubDrawer.data = res;
+          renderClubDutyDrawer();
+        });
+      };
+
+      function renderClubDutyDrawer() {
+        var dr = state.clubDrawer;
+        if (!dr || !dr.data) return;
+        var res = dr.data;
+        var cl = res.club || {};
+        var sum = res.summary || { total: 0, present: 0, leave: 0, arriving: 0, absent: 0 };
+        var pickedIds = dr.pickedAbsent || {};
+        var pickedCount = Object.keys(pickedIds).length;
+        var stBadge = res.attendanceStatus === '全員到齊' ? 'badge-success'
+          : (res.attendanceStatus === '已回報缺席' ? 'badge-danger' : 'badge-neutral');
+
+        var modeBanner = dr.proxyMode
+          ? '<div class="alert-box alert-warning" style="margin-bottom:12px;">已開啟<strong>緊急代點名模式</strong>：勾選今日未到學生後，按下方按鈕即可代社團老師送出（會註記您的姓名於稽核紀錄）。</div>'
+          : '';
+
+        var rowsHtml = (res.roster || []).length
+          ? res.roster.map(function (s) {
+            var isPicked = !!pickedIds[s.studentId];
+            var stTag = '';
+            var canPick = false;
+            if (s.isLeave) {
+              stTag = '<span class="badge badge-neutral">已請假（' + esc(s.leaveReason || '請假') + '）</span>';
+            } else if (s.isArriving) {
+              stTag = '<span class="badge badge-info">正前往社團' + (s.foundUnit ? '｜' + esc(s.foundUnit) : '') + '</span>';
+            } else if (s.isAbsent) {
+              stTag = '<span class="badge badge-danger">' + esc(s.caseStatus || '缺席追蹤中') + '</span>';
+            } else if (s.closingReason) {
+              stTag = '<span class="badge badge-success">' + esc(s.closingReason) + '</span>';
+            } else {
+              canPick = true;
+              stTag = isPicked ? '<span class="badge badge-danger">待回報缺席</span>' : '<span class="badge badge-success">出席</span>';
+            }
+            var pickCol = dr.proxyMode
+              ? ('<td style="text-align:center;">' + (canPick
+                ? '<input type="checkbox" ' + (isPicked ? 'checked' : '') + ' onchange="window._toggleProxyAbsent(\'' + esc(s.studentId) + '\')">'
+                : '<span style="color:var(--color-text-secondary);font-size:12px;">-</span>') + '</td>')
+              : '';
+            var nameCell = '<button type="button" class="link-btn" onclick="window._openTrajectory(\'' + esc(s.className) + '\',\'' + esc(s.name) + '\')">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
+            return '<tr' + (isPicked ? ' style="background:var(--color-danger-bg);"' : '') + '>'
+              + pickCol
+              + '<td class="tabular">' + esc(s.seat || '-') + '</td>'
+              + '<td>' + nameCell + '</td>'
+              + '<td>' + stTag + '</td></tr>';
+          }).join('')
+          : '<tr><td colspan="' + (dr.proxyMode ? 4 : 3) + '" style="text-align:center;color:var(--color-text-secondary);padding:20px;">此社團目前尚無在籍學生名單</td></tr>';
+
+        var footerHtml = dr.proxyMode
+          ? '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;">'
+            + '  <button type="button" class="btn" onclick="window._toggleClubProxyMode()">取消代點名</button>'
+            + '  <button type="button" class="btn ' + (pickedCount > 0 ? 'btn-danger' : 'btn-primary') + '" onclick="window._submitProxyAttendance()">'
+            + (pickedCount > 0 ? ('確認代為回報缺席（' + pickedCount + ' 人）') : (res.attendanceStatus === '未點名' ? '確認代報全員到齊' : '確認無新增缺席'))
+            + '  </button></div>'
+          : '';
+
+        var subMeta = '時間：' + esc(cl.startTime || '') + '–' + esc(cl.endTime || '') + '｜地點：' + esc(cl.room || '未填')
+          + '｜老師：' + esc(cl.teacherName || '未填') + (cl.ext ? '（分機 ' + esc(cl.ext) + '）' : '');
+        var timeMeta = res.firstSubmitAt
+          ? ('首次送出：' + esc(res.firstSubmitAt) + (res.lastUpdateAt && res.lastUpdateAt !== res.firstSubmitAt ? '｜最後更新：' + esc(res.lastUpdateAt) : ''))
+          : '尚未收到今日點名回報';
+
+        document.getElementById('drawerRoot').innerHTML = ''
+          + '<div class="drawer-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
+          + '  <div class="drawer">'
+          + '    <div class="modal-head">'
+          + '      <div><h3 style="margin:0 0 4px;">' + esc(cl.name || '') + ' <span class="badge ' + stBadge + '" style="vertical-align:middle;">' + esc(res.attendanceStatus) + '</span></h3>'
+          + '        <div style="font-size:12px;color:var(--color-text-secondary);" class="tabular">' + subMeta + '</div></div>'
+          + '      <div style="display:flex;gap:6px;align-items:center;">'
+          + '        <button type="button" class="btn btn-sm ' + (dr.proxyMode ? 'btn-primary' : '') + '" onclick="window._toggleClubProxyMode()">' + (dr.proxyMode ? '回到純檢視' : '緊急代點名') + '</button>'
+          + '        <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button>'
+          + '      </div>'
+          + '    </div>'
+          + '    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;" class="tabular">' + esc(res.dateStr) + '｜' + timeMeta + '</div>'
+          + '    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'
+          + '      <span class="badge badge-neutral">在籍 ' + esc(sum.total) + '</span>'
+          + '      <span class="badge badge-success">出席 ' + esc(sum.present) + '</span>'
+          + '      <span class="badge badge-neutral">請假 ' + esc(sum.leave) + '</span>'
+          + '      <span class="badge badge-info">前往中 ' + esc(sum.arriving) + '</span>'
+          + '      <span class="badge badge-danger">缺席 ' + esc(sum.absent) + '</span>'
+          + '    </div>'
+          +      modeBanner
+          + '    <div class="table-wrap"><table><thead><tr>' + (dr.proxyMode ? '<th style="width:46px;text-align:center;">未到</th>' : '') + '<th style="width:52px;">座號</th><th>班級姓名（點選看軌跡）</th><th>目前狀態</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>'
+          +      footerHtml
+          + '  </div>'
+          + '</div>';
+      }
+
+      window._toggleClubProxyMode = function () {
+        if (!state.clubDrawer) return;
+        state.clubDrawer.proxyMode = !state.clubDrawer.proxyMode;
+        state.clubDrawer.pickedAbsent = {};
+        renderClubDutyDrawer();
+      };
+
+      window._toggleProxyAbsent = function (sid) {
+        if (!state.clubDrawer) return;
+        if (state.clubDrawer.pickedAbsent[sid]) delete state.clubDrawer.pickedAbsent[sid];
+        else state.clubDrawer.pickedAbsent[sid] = true;
+        renderClubDutyDrawer();
+      };
+
+      window._submitProxyAttendance = function () {
+        var dr = state.clubDrawer;
+        if (!dr || !dr.data) return;
+        var absents = (dr.data.roster || []).filter(function (s) { return !!dr.pickedAbsent[s.studentId]; }).map(function (s) {
+          return { studentId: s.studentId, className: s.className, name: s.name };
+        });
+        callApi('proxySubmitClubAttendance', {
+          clubId: dr.clubId,
+          dateStr: dr.data.dateStr,
+          absentStudents: absents
+        }).then(function (r) {
+          if (!r || !r.ok) { showToast((r && r.message) || '代點名送出失敗'); return; }
+          showToast(absents.length > 0 ? ('已代為回報缺席 ' + absents.length + ' 人') : '已完成代報點名');
+          dr.proxyMode = false;
+          dr.pickedAbsent = {};
+          loadDutyView(false);
+          window._openClubDutyDrawer(dr.clubId);
+        });
       };
 
       // ===== 歷史點名紀錄查詢與輸出（社團點名總表／缺席追蹤／臨時請假） =====
