@@ -1539,6 +1539,9 @@
         idleTimer: null,
         historyFilters: { startDate: '', endDate: '', clubId: '', className: '', keyword: '', closingReason: '' },
         historyRows: [],
+        historyAttendanceRows: [],
+        historyLeaveRows: [],
+        historySubTab: 'attendance',
         historyLoaded: false,
         rosterData: null,
         rosterCat: 'clubs',
@@ -1793,7 +1796,24 @@
             var cl = db.clubs.find(function (x) { return x.clubId === c.clubId; }) || {};
             return Object.assign({}, c, { clubName: cl.name || c.clubId });
           });
-          return { ok: true, rows: rows };
+          var attList = db.clubs.map(function (c) {
+            var a = db.attendance[c.clubId];
+            if (!a) return null;
+            return {
+              recordId: 'REC-DEMO-' + c.clubId, dateStr: t, weekday: wd, sessionName: '示範時段',
+              clubName: c.name, status: a.status, expectedCount: a.expected, leaveCount: a.leave,
+              absentCount: a.absent, firstSubmitAt: a.firstAt || '', lastUpdateAt: a.lastAt || '', isOverdue: false
+            };
+          }).filter(Boolean);
+          var lvList = db.leaves.map(function (l) {
+            var cl = db.clubs.find(function (x) { return x.clubId === l.clubId; });
+            return {
+              leaveId: l.leaveId, startDate: l.startDate, endDate: l.endDate,
+              clubName: cl ? cl.name : '當日全部社團', className: l.className, seat: l.seat || '',
+              name: l.name, reason: l.reason, source: l.source || '', by: l.by || '', createdAt: l.createdAt || t
+            };
+          });
+          return { ok: true, rows: rows, attendanceRows: attList, leaveRows: lvList };
         }
         if (action === 'getSystemOptions') {
           return {
@@ -2001,6 +2021,8 @@
         state.dutyData = null;
         state.dutyStatusFilter = '全部';
         state.historyRows = [];
+        state.historyAttendanceRows = [];
+        state.historyLeaveRows = [];
         state.historyLoaded = false;
         state.rosterData = null;
         state.analyticsData = null;
@@ -2571,6 +2593,7 @@
           + '  </div>'
           + '  <div style="display:flex;gap:8px;flex-wrap:wrap;">'
           + '    <button type="button" class="btn btn-primary btn-sm" onclick="window._openLeaveModal()">' + IC.plus + ' 臨時請假登記</button>'
+          + '    <button type="button" class="btn btn-sm" onclick="window._setDutyTab(\'history\')">' + IC.download + ' 輸出點名紀錄</button>'
           + '    <button type="button" class="btn btn-sm" onclick="window._toggleSound()">' + (state.soundOn ? IC.bell : IC.bellOff) + ' ' + (state.soundOn ? '提示音已開' : '提示音已關') + '</button>'
           + '    <button type="button" class="btn btn-sm" onclick="window._manualRefresh()">' + IC.refresh + ' 立即更新</button>'
           + '  </div>'
@@ -2725,14 +2748,17 @@
         leaveSearchResults = [];
         var t = todayStr();
         openModal('臨時請假登記（預設今日全時段）',
-          '<div class="field"><label>搜尋學生（輸入姓名或班級）</label>'
+          '<div class="field"><label>貼上 LINE 請假訊息自動帶入（選填）</label>'
+          + '<input id="lvQuickPaste" class="input" placeholder="例如：2301陳宥任今天籃球課請假。" oninput="window._parseLineLeave(this.value)">'
+          + '<div id="lvParseHint" style="font-size:12px;color:var(--color-accent-solid);margin-top:4px;"></div></div>'
+          + '<div class="field"><label>搜尋學生（輸入姓名或班級）</label>'
           + '<input id="lvSearch" class="input" placeholder="例如：小晴 或 三年" oninput="window._searchLeaveStu(this.value)">'
           + '<div id="lvResults" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;"></div></div>'
           + '<div id="lvPicked" class="alert-box alert-info hidden"></div>'
           + '<div class="field"><label>假別與原因</label>'
           + '<select id="lvReason" class="select"><option>病假</option><option>事假</option><option>早退</option><option>家人接回</option></select></div>'
           + '<div class="field"><label>登記來源</label>'
-          + '<select id="lvSource" class="select"><option>事前家長來電</option><option>導師轉告</option><option>社團老師登記</option><option>其他</option></select></div>'
+          + '<select id="lvSource" class="select"><option>LINE 群組轉告</option><option>事前家長來電</option><option>導師轉告</option><option>社團老師登記</option><option>其他</option></select></div>'
           + '<details style="margin-bottom:12px;"><summary style="cursor:pointer;font-size:13px;color:var(--color-accent-solid);font-weight:600;">進階選項（連請多日或指定社團）</summary>'
           + '<div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
           + '  <div class="field"><label>開始日期</label><input id="lvStart" class="input" type="date" value="' + esc(t) + '"></div>'
@@ -2746,6 +2772,58 @@
           + '<button type="button" class="btn btn-primary" onclick="window._submitLeave()">確認登記</button>'
         );
       };
+      window._parseLineLeave = function (raw) {
+        var text = String(raw || '').trim();
+        var hint = document.getElementById('lvParseHint');
+        if (!text) { if (hint) hint.textContent = ''; return; }
+        var notes = [];
+        var srcSel = document.getElementById('lvSource');
+        if (srcSel) srcSel.value = 'LINE 群組轉告';
+        // 1. 假別推測
+        var rSel = document.getElementById('lvReason');
+        if (rSel) {
+          if (/病|發燒|看醫生|診所|醫院|不舒服|感冒|腸胃/.test(text)) { rSel.value = '病假'; notes.push('病假'); }
+          else if (/早退/.test(text)) { rSel.value = '早退'; notes.push('早退'); }
+          else if (/接回|接走|安親/.test(text)) { rSel.value = '家人接回'; notes.push('家人接回'); }
+          else if (/事假|有事|請假/.test(text)) { rSel.value = '事假'; notes.push('事假'); }
+        }
+        // 2. 學生比對（優先用已載入本機精簡名冊，零網路延遲）
+        var pool = Array.isArray(state.studentIndex) ? state.studentIndex : [];
+        var zhNum = { '1': '一', '2': '二', '3': '三', '4': '四', '5': '五', '6': '六', '7': '七' };
+        var clsMatch = text.match(/([1-6])0?([1-7])/);
+        var hintedClass = clsMatch ? (zhNum[clsMatch[1]] + '年' + zhNum[clsMatch[2]] + '班') : '';
+        var hits = pool.filter(function (s) { return s.name && text.indexOf(s.name) !== -1; });
+        if (hintedClass && hits.length > 1) {
+          var narrowed = hits.filter(function (s) { return s.className === hintedClass; });
+          if (narrowed.length) hits = narrowed;
+        }
+        if (hits.length === 1) {
+          pickedLeaveStudent = hits[0];
+          var el = document.getElementById('lvPicked');
+          if (el) { el.textContent = '已自動帶入：' + hits[0].className + ' ' + hits[0].name; el.classList.remove('hidden'); }
+          notes.unshift(hits[0].className + ' ' + hits[0].name);
+        } else if (hits.length > 1) {
+          leaveSearchResults = hits;
+          var box = document.getElementById('lvResults');
+          if (box) box.innerHTML = hits.map(function (s, idx) {
+            return '<button type="button" class="btn btn-sm" onclick="window._pickLeaveStu(' + idx + ')">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
+          }).join('');
+          notes.unshift('找到 ' + hits.length + ' 位同名學生，請點選');
+        }
+        // 3. 社團自動預選（比對當日社團名稱關鍵字）
+        var clubs = (state.dutyData && state.dutyData.clubCards) || [];
+        var cSel = document.getElementById('lvClub');
+        var matchedClub = clubs.find(function (c) {
+          var core = String(c.name || '').replace(/^週[一二三四五]/, '').replace(/社團$/, '');
+          return core && text.indexOf(core) !== -1;
+        });
+        if (matchedClub && cSel) {
+          cSel.value = matchedClub.clubId;
+          notes.push('社團：' + matchedClub.name);
+        }
+        if (hint) hint.textContent = notes.length ? ('已辨識 → ' + notes.join('｜') + '（請確認後按登記）') : '未偵測到學生姓名，請於下方搜尋欄手動輸入';
+      };
+
       window._searchLeaveStu = function (q) {
         var box = document.getElementById('lvResults');
         if (!box) return;
@@ -2844,28 +2922,136 @@
         setTimeout(function () { document.getElementById('drawerRoot').innerHTML = ''; }, EXIT_MS);
       };
 
-      // ===== 歷史追蹤紀錄查詢 =====
+      // ===== 歷史點名紀錄查詢與輸出（社團點名總表／缺席追蹤／臨時請假） =====
       function buildHistoryHtml() {
         var f = state.historyFilters;
-        var rowsHtml = state.historyRows.length
-          ? state.historyRows.map(function (r) {
-            return '<tr><td class="tabular">' + esc(r.dateStr) + '</td><td>' + esc(r.clubName) + '</td><td>' + esc(r.className) + ' ' + esc(r.name) + '</td>'
-              + '<td>' + (r.voided ? '<span class="badge badge-neutral">已作廢</span>' : esc(r.closingReason || r.status)) + '</td>'
-              + '<td>' + esc(r.foundUnit || '-') + '</td><td>' + esc(r.handler || '-') + '</td>'
-              + '<td class="tabular">' + (r.totalMins ? esc(r.totalMins) + ' 分' : '-') + '</td><td>' + esc(r.note || '') + '</td></tr>';
-          }).join('')
-          : '<tr><td colspan="8" style="text-align:center;color:var(--color-text-secondary);padding:24px;">查無符合條件的紀錄</td></tr>';
+        var st = state.historySubTab || 'attendance';
+        var subTabs = '<div class="roster-cats" style="margin-bottom:12px;">'
+          + '<button type="button" class="chip-tab ' + (st === 'attendance' ? 'active' : '') + '" onclick="window._setHistorySubTab(\'attendance\')">社團點名總表（' + state.historyAttendanceRows.length + '）</button>'
+          + '<button type="button" class="chip-tab ' + (st === 'tracking' ? 'active' : '') + '" onclick="window._setHistorySubTab(\'tracking\')">缺席追蹤明細（' + state.historyRows.length + '）</button>'
+          + '<button type="button" class="chip-tab ' + (st === 'leaves' ? 'active' : '') + '" onclick="window._setHistorySubTab(\'leaves\')">臨時請假紀錄（' + state.historyLeaveRows.length + '）</button>'
+          + '</div>';
+
+        var tableHtml = '';
+        if (st === 'attendance') {
+          var attBody = state.historyAttendanceRows.length
+            ? state.historyAttendanceRows.map(function (r) {
+              return '<tr><td class="tabular">' + esc(r.dateStr) + '（' + esc(r.weekday || '') + '）</td><td>' + esc(r.clubName) + '</td>'
+                + '<td>' + esc(r.status) + (r.isOverdue ? ' <span class="badge badge-warning">逾時</span>' : '') + '</td>'
+                + '<td class="tabular">' + esc(r.expectedCount) + '</td><td class="tabular">' + esc(r.leaveCount) + '</td><td class="tabular">' + esc(r.absentCount) + '</td>'
+                + '<td class="tabular">' + esc(r.firstSubmitAt || '-') + '</td><td class="tabular">' + esc(r.lastUpdateAt || '-') + '</td></tr>';
+            }).join('')
+            : '<tr><td colspan="8" style="text-align:center;color:var(--color-text-secondary);padding:24px;">查無符合條件的點名紀錄</td></tr>';
+          tableHtml = '<table><thead><tr><th>日期</th><th>社團</th><th>點名狀態</th><th>應到</th><th>請假</th><th>缺席</th><th>首次送出</th><th>最後更新</th></tr></thead><tbody>' + attBody + '</tbody></table>';
+        } else if (st === 'leaves') {
+          var lvBody = state.historyLeaveRows.length
+            ? state.historyLeaveRows.map(function (r) {
+              var dr = (r.startDate === r.endDate || !r.endDate) ? r.startDate : (r.startDate + '～' + r.endDate);
+              return '<tr><td class="tabular">' + esc(dr) + '</td><td>' + esc(r.clubName) + '</td><td>' + esc(r.className) + ' ' + esc(r.name) + '</td>'
+                + '<td>' + esc(r.reason) + '</td><td>' + esc(r.source || '-') + '</td><td>' + esc(r.by || '-') + '</td>'
+                + '<td class="tabular">' + esc(r.createdAt || '-') + '</td></tr>';
+            }).join('')
+            : '<tr><td colspan="7" style="text-align:center;color:var(--color-text-secondary);padding:24px;">查無符合條件的請假紀錄</td></tr>';
+          tableHtml = '<table><thead><tr><th>請假日期</th><th>適用社團</th><th>班級姓名</th><th>假別原因</th><th>來源</th><th>登記人</th><th>登記時間</th></tr></thead><tbody>' + lvBody + '</tbody></table>';
+        } else {
+          var rowsHtml = state.historyRows.length
+            ? state.historyRows.map(function (r) {
+              return '<tr><td class="tabular">' + esc(r.dateStr) + '</td><td>' + esc(r.clubName) + '</td><td>' + esc(r.className) + ' ' + esc(r.name) + '</td>'
+                + '<td>' + (r.voided ? '<span class="badge badge-neutral">已作廢</span>' : esc(r.closingReason || r.status)) + '</td>'
+                + '<td>' + esc(r.foundUnit || '-') + '</td><td>' + esc(r.handler || '-') + '</td>'
+                + '<td class="tabular">' + (r.totalMins ? esc(r.totalMins) + ' 分' : '-') + '</td><td>' + esc(r.note || '') + '</td></tr>';
+            }).join('')
+            : '<tr><td colspan="8" style="text-align:center;color:var(--color-text-secondary);padding:24px;">查無符合條件的紀錄</td></tr>';
+          tableHtml = '<table><thead><tr><th>日期</th><th>社團</th><th>班級姓名</th><th>結果</th><th>尋獲單位</th><th>值班老師</th><th>耗時</th><th>備註</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
+        }
 
         return ''
           + '<div class="filter-bar anim-surface">'
           + '  <div class="field" style="margin:0;"><label>起日</label><input id="hfStart" class="input" type="date" value="' + esc(f.startDate) + '"></div>'
           + '  <div class="field" style="margin:0;"><label>迄日</label><input id="hfEnd" class="input" type="date" value="' + esc(f.endDate) + '"></div>'
-          + '  <div class="field" style="margin:0;"><label>學生姓名</label><input id="hfKey" class="input" placeholder="關鍵字" value="' + esc(f.keyword) + '"></div>'
+          + '  <div class="field" style="margin:0;"><label>關鍵字（社團／姓名）</label><input id="hfKey" class="input" placeholder="關鍵字" value="' + esc(f.keyword) + '"></div>'
           + '  <div class="field" style="margin:0;"><label>結案去向</label><select id="hfReason" class="select"><option value="">全部</option>' + CLOSING_REASONS.map(function (x) { return '<option ' + (f.closingReason === x ? 'selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>'
-          + '  <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" style="width:100%;" onclick="window._searchHistory()">查詢紀錄</button></div>'
+          + '  <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">'
+          + '    <button type="button" class="btn btn-primary" onclick="window._searchHistory()">查詢紀錄</button>'
+          + '    <button type="button" class="btn" onclick="window._exportHistoryCsv()">' + IC.download + ' 匯出點名紀錄 (CSV)</button>'
+          + '    <button type="button" class="btn" onclick="window._printHistory()">' + IC.printer + ' 列印 A4 點名紀錄</button>'
+          + '  </div>'
           + '</div>'
-          + '<div class="table-wrap anim-stagger"' + staggerAttr(1) + '><table><thead><tr><th>日期</th><th>社團</th><th>班級姓名</th><th>結果</th><th>尋獲單位</th><th>值班老師</th><th>耗時</th><th>備註</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+          + subTabs
+          + '<div class="table-wrap anim-stagger"' + staggerAttr(1) + '>' + tableHtml + '</div>';
       }
+      window._setHistorySubTab = function (st) { state.historySubTab = st; renderStaff(true); };
+      function getHistoryExportSpec() {
+        var st = state.historySubTab || 'attendance';
+        if (st === 'attendance') {
+          return {
+            title: '社團點名總表',
+            headers: ['日期', '星期', '時段', '社團', '點名狀態', '應到人數', '請假人數', '缺席人數', '首次送出時間', '最後更新時間', '逾時點名'],
+            rows: state.historyAttendanceRows.map(function (r) {
+              return [r.dateStr, r.weekday, r.sessionName, r.clubName, r.status, r.expectedCount, r.leaveCount, r.absentCount, r.firstSubmitAt, r.lastUpdateAt, r.isOverdue ? '是' : '否'];
+            })
+          };
+        }
+        if (st === 'leaves') {
+          return {
+            title: '臨時請假紀錄',
+            headers: ['開始日期', '結束日期', '適用社團', '班級', '座號', '姓名', '假別與原因', '登記來源', '登記人', '登記時間'],
+            rows: state.historyLeaveRows.map(function (r) {
+              return [r.startDate, r.endDate, r.clubName, r.className, r.seat, r.name, r.reason, r.source, r.by, r.createdAt];
+            })
+          };
+        }
+        return {
+          title: '缺席追蹤明細',
+          headers: ['日期', '社團', '班級', '姓名', '結果', '尋獲單位', '值班老師', '耗時分鐘', '備註'],
+          rows: state.historyRows.map(function (r) {
+            return [r.dateStr, r.clubName, r.className, r.name, r.voided ? '已作廢' : (r.closingReason || r.status), r.foundUnit, r.handler, r.totalMins, r.note];
+          })
+        };
+      }
+      function csvCell(v) {
+        var s = String(v === null || v === undefined ? '' : v);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      window._exportHistoryCsv = function () {
+        var spec = getHistoryExportSpec();
+        if (!spec.rows.length) { showToast('目前沒有可匯出的紀錄'); return; }
+        var lines = [spec.headers.map(csvCell).join(',')].concat(spec.rows.map(function (r) { return r.map(csvCell).join(','); }));
+        var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = (CFG.SCHOOL_NAME || '學校') + '_' + spec.title + '_' + todayStr() + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        callApi('logRosterExport', { category: spec.title, method: '下載 CSV', masked: false, count: spec.rows.length });
+        showToast('已匯出' + spec.title + '（' + spec.rows.length + ' 筆）');
+      };
+      window._printHistory = function () {
+        var spec = getHistoryExportSpec();
+        if (!spec.rows.length) { showToast('目前沒有可列印的紀錄'); return; }
+        var win = window.open('', '_blank', 'width=960,height=720');
+        if (!win) { showToast('瀏覽器已阻擋彈跳視窗，請允許開啟'); return; }
+        var thead = '<tr>' + spec.headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>';
+        var tbody = spec.rows.map(function (r) { return '<tr>' + r.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('');
+        var f = state.historyFilters;
+        var rangeTxt = (f.startDate || f.endDate) ? ((f.startDate || '起') + ' ～ ' + (f.endDate || '今')) : '全部日期';
+        win.document.write('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>' + esc(spec.title) + '</title>'
+          + '<style>@page{size:A4 landscape;margin:12mm;}body{font-family:"DFKai-SB","BiauKai","Noto Sans TC",sans-serif;color:#111;margin:0;}'
+          + 'h2{margin:0 0 4px;font-size:18px;}p{margin:0 0 10px;font-size:12px;color:#444;}'
+          + 'table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #333;padding:5px 6px;text-align:left;}'
+          + 'th{background:#EDF2F4;}</style></head><body>'
+          + '<h2>' + esc(CFG.SCHOOL_NAME || '') + ' — ' + esc(spec.title) + '</h2>'
+          + '<p>統計區間：' + esc(rangeTxt) + '｜共 ' + spec.rows.length + ' 筆｜列印日期：' + esc(todayStr()) + '</p>'
+          + '<table><thead>' + thead + '</thead><tbody>' + tbody + '</tbody></table></body></html>');
+        win.document.close();
+        win.focus();
+        setTimeout(function () { win.print(); }, 250);
+        callApi('logRosterExport', { category: spec.title, method: '列印 A4', masked: false, count: spec.rows.length });
+      };
       window._searchHistory = function () {
         var elS = document.getElementById('hfStart');
         if (elS) {
@@ -2875,7 +3061,13 @@
           state.historyFilters.closingReason = document.getElementById('hfReason').value;
         }
         callApi('getTrackingHistory', { filters: state.historyFilters }).then(function (res) {
-          if (res && res.ok) { state.historyRows = res.rows || []; state.historyLoaded = true; renderStaff(); }
+          if (res && res.ok) {
+            state.historyRows = res.rows || [];
+            state.historyAttendanceRows = res.attendanceRows || [];
+            state.historyLeaveRows = res.leaveRows || [];
+            state.historyLoaded = true;
+            renderStaff(true);
+          }
         });
       };
 
