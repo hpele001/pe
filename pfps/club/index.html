@@ -1556,6 +1556,7 @@
         lastDutySig: '',
         lastClubSig: '',
         clubDrawer: { clubId: '', data: null, proxyMode: false, pickedAbsent: {} },
+        enrollAdmin: { clubId: '', data: null, pickedStu: null, searchResults: [] },
         demoDb: IS_DEMO ? createDemoDb() : null
       };
 
@@ -1871,6 +1872,70 @@
           };
           return { ok: true, status: db.attendance[p.clubId].status, createdCount: pAdded, submittedAt: t + ' ' + pNow };
         }
+        if (action === 'getClubEnrollmentAdmin') {
+          var eaClubId = p.clubId || (db.clubs[0] && db.clubs[0].clubId) || '';
+          var eaClub = db.clubs.find(function (c) { return c.clubId === eaClubId; }) || db.clubs[0];
+          if (!eaClub) return { ok: false, message: '找不到社團' };
+          var eaActive = eaClub.memberIds.map(function (sid, idx) {
+            var st = db.students.find(function (s) { return s.studentId === sid; }) || {};
+            return { _row: idx + 2, clubId: eaClub.clubId, studentId: sid, className: st.className || '', seat: st.seat || '', name: st.name || '', status: '在籍', joinDate: '2026-09-21', leaveDate: '', note: '' };
+          });
+          var eaWithdrawn = (db.withdrawnDemo || []).filter(function (w) { return w.clubId === eaClub.clubId; });
+          return { ok: true, activeTerm: CFG.TERM_LABEL || '115學年度第1學期', club: eaClub, clubs: db.clubs, active: eaActive, withdrawn: eaWithdrawn };
+        }
+        if (action === 'addClubMember') {
+          var amClub = db.clubs.find(function (c) { return c.clubId === p.clubId; });
+          if (!amClub) return { ok: false, message: '找不到社團' };
+          if (amClub.memberIds.indexOf(p.studentId) !== -1) return { ok: false, message: '該生目前已在此社團在籍，請勿重複加入' };
+          if (!p.forceOverlap) {
+            var cf = db.clubs.filter(function (c) { return c.clubId !== p.clubId && c.weekday === amClub.weekday && c.memberIds.indexOf(p.studentId) !== -1; }).map(function (c) { return c.name; });
+            if (cf.length) return { ok: false, needConfirmOverlap: true, conflictClubs: cf, message: p.className + ' ' + p.name + ' 在週' + amClub.weekday + '已報名「' + cf.join('、') + '」，確定仍要加入嗎？' };
+          }
+          amClub.memberIds.push(p.studentId);
+          db.withdrawnDemo = (db.withdrawnDemo || []).filter(function (w) { return !(w.clubId === p.clubId && w.studentId === p.studentId); });
+          return { ok: true, restored: false };
+        }
+        if (action === 'withdrawClubMember') {
+          var wmClub = db.clubs.find(function (c) { return c.clubId === state.enrollAdmin.clubId; });
+          if (wmClub) {
+            var wmItem = (state.enrollAdmin.data.active || []).find(function (x) { return x._row === p._row; });
+            if (wmItem) {
+              wmClub.memberIds = wmClub.memberIds.filter(function (id) { return id !== wmItem.studentId; });
+              db.withdrawnDemo = db.withdrawnDemo || [];
+              db.withdrawnDemo.push(Object.assign({}, wmItem, { status: '退社', leaveDate: t, note: p.reason || '辦理退社' }));
+            }
+          }
+          return { ok: true, voidedCount: 0 };
+        }
+        if (action === 'restoreClubMember') {
+          var rsItem = (db.withdrawnDemo || []).find(function (w) { return w._row === p._row; });
+          if (rsItem) {
+            var rsClub = db.clubs.find(function (c) { return c.clubId === rsItem.clubId; });
+            if (rsClub && rsClub.memberIds.indexOf(rsItem.studentId) === -1) rsClub.memberIds.push(rsItem.studentId);
+            db.withdrawnDemo = db.withdrawnDemo.filter(function (w) { return w._row !== p._row; });
+          }
+          return { ok: true };
+        }
+        if (action === 'transferClubMember') {
+          var tfFrom = db.clubs.find(function (c) { return c.clubId === state.enrollAdmin.clubId; });
+          var tfTo = db.clubs.find(function (c) { return c.clubId === p.targetClubId; });
+          var tfItem = (state.enrollAdmin.data.active || []).find(function (x) { return x._row === p._row; });
+          if (tfFrom && tfTo && tfItem) {
+            tfFrom.memberIds = tfFrom.memberIds.filter(function (id) { return id !== tfItem.studentId; });
+            if (tfTo.memberIds.indexOf(tfItem.studentId) === -1) tfTo.memberIds.push(tfItem.studentId);
+            db.withdrawnDemo = db.withdrawnDemo || [];
+            db.withdrawnDemo.push(Object.assign({}, tfItem, { status: '退社', leaveDate: t, note: '轉社至 ' + tfTo.name }));
+            return { ok: true, fromName: tfFrom.name, toName: tfTo.name, voidedCount: 0 };
+          }
+          return { ok: false, message: '轉社資料不完整' };
+        }
+        if (action === 'deleteClubMemberRow') {
+          var dlClub = db.clubs.find(function (c) { return c.clubId === state.enrollAdmin.clubId; });
+          var dlItem = ((state.enrollAdmin.data && state.enrollAdmin.data.active) || []).find(function (x) { return x._row === p._row; });
+          if (dlClub && dlItem) dlClub.memberIds = dlClub.memberIds.filter(function (id) { return id !== dlItem.studentId; });
+          db.withdrawnDemo = (db.withdrawnDemo || []).filter(function (w) { return w._row !== p._row; });
+          return { ok: true };
+        }
         if (action === 'getSystemOptions') {
           return {
             ok: true, clubs: db.clubs, classes: Object.keys(db.homerooms),
@@ -2090,6 +2155,7 @@
         state.lastDutySig = '';
         state.lastClubSig = '';
         state.clubDrawer = { clubId: '', data: null, proxyMode: false, pickedAbsent: {} };
+        state.enrollAdmin = { clubId: '', data: null, pickedStu: null, searchResults: [] };
         state.mode = 'portal';
         state.knownCaseIds = {};
         if (!silent) showToast('已安全登出');
@@ -3058,7 +3124,8 @@
           + '    <div class="modal-head">'
           + '      <div><h3 style="margin:0 0 4px;">' + esc(cl.name || '') + ' <span class="badge ' + stBadge + '" style="vertical-align:middle;">' + esc(res.attendanceStatus) + '</span></h3>'
           + '        <div style="font-size:12px;color:var(--color-text-secondary);" class="tabular">' + subMeta + '</div></div>'
-          + '      <div style="display:flex;gap:6px;align-items:center;">'
+          + '      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">'
+          + ((state.user && state.user.role === '管理員') ? ('<button type="button" class="btn btn-sm" onclick="window._openClubEnrollAdmin(\'' + esc(cl.clubId || '') + '\')">編輯名單</button>') : '')
           + '        <button type="button" class="btn btn-sm ' + (dr.proxyMode ? 'btn-primary' : '') + '" onclick="window._toggleClubProxyMode()">' + (dr.proxyMode ? '回到純檢視' : '緊急代點名') + '</button>'
           + '        <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button>'
           + '      </div>'
@@ -3627,7 +3694,17 @@
             + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._saveTermSettings()">儲存期別設定</button>'
             + '</div></div>';
 
-          area.innerHTML = termCard + reviewCard + ''
+          var enrollCard = '<div class="card anim-surface" style="margin-bottom:16px;">'
+            + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">'
+            + '  <div><div class="layer-title" style="margin:0 0 4px;">社團名冊管理（管理員專用）</div>'
+            + '    <div style="font-size:12px;color:var(--color-text-secondary);">直接線上辦理加人（含同星期撞期提醒）、一鍵轉社、退社（保留分析紀錄）、恢復在籍或徹底刪除誤加列。</div></div>'
+            + '  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'
+            + '    <select id="admEnrollClubSel" class="select" style="width:auto;min-width:180px;">' + (opts.clubs || []).map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '（週' + esc(c.weekday) + '）</option>'; }).join('') + '</select>'
+            + '    <button type="button" class="btn btn-primary btn-sm" onclick="window._openClubEnrollAdmin(document.getElementById(\'admEnrollClubSel\').value)">開啟名冊管理</button>'
+            + '  </div>'
+            + '</div></div>';
+
+          area.innerHTML = enrollCard + termCard + reviewCard + ''
             + '<div class="admin-grid">'
             + '  <div class="card anim-stagger"' + staggerAttr(0) + '><div class="layer-title">停課日設定（不跳逾時警示）</div>'
             + '    <div class="field"><label>選擇日期</label><input id="admSuspDate" class="input" type="date" value="' + esc(todayStr()) + '"></div>'
@@ -3761,6 +3838,226 @@
           } else {
             showToast((r && r.message) || '儲存失敗');
           }
+        });
+      };
+
+      // ===== 管理員專用：社團名冊管理彈窗（加人／退社／轉社／復籍／徹底刪除列） =====
+      window._openClubEnrollAdmin = function (clubId) {
+        state.enrollAdmin = { clubId: clubId || '', data: null, pickedStu: null, searchResults: [] };
+        document.getElementById('drawerRoot').innerHTML = ''
+          + '<div class="modal-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
+          + '  <div class="modal" style="max-width:780px;width:95vw;max-height:88vh;overflow-y:auto;"><div class="empty-state">讀取社團名冊中...</div></div></div>';
+        callApi('getClubEnrollmentAdmin', { clubId: clubId || '' }).then(function (res) {
+          if (!res || !res.ok) { showToast((res && res.message) || '讀取社團名冊失敗'); window._closeDrawer(); return; }
+          state.enrollAdmin.clubId = res.club.clubId;
+          state.enrollAdmin.data = res;
+          renderClubEnrollAdmin();
+        });
+      };
+
+      function renderClubEnrollAdmin() {
+        var ea = state.enrollAdmin;
+        if (!ea || !ea.data) return;
+        var res = ea.data;
+        var cl = res.club || {};
+        var clubOpts = (res.clubs || []).map(function (c) {
+          return '<option value="' + esc(c.clubId) + '"' + (c.clubId === cl.clubId ? ' selected' : '') + '>' + esc(c.name) + '（週' + esc(c.weekday) + '）</option>';
+        }).join('');
+
+        var activeRows = (res.active || []).length
+          ? res.active.map(function (m) {
+            return '<tr>'
+              + '<td class="tabular">' + esc(m.seat || '-') + '</td>'
+              + '<td><strong>' + esc(m.className) + ' ' + esc(m.name) + '</strong>' + (m.note ? '<div style="font-size:11px;color:var(--color-text-secondary);">' + esc(m.note) + '</div>' : '') + '</td>'
+              + '<td class="tabular" style="font-size:12px;color:var(--color-text-secondary);">' + esc(m.joinDate || '-') + '</td>'
+              + '<td><div style="display:flex;gap:6px;flex-wrap:wrap;">'
+              + '  <button type="button" class="btn btn-sm" onclick="window._openTransferModal(' + Number(m._row) + ',\'' + esc(m.className) + ' ' + esc(m.name) + '\')">轉社</button>'
+              + '  <button type="button" class="btn btn-sm" onclick="window._openWithdrawModal(' + Number(m._row) + ',\'' + esc(m.className) + ' ' + esc(m.name) + '\')">退社</button>'
+              + '  <button type="button" class="btn btn-sm btn-danger-outline" onclick="window._openDeleteMemberModal(' + Number(m._row) + ',\'' + esc(m.className) + ' ' + esc(m.name) + '\')">徹底刪除</button>'
+              + '</div></td></tr>';
+          }).join('')
+          : '<tr><td colspan="4" style="text-align:center;color:var(--color-text-secondary);padding:18px;">此社團目前尚無在籍學員</td></tr>';
+
+        var withdrawnRows = (res.withdrawn || []).length
+          ? res.withdrawn.map(function (m) {
+            return '<tr>'
+              + '<td>' + esc(m.className) + ' ' + esc(m.name) + '</td>'
+              + '<td class="tabular">' + esc(m.leaveDate || '-') + '</td>'
+              + '<td style="font-size:12px;color:var(--color-text-secondary);">' + esc(m.note || '-') + '</td>'
+              + '<td><div style="display:flex;gap:6px;flex-wrap:wrap;">'
+              + '  <button type="button" class="btn btn-sm btn-primary" onclick="window._execRestoreMember(' + Number(m._row) + ')">恢復在籍</button>'
+              + '  <button type="button" class="btn btn-sm btn-danger-outline" onclick="window._openDeleteMemberModal(' + Number(m._row) + ',\'' + esc(m.className) + ' ' + esc(m.name) + '\')">徹底刪除</button>'
+              + '</div></td></tr>';
+          }).join('')
+          : '<tr><td colspan="4" style="text-align:center;color:var(--color-text-secondary);padding:12px;">目前沒有退社紀錄</td></tr>';
+
+        document.getElementById('drawerRoot').innerHTML = ''
+          + '<div class="modal-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
+          + '  <div class="modal" style="max-width:780px;width:95vw;max-height:88vh;overflow-y:auto;">'
+          + '    <div class="modal-head">'
+          + '      <div><h3 style="margin:0 0 4px;">社團名冊管理</h3>'
+          + '        <div style="font-size:12px;color:var(--color-text-secondary);">目前在籍 ' + (res.active || []).length + ' 人｜已退社 ' + (res.withdrawn || []).length + ' 人（異動會即時同步並留下稽核紀錄）</div></div>'
+          + '      <div style="display:flex;gap:6px;align-items:center;">'
+          + '        <select class="select" style="width:auto;min-width:165px;" onchange="window._openClubEnrollAdmin(this.value)">' + clubOpts + '</select>'
+          + '        <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button>'
+          + '      </div>'
+          + '    </div>'
+          + '    <div style="background:var(--color-bg-subtle);border:1px solid var(--color-border-hairline);border-radius:var(--radius-md);padding:12px;margin-bottom:14px;">'
+          + '      <div class="layer-title" style="margin:0 0 8px;">新增學員（從全校主檔點選）</div>'
+          + '      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+          + '        <input id="eaStuSearch" class="input" placeholder="輸入姓名或班級搜尋" oninput="window._eaSearchStu(this.value)">'
+          + '        <input id="eaAddNote" class="input" placeholder="備註（選填，如期中插班）">'
+          + '      </div>'
+          + '      <div id="eaStuResults" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>'
+          + '      <div id="eaPickedBox" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap;">'
+          + '        <span style="font-size:13px;color:var(--color-text-secondary);">' + (ea.pickedStu ? ('已選擇：<strong>' + esc(ea.pickedStu.className) + ' ' + esc(ea.pickedStu.name) + '</strong>') : '請先搜尋並點選學生') + '</span>'
+          + '        <button type="button" class="btn btn-primary btn-sm" onclick="window._execAddMember(false)">加入「' + esc(cl.name || '') + '」</button>'
+          + '      </div>'
+          + '    </div>'
+          + '    <div class="layer-title">在籍學員名冊（' + (res.active || []).length + ' 人）</div>'
+          + '    <div class="table-wrap"><table><thead><tr><th style="width:52px;">座號</th><th>班級姓名與備註</th><th style="width:102px;">加入日</th><th style="width:230px;">管理操作</th></tr></thead><tbody>' + activeRows + '</tbody></table></div>'
+          + '    <details style="margin-top:14px;">'
+          + '      <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--color-text-secondary);">查看已退社／轉出紀錄（' + (res.withdrawn || []).length + ' 筆，保留供數據分析）</summary>'
+          + '      <div class="table-wrap" style="margin-top:8px;"><table><thead><tr><th>班級姓名</th><th style="width:102px;">退社日</th><th>原因／去向</th><th style="width:180px;">操作</th></tr></thead><tbody>' + withdrawnRows + '</tbody></table></div>'
+          + '    </details>'
+          + '  </div>'
+          + '</div>';
+      }
+
+      window._eaSearchStu = function (q) {
+        var box = document.getElementById('eaStuResults');
+        if (!box) return;
+        var kw = String(q || '').trim();
+        if (!kw) { state.enrollAdmin.searchResults = []; box.innerHTML = ''; return; }
+        var pool = Array.isArray(state.studentIndex) ? state.studentIndex : [];
+        if (pool.length > 0) {
+          state.enrollAdmin.searchResults = pool.filter(function (s) {
+            return (s.name && s.name.indexOf(kw) !== -1) || (s.className && s.className.indexOf(kw) !== -1);
+          }).slice(0, 15);
+          box.innerHTML = state.enrollAdmin.searchResults.map(function (s, idx) {
+            return '<button type="button" class="btn btn-sm" onclick="window._eaPickStu(' + idx + ')">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
+          }).join('');
+          return;
+        }
+        callApi('searchStudentsForLeave', { query: kw }).then(function (r) {
+          var b = document.getElementById('eaStuResults');
+          if (!b || !r || !r.ok) return;
+          state.enrollAdmin.searchResults = r.results || [];
+          b.innerHTML = state.enrollAdmin.searchResults.map(function (s, idx) {
+            return '<button type="button" class="btn btn-sm" onclick="window._eaPickStu(' + idx + ')">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
+          }).join('');
+        });
+      };
+
+      window._eaPickStu = function (idx) {
+        var s = state.enrollAdmin.searchResults[idx];
+        if (!s) return;
+        state.enrollAdmin.pickedStu = s;
+        var box = document.getElementById('eaPickedBox');
+        if (box) {
+          var span = box.querySelector('span');
+          if (span) span.innerHTML = '已選擇：<strong>' + esc(s.className) + ' ' + esc(s.name) + '</strong>';
+        }
+      };
+
+      window._execAddMember = function (forceOverlap) {
+        var ea = state.enrollAdmin;
+        var s = ea.pickedStu;
+        if (!s) { showToast('請先搜尋並點選學生'); return; }
+        var note = (document.getElementById('eaAddNote') || {}).value || '';
+        callApi('addClubMember', {
+          clubId: ea.clubId, studentId: s.studentId, className: s.className,
+          seat: s.seat, name: s.name, note: note.trim(), forceOverlap: !!forceOverlap
+        }).then(function (r) {
+          if (r && r.needConfirmOverlap) {
+            openModal('同星期社團撞期提醒',
+              '<div class="alert-box alert-warning">' + esc(r.message) + '</div>',
+              '<button type="button" class="btn" onclick="window._closeModal()">先取消</button>'
+              + '<button type="button" class="btn btn-primary" onclick="window._closeModal();window._execAddMember(true)">仍要強制加入</button>'
+            );
+            return;
+          }
+          if (!r || !r.ok) { showToast((r && r.message) || '加入失敗'); return; }
+          showToast(r.restored ? '已恢復該生在籍狀態' : '已加入本社團');
+          state.rosterData = null; state.analyticsData = null;
+          loadDutyView(false);
+          window._openClubEnrollAdmin(ea.clubId);
+        });
+      };
+
+      window._openWithdrawModal = function (rowNum, label) {
+        openModal('辦理退社（保留紀錄供分析）',
+          '<p style="font-size:14px;">即將將 <strong>' + esc(label) + '</strong> 標記為退社（點名畫面立即隱藏，保留歷史紀錄可供統計分析，日後可隨時恢復在籍）。</p>'
+          + '<div class="field"><label>退社原因</label><input id="wdReason" class="input" value="家長申請退社" placeholder="例如：搬家、時間衝突"></div>'
+          + '<label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input id="wdVoidToday" type="checkbox" checked> 若今日已回報缺席追蹤中，一併標記作廢（已辦理退社）</label>',
+          '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
+          + '<button type="button" class="btn btn-primary" onclick="window._execWithdraw(' + Number(rowNum) + ')">確認退社</button>'
+        );
+      };
+      window._execWithdraw = function (rowNum) {
+        var reason = (document.getElementById('wdReason') || {}).value || '辦理退社';
+        var voidToday = !!(document.getElementById('wdVoidToday') && document.getElementById('wdVoidToday').checked);
+        closeModal();
+        callApi('withdrawClubMember', { _row: rowNum, reason: reason.trim(), voidTodayCase: voidToday }).then(function (r) {
+          if (!r || !r.ok) { showToast((r && r.message) || '退社處理失敗'); return; }
+          showToast('已辦理退社' + (r.voidedCount ? ('，並作廢今日追蹤 ' + r.voidedCount + ' 筆') : ''));
+          state.rosterData = null; state.analyticsData = null;
+          loadDutyView(false);
+          window._openClubEnrollAdmin(state.enrollAdmin.clubId);
+        });
+      };
+
+      window._execRestoreMember = function (rowNum) {
+        callApi('restoreClubMember', { _row: rowNum }).then(function (r) {
+          if (!r || !r.ok) { showToast((r && r.message) || '恢復失敗'); return; }
+          showToast('已恢復在籍');
+          state.rosterData = null; state.analyticsData = null;
+          loadDutyView(false);
+          window._openClubEnrollAdmin(state.enrollAdmin.clubId);
+        });
+      };
+
+      window._openTransferModal = function (rowNum, label) {
+        var ea = state.enrollAdmin;
+        var targets = ((ea.data && ea.data.clubs) || []).filter(function (c) { return c.clubId !== ea.clubId; });
+        var opts = targets.map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '（週' + esc(c.weekday) + '）</option>'; }).join('');
+        openModal('一鍵轉社',
+          '<p style="font-size:14px;">將 <strong>' + esc(label) + '</strong> 從原社團轉出（保留退社紀錄），並自動加入目標社團：</p>'
+          + '<div class="field"><label>選擇目標社團</label><select id="tfTargetClub" class="select">' + opts + '</select></div>'
+          + '<label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input id="tfVoidToday" type="checkbox" checked> 若今日原社團已報缺席，一併標記作廢</label>',
+          '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
+          + '<button type="button" class="btn btn-primary" onclick="window._execTransfer(' + Number(rowNum) + ')">確認轉社</button>'
+        );
+      };
+      window._execTransfer = function (rowNum) {
+        var targetClubId = (document.getElementById('tfTargetClub') || {}).value || '';
+        var voidToday = !!(document.getElementById('tfVoidToday') && document.getElementById('tfVoidToday').checked);
+        closeModal();
+        callApi('transferClubMember', { _row: rowNum, targetClubId: targetClubId, voidTodayCase: voidToday }).then(function (r) {
+          if (!r || !r.ok) { showToast((r && r.message) || '轉社失敗'); return; }
+          showToast('已完成轉社：' + (r.fromName || '') + ' → ' + (r.toName || ''));
+          state.rosterData = null; state.analyticsData = null;
+          loadDutyView(false);
+          window._openClubEnrollAdmin(state.enrollAdmin.clubId);
+        });
+      };
+
+      window._openDeleteMemberModal = function (rowNum, label) {
+        openModal('確認徹底刪除這筆資料列',
+          '<div class="alert-box alert-danger" style="margin-bottom:10px;">此動作會<strong>永久刪除試算表中的該列資料</strong>，不會保留退社紀錄，無法復原！<br>僅建議用於「不小心加錯學生」時抹除。</div>'
+          + '<p style="font-size:14px;">確定要徹底刪除 <strong>' + esc(label) + '</strong> 的報名列嗎？</p>',
+          '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
+          + '<button type="button" class="btn btn-danger" onclick="window._execDeleteMember(' + Number(rowNum) + ')">確定永久刪除</button>'
+        );
+      };
+      window._execDeleteMember = function (rowNum) {
+        closeModal();
+        callApi('deleteClubMemberRow', { _row: rowNum, confirmDelete: true }).then(function (r) {
+          if (!r || !r.ok) { showToast((r && r.message) || '刪除失敗'); return; }
+          showToast('已永久刪除該筆報名列');
+          state.rosterData = null; state.analyticsData = null;
+          loadDutyView(false);
+          window._openClubEnrollAdmin(state.enrollAdmin.clubId);
         });
       };
       window._delDest = function (row) { callApi('deleteOtherDestination', { _row: row }).then(function (r) { if (r && r.ok) { showToast('已移除'); state.rosterData = null; loadAdminPanel(true); } }); };
