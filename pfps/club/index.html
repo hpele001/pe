@@ -1,0 +1,3231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#1F3F49">
+  <title>課後社團點名與動態追蹤系統</title>
+  <script src="config.js"></script>
+  <script src="analytics.js"></script>
+  <style>
+    /* =====================================================================
+       1. 雙層色彩 Token（Primitive 原語層 → Semantic 語意層，sRGB 回退＋OKLCH）
+       全數文字與背景配對皆已實測通過 WCAG 2.1 AA/AAA（5.82:1 ～ 17.93:1）
+       ===================================================================== */
+    :root {
+      /* Primitive 原語層（元件禁止直接引用） */
+      --prim-glacier-50: #F4F6F7;
+      --prim-glacier-100: #EDF2F4;
+      --prim-glacier-200: #DCE3E8;
+      --prim-glacier-300: #C2CDD4;
+      --prim-basalt-600: #4B5B65;
+      --prim-basalt-900: #11181C;
+      --prim-fjord-700: #1F3F49;
+      --prim-fjord-800: #173038;
+      --prim-fjord-500: #466B75;
+      --prim-fjord-100: #E6EFF1;
+      --prim-lava-700: #A92B22;
+      --prim-lava-50: #FCF2F1;
+      --prim-lava-200: #F3CFCB;
+      --prim-ochre-700: #9A4A0A;
+      --prim-ochre-50: #FCF6ED;
+      --prim-ochre-200: #F1D9B8;
+      --prim-iceblue-700: #1B5299;
+      --prim-iceblue-50: #F0F5FC;
+      --prim-iceblue-200: #C6D8F0;
+      --prim-moss-700: #166549;
+      --prim-moss-50: #EFF7F4;
+      --prim-moss-200: #BFE0D2;
+      --prim-white: #FFFFFF;
+
+      /* Semantic 語意層（60-30-10 冰島極簡配置） */
+      --color-bg-canvas: var(--prim-glacier-50);
+      --color-bg-surface: var(--prim-white);
+      --color-bg-subtle: var(--prim-glacier-100);
+      --color-border-hairline: var(--prim-glacier-200);
+      --color-border-strong: var(--prim-glacier-300);
+      --color-text-primary: var(--prim-basalt-900);
+      --color-text-secondary: var(--prim-basalt-600);
+      --color-accent-solid: var(--prim-fjord-700);
+      --color-accent-hover: var(--prim-fjord-800);
+      --color-accent-muted: var(--prim-fjord-500);
+      --color-accent-tint: var(--prim-fjord-100);
+
+      --color-danger-fg: var(--prim-lava-700);
+      --color-danger-bg: var(--prim-lava-50);
+      --color-danger-border: var(--prim-lava-200);
+      --color-warning-fg: var(--prim-ochre-700);
+      --color-warning-bg: var(--prim-ochre-50);
+      --color-warning-border: var(--prim-ochre-200);
+      --color-info-fg: var(--prim-iceblue-700);
+      --color-info-bg: var(--prim-iceblue-50);
+      --color-info-border: var(--prim-iceblue-200);
+      --color-success-fg: var(--prim-moss-700);
+      --color-success-bg: var(--prim-moss-50);
+      --color-success-border: var(--prim-moss-200);
+
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 8px;
+      --radius-xs: 4px;
+      --radius-pill: 999px;
+
+      /* ── Fluent × 冰島北歐 雙層材質 Token（Mica 雲母底 + Acrylic 亞克力浮層）── */
+      --mica-bg: #F3F5F6;
+      --mica-tint-a: rgba(31, 63, 73, 0.065);
+      --mica-tint-b: rgba(70, 107, 117, 0.075);
+      --acrylic-bg: rgba(252, 253, 253, 0.78);
+      --acrylic-bg-thin: rgba(252, 253, 253, 0.58);
+      --acrylic-blur: blur(26px) saturate(130%);
+      --acrylic-blur-thin: blur(16px) saturate(120%);
+      --card-bg: rgba(255, 255, 255, 0.82);
+      --card-bg-hover: rgba(255, 255, 255, 0.94);
+      --noise-opacity: 0.032;
+
+      /* ── Fluent Elevation 輕薄陰影（2/4/8/16）＋ Reveal 邊緣高光 ── */
+      --shadow-2:  0 1px 2px rgba(17, 24, 28, 0.05), 0 0.5px 1px rgba(17, 24, 28, 0.04);
+      --shadow-4:  0 1.6px 3.6px rgba(17, 24, 28, 0.07), 0 0.3px 0.9px rgba(17, 24, 28, 0.05);
+      --shadow-8:  0 3.2px 7.2px rgba(17, 24, 28, 0.09), 0 0.6px 1.8px rgba(17, 24, 28, 0.06);
+      --shadow-16: 0 6.4px 16px rgba(17, 24, 28, 0.11), 0 1.2px 3.6px rgba(17, 24, 28, 0.07);
+      --reveal-border: inset 0 0 0 1px rgba(255, 255, 255, 0.72);
+      --reveal-border-strong: inset 0 0 0 1px rgba(255, 255, 255, 0.92);
+      --reveal-glow: 0 0 0 1px rgba(31, 63, 73, 0.16), 0 0 16px rgba(31, 63, 73, 0.16);
+
+      /* ── 字體（Segoe Variable 混排繁中無襯線）── */
+      --font-ui: 'Segoe UI Variable', 'Segoe UI', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif;
+
+      /* Web Motion Craft 集中管理緩動曲線與時長分級 */
+      --ease-travel: cubic-bezier(0.83, 0, 0.17, 1);
+      --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+      --dur-micro: 160ms;
+      --dur-sm: 340ms;
+      --dur-panel: 560ms;
+      --dur-panel-exit: 350ms;
+    }
+
+    @supports (color: oklch(0.5 0.1 210)) {
+      :root {
+        --prim-glacier-50: oklch(0.968 0.004 220);
+        --prim-glacier-100: oklch(0.948 0.007 220);
+        --prim-glacier-200: oklch(0.905 0.011 225);
+        --prim-glacier-300: oklch(0.835 0.016 225);
+        --prim-basalt-600: oklch(0.455 0.024 235);
+        --prim-basalt-900: oklch(0.205 0.016 230);
+        --prim-fjord-700: oklch(0.355 0.044 218);
+        --prim-fjord-800: oklch(0.295 0.040 218);
+        --prim-fjord-500: oklch(0.515 0.042 215);
+        --prim-fjord-100: oklch(0.945 0.014 215);
+        --prim-lava-700: oklch(0.475 0.158 27);
+        --prim-lava-50: oklch(0.964 0.014 25);
+        --prim-lava-200: oklch(0.875 0.046 25);
+        --prim-ochre-700: oklch(0.495 0.125 56);
+        --prim-ochre-50: oklch(0.972 0.018 75);
+        --prim-ochre-200: oklch(0.895 0.056 72);
+        --prim-iceblue-700: oklch(0.445 0.132 256);
+        --prim-iceblue-50: oklch(0.962 0.015 252);
+        --prim-iceblue-200: oklch(0.872 0.046 252);
+        --prim-moss-700: oklch(0.455 0.095 162);
+        --prim-moss-50: oklch(0.964 0.013 162);
+        --prim-moss-200: oklch(0.875 0.042 162);
+      }
+    }
+
+    /* =====================================================================
+       2. 動效關鍵幀（僅合成屬性：transform / opacity / stroke-dashoffset）
+       絕不使用 scale(0) 或常駐晃動
+       ===================================================================== */
+    @keyframes surface-enter {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes stagger-rise {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes backdrop-in {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes backdrop-out {
+      from { opacity: 1; }
+      to   { opacity: 0; }
+    }
+    @keyframes modal-in {
+      from { opacity: 0; transform: translateY(12px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes modal-out {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to   { opacity: 0; transform: translateY(8px) scale(0.96); }
+    }
+    @keyframes drawer-in {
+      from { opacity: 0; transform: translateX(28px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes drawer-out {
+      from { opacity: 1; transform: translateX(0); }
+      to   { opacity: 0; transform: translateX(24px); }
+    }
+    @keyframes toast-in {
+      from { opacity: 0; transform: translate(-50%, 10px) scale(0.95); }
+      to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+
+    /* =====================================================================
+       3. 基礎排版（冰島北歐 × Fluent Mica 雲母底 + Acrylic 浮層 + 微噪點質感）
+       ===================================================================== */
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(120% 90% at 0% 0%, var(--mica-tint-a), transparent 55%),
+        radial-gradient(120% 90% at 100% 100%, var(--mica-tint-b), transparent 55%),
+        var(--mica-bg);
+      background-attachment: fixed;
+      color: var(--color-text-primary);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* 全域極細雲母顆粒微疊層（絕不攔截點擊） */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      opacity: var(--noise-opacity);
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    }
+    h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .anim-surface { animation: surface-enter var(--dur-sm) var(--ease-enter) both; }
+    .anim-stagger {
+      animation: stagger-rise var(--dur-sm) var(--ease-enter) both;
+      animation-delay: calc(var(--stagger-i, 0) * 55ms);
+    }
+
+    .svg-ic {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .svg-ic-sm { width: 15px; height: 15px; }
+
+    /* Demo Banner（Acrylic 冰藍薄層） */
+    .demo-banner {
+      background: rgba(240, 245, 252, 0.80);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border-bottom: 1px solid var(--color-info-border);
+      box-shadow: var(--reveal-border);
+      color: var(--color-info-fg);
+      padding: 8px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .demo-banner-left { display: flex; align-items: center; gap: 6px; }
+    .demo-switch-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .demo-chip {
+      border: 1px solid var(--color-info-border);
+      background: var(--card-bg);
+      color: var(--color-info-fg);
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-2), var(--reveal-border);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .demo-chip:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-4), var(--reveal-glow); }
+    .demo-chip:active { transform: scale(0.97); }
+
+    /* Header（Fluent Acrylic 磨砂頂欄 + Reveal 內亮邊） */
+    .topbar {
+      background: var(--acrylic-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border-bottom: 1px solid rgba(17, 24, 28, 0.06);
+      box-shadow: var(--shadow-2), var(--reveal-border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: var(--color-accent-solid);
+      color: var(--color-bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 12px; color: var(--color-text-secondary); }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Buttons & Inputs（Fluent Reveal 高光 + 輕薄 Elevation） */
+    button, input, select, textarea { font-family: inherit; font-size: 14px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(17, 24, 28, 0.10);
+      background: var(--card-bg);
+      backdrop-filter: var(--acrylic-blur-thin);
+      -webkit-backdrop-filter: var(--acrylic-blur-thin);
+      box-shadow: var(--shadow-2), var(--reveal-border);
+      color: var(--color-text-primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-4), var(--reveal-glow), var(--reveal-border-strong); transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px) scale(0.985); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--color-accent-solid);
+      border-color: var(--color-accent-solid);
+      color: var(--color-bg-surface);
+    }
+    .btn-primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+    .btn-danger {
+      background: var(--color-danger-fg);
+      border-color: var(--color-danger-fg);
+      color: var(--color-bg-surface);
+    }
+    .btn-danger:hover { opacity: 0.92; }
+    .btn-danger-outline {
+      color: var(--color-danger-fg);
+      border-color: var(--color-danger-border);
+      background: var(--color-danger-bg);
+    }
+    .btn-info {
+      background: var(--color-info-fg);
+      border-color: var(--color-info-fg);
+      color: var(--color-bg-surface);
+    }
+    .btn-info:hover { opacity: 0.92; }
+    .btn-info-outline {
+      color: var(--color-info-fg);
+      border-color: var(--color-info-border);
+      background: var(--color-info-bg);
+    }
+    .btn-success {
+      background: var(--color-success-fg);
+      border-color: var(--color-success-fg);
+      color: var(--color-bg-surface);
+    }
+    .btn-success:hover { opacity: 0.92; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn-lg { min-height: 56px; font-size: 16px; width: 100%; border-radius: var(--radius-md); }
+
+    .tel-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border-strong);
+      background: var(--color-bg-surface);
+      color: var(--color-accent-solid);
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      transition: background var(--dur-micro) var(--ease-enter), border-color var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .tel-btn:hover { background: var(--color-accent-tint); border-color: var(--color-accent-solid); }
+    .tel-btn:active { transform: scale(0.97); }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid rgba(17, 24, 28, 0.12);
+      border-bottom: 1.5px solid rgba(17, 24, 28, 0.22);
+      border-radius: var(--radius-md);
+      background: var(--acrylic-bg-thin);
+      backdrop-filter: var(--acrylic-blur-thin);
+      -webkit-backdrop-filter: var(--acrylic-blur-thin);
+      box-shadow: var(--reveal-border);
+      color: var(--color-text-primary);
+      transition: background var(--dur-micro) var(--ease-enter), border-color var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter);
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      background: var(--color-bg-surface);
+      border-bottom: 2px solid var(--color-accent-solid);
+      box-shadow: var(--reveal-glow), var(--reveal-border-strong);
+    }
+
+    /* Badges（絕不單靠顏色：皆附文字語意） */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-neutral { background: var(--color-bg-subtle); color: var(--color-text-secondary); border-color: var(--color-border-hairline); }
+    .badge-danger { background: var(--color-danger-bg); color: var(--color-danger-fg); border-color: var(--color-danger-border); }
+    .badge-warning { background: var(--color-warning-bg); color: var(--color-warning-fg); border-color: var(--color-warning-border); }
+    .badge-info { background: var(--color-info-bg); color: var(--color-info-fg); border-color: var(--color-info-border); }
+    .badge-success { background: var(--color-success-bg); color: var(--color-success-fg); border-color: var(--color-success-border); }
+
+    /* Layout Containers */
+    .container { max-width: 1280px; margin: 0 auto; padding: 24px 20px 40px; }
+    .container-narrow { max-width: 580px; margin: 0 auto; padding: 20px 16px; }
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border: 1px solid rgba(17, 24, 28, 0.06);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-4), var(--reveal-border);
+      padding: 20px;
+    }
+
+    /* Login Portal */
+    .portal-wrap { max-width: 840px; margin: 44px auto; padding: 0 20px 48px; }
+    .portal-head { text-align: center; margin-bottom: 28px; }
+    .portal-head h1 { margin: 0 0 8px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--color-text-primary); }
+    .portal-head p { margin: 0; color: var(--color-text-secondary); font-size: 14px; }
+    .portal-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; }
+    .portal-card {
+      background: var(--card-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border: 1px solid rgba(17, 24, 28, 0.07);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-4), var(--reveal-border);
+      padding: 24px;
+      cursor: pointer;
+      transition: background var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter), border-color var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .portal-card:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-8), var(--reveal-glow), var(--reveal-border-strong); transform: translateY(-1px); }
+    .portal-card:active { transform: translateY(1px) scale(0.985); }
+    .portal-card.active { border: 1.5px solid var(--color-accent-solid); background: var(--card-bg-hover); box-shadow: var(--shadow-8), var(--reveal-glow), var(--reveal-border-strong); }
+    .portal-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--color-accent-tint);
+      color: var(--color-accent-solid);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .portal-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .portal-card p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
+    .login-box { max-width: 460px; margin: 22px auto 0; }
+    .demo-hint {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: var(--color-bg-canvas);
+      border: 1px dashed var(--color-border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    /* 視覺總覽帶（不對稱三欄建築格線，diagram-design 編輯質感） */
+    .overview-band {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr 1.2fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .overview-panel {
+      background: var(--card-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border: 1px solid rgba(17, 24, 28, 0.06);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-4), var(--reveal-border);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: box-shadow var(--dur-micro) var(--ease-enter), background var(--dur-micro) var(--ease-enter);
+    }
+    .overview-panel:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-8), var(--reveal-border-strong); }
+    .panel-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .panel-kpi-row { display: flex; align-items: baseline; gap: 8px; }
+    .panel-kpi { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--color-text-primary); }
+    .panel-kpi-sub { font-size: 13px; color: var(--color-text-secondary); }
+    .ring-wrap { display: flex; align-items: center; gap: 16px; }
+    .ring-svg { width: 76px; height: 76px; flex-shrink: 0; }
+    .ring-arc {
+      transition: stroke-dashoffset var(--dur-panel) var(--ease-travel);
+    }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border-hairline);
+      background: var(--color-bg-canvas);
+      color: var(--color-text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--dur-micro) var(--ease-enter), border-color var(--dur-micro) var(--ease-enter), color var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .filter-chip:hover { border-color: var(--color-accent-muted); }
+    .filter-chip:active { transform: scale(0.96); }
+    .filter-chip.active {
+      background: var(--color-accent-solid);
+      border-color: var(--color-accent-solid);
+      color: var(--color-bg-surface);
+    }
+    .state-flow-svg { width: 100%; height: auto; display: block; }
+
+    /* Club Teacher Mobile View — Nordic Visual Dashboard & Compact Tile Grid */
+    .club-shell { max-width: 760px; margin: 0 auto; padding: 14px 14px 104px; }
+    .club-meta {
+      background: var(--card-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border: 1px solid rgba(17, 24, 28, 0.06);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-4), var(--reveal-border);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .club-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .club-meta h2 { margin: 0; font-size: 19px; line-height: 1.25; color: var(--color-accent-solid); }
+    .club-meta-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; }
+    .club-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    .club-dash-grid {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 14px;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--color-border-hairline);
+    }
+    .club-ring-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .club-ring-svg { width: 92px; height: 92px; display: block; }
+    .club-ring-cap { font-size: 12px; color: var(--color-text-secondary); font-weight: 600; }
+
+    .club-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .club-kpi-tile {
+      border: 1px solid rgba(17, 24, 28, 0.07);
+      background: var(--acrylic-bg-thin);
+      backdrop-filter: var(--acrylic-blur-thin);
+      -webkit-backdrop-filter: var(--acrylic-blur-thin);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-2), var(--reveal-border);
+      padding: 10px 8px 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      cursor: pointer;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+      transition: background var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter), border-color var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .club-kpi-tile::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 3px;
+      background: var(--tile-accent, var(--color-border-strong));
+    }
+    .club-kpi-tile:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-4), var(--reveal-glow), var(--reveal-border-strong); transform: translateY(-1px); }
+    .club-kpi-tile:active { transform: translateY(1px) scale(0.97); }
+    .club-kpi-tile.is-active {
+      background: var(--card-bg-hover);
+      border: 1.5px solid var(--tile-accent, var(--color-accent-solid));
+      box-shadow: var(--shadow-4), var(--reveal-glow), var(--reveal-border-strong);
+    }
+    .club-kpi-top { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); width: 100%; }
+    .club-kpi-num { font-size: 24px; font-weight: 700; line-height: 1; color: var(--color-text-primary); }
+    .club-kpi-present { --tile-accent: var(--color-success-fg); }
+    .club-kpi-arriving { --tile-accent: var(--color-info-fg); }
+    .club-kpi-absent { --tile-accent: var(--color-danger-fg); }
+    .club-kpi-leave { --tile-accent: var(--color-border-strong); }
+
+    .step-hint-line {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .spotlight-section { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .spotlight-card {
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1.5px solid var(--color-border-hairline);
+      background: var(--card-bg-hover);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      box-shadow: var(--shadow-8), var(--reveal-border-strong);
+    }
+    .spotlight-card.is-arriving { border-color: var(--color-info-fg); background: var(--color-info-bg); }
+    .spotlight-card.is-absent-track { border-color: var(--color-danger-fg); background: var(--color-danger-bg); }
+    .spotlight-info { min-width: 0; }
+    .spotlight-name { font-size: 18px; font-weight: 700; color: var(--color-text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spotlight-sub { font-size: 13px; color: var(--color-text-secondary); margin-top: 2px; }
+    .spotlight-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .roster-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 0 10px;
+    }
+    .roster-bar-title { font-size: 13px; font-weight: 700; color: var(--color-text-secondary); }
+    .view-toggle { display: inline-flex; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--color-bg-surface); }
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--color-text-secondary);
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      border-left: 1px solid var(--color-border-hairline);
+      transition: background var(--dur-micro) var(--ease-enter), color var(--dur-micro) var(--ease-enter);
+    }
+    .view-toggle button:first-child { border-left: none; }
+    .view-toggle button.active { background: var(--color-accent-solid); color: var(--color-bg-surface); }
+
+    /* 手機 2 欄 / 桌機 3 欄視覺點名磚 */
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .student-grid.is-list { grid-template-columns: 1fr; }
+    .student-tile {
+      background: var(--card-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border: 1px solid rgba(17, 24, 28, 0.08);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-4), var(--reveal-border);
+      min-height: 82px;
+      padding: 12px 12px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--dur-micro) var(--ease-enter), background var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .student-grid.is-list .student-tile {
+      flex-direction: row;
+      align-items: center;
+      min-height: 62px;
+      padding: 10px 14px;
+    }
+    .student-tile:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-8), var(--reveal-glow), var(--reveal-border-strong); transform: translateY(-1px); }
+    .student-tile:active { transform: translateY(1px) scale(0.985); }
+    .student-tile.is-absent-pick { border-color: var(--color-danger-fg); background: var(--color-danger-bg); }
+    .student-tile.is-leave { background: var(--color-bg-subtle); border-color: var(--color-border-hairline); color: var(--color-text-secondary); cursor: default; }
+    .student-tile.is-leave:active { transform: none; }
+    .student-tile.is-closed-ok { border-color: var(--color-success-border); background: var(--color-success-bg); }
+    .tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .tile-name { font-size: 19px; font-weight: 700; color: var(--color-text-primary); line-height: 1.2; }
+    .tile-glyph {
+      width: 24px; height: 24px;
+      border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--color-border-hairline);
+      background: var(--color-bg-canvas);
+      color: var(--color-success-fg);
+    }
+    .student-tile.is-absent-pick .tile-glyph {
+      border-color: var(--color-danger-fg);
+      background: var(--color-danger-fg);
+      color: var(--color-bg-surface);
+    }
+    .student-tile.is-leave .tile-glyph {
+      color: var(--color-text-secondary);
+      border-color: var(--color-border-strong);
+    }
+    .student-tile.is-closed-ok .tile-glyph {
+      border-color: var(--color-success-border);
+      background: var(--color-success-fg);
+      color: var(--color-bg-surface);
+    }
+    .tile-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tile-class { font-size: 13px; color: var(--color-text-secondary); }
+    .tile-tag { font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
+    .student-tile.is-absent-pick .tile-tag { color: var(--color-danger-fg); }
+    .student-tile.is-closed-ok .tile-tag { color: var(--color-success-fg); }
+
+    .ratio-svg { width: 100%; height: 14px; display: block; }
+    .fixed-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--acrylic-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border-top: 1px solid rgba(17, 24, 28, 0.06);
+      box-shadow: var(--shadow-8), var(--reveal-border);
+      padding: 12px 16px;
+      z-index: 25;
+      display: flex;
+      justify-content: center;
+    }
+    .fixed-bottom-inner { width: 100%; max-width: 760px; }
+
+    /* Duty Console Tabs（Fluent 指標條 + Acrylic 懸停） */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid rgba(17, 24, 28, 0.08);
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border-bottom: 2.5px solid transparent;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color var(--dur-micro) var(--ease-enter), background var(--dur-micro) var(--ease-enter), border-color var(--dur-micro) var(--ease-enter);
+    }
+    .tab-btn:hover { color: var(--color-text-primary); background: var(--acrylic-bg-thin); }
+    .tab-btn.active { color: var(--color-accent-solid); background: var(--color-accent-tint); border-bottom-color: var(--color-accent-solid); }
+
+    /* Club Progress Lights */
+    .section-heading {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin: 0 0 10px;
+    }
+    .lights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .light-card {
+      background: var(--card-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border: 1px solid rgba(17, 24, 28, 0.06);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-4), var(--reveal-border);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .light-card:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-8), var(--reveal-glow), var(--reveal-border-strong); transform: translateY(-1px); }
+    .light-card.light-overdue { border-color: var(--color-warning-fg); background: var(--color-warning-bg); }
+    .light-card.light-absent { border-color: var(--color-danger-fg); background: var(--color-danger-bg); }
+    .light-card.light-ok { border-color: var(--color-success-border); background: var(--color-success-bg); }
+    .light-card.light-suspended { background: var(--color-bg-subtle); color: var(--color-text-secondary); }
+    .light-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .light-name { font-weight: 600; font-size: 15px; }
+    .light-meta { font-size: 12px; color: var(--color-text-secondary); }
+
+    /* Tracking Cards（Fluent Reveal + 輕薄 Elevation） */
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .tracking-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .trk-card {
+      background: var(--card-bg);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border: 1px solid rgba(17, 24, 28, 0.06);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-4), var(--reveal-border);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: background var(--dur-micro) var(--ease-enter), box-shadow var(--dur-micro) var(--ease-enter);
+    }
+    .trk-card:hover { background: var(--card-bg-hover); box-shadow: var(--shadow-8), var(--reveal-border-strong); }
+    .trk-card.trk-overdue { border: 1.5px solid var(--color-danger-fg); background: var(--color-danger-bg); }
+    .trk-card.trk-closed { background: var(--color-bg-canvas); border-color: var(--color-border-hairline); }
+    .trk-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .trk-student-btn { background: none; border: none; padding: 0; text-align: left; cursor: pointer; color: var(--color-text-primary); }
+    .trk-student-btn:hover .trk-name { color: var(--color-accent-solid); text-decoration: underline; }
+    .trk-name { font-size: 20px; font-weight: 700; line-height: 1.25; }
+    .trk-sub { font-size: 13px; color: var(--color-text-secondary); margin-top: 2px; }
+    .trk-history-line {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      background: var(--color-bg-canvas);
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border-hairline);
+    }
+
+    /* 四段閉環迷你軌道（純細線建築感） */
+    .stage-rail {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      align-items: center;
+    }
+    .stage-step {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stage-bar {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--color-border-hairline);
+      transition: background var(--dur-sm) var(--ease-travel);
+    }
+    .stage-step.done .stage-bar { background: var(--color-accent-solid); }
+    .stage-step.curr-danger .stage-bar { background: var(--color-danger-fg); }
+    .stage-step.curr-warn .stage-bar { background: var(--color-warning-fg); }
+    .stage-step.curr-info .stage-bar { background: var(--color-info-fg); }
+    .stage-step.curr-ok .stage-bar { background: var(--color-success-fg); }
+    .stage-txt { font-size: 12px; color: var(--color-text-secondary); text-align: center; font-weight: 500; }
+    .stage-step.is-curr .stage-txt { color: var(--color-text-primary); font-weight: 700; }
+
+    .layer-box {
+      border: 1px solid var(--color-border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      background: var(--color-bg-surface);
+    }
+    .layer-box.layer-priority {
+      background: var(--color-accent-tint);
+      border-color: var(--color-border-strong);
+    }
+    .layer-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-accent-solid);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .layer-item {
+      font-size: 13px;
+      color: var(--color-text-primary);
+      padding: 5px 0;
+      border-top: 1px dashed var(--color-border-strong);
+    }
+    .layer-item:first-of-type { border-top: none; padding-top: 0; }
+    .contact-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+
+    .check-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border-strong);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--dur-micro) var(--ease-enter), border-color var(--dur-micro) var(--ease-enter), color var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .check-pill:active { transform: scale(0.97); }
+    .check-pill.checked {
+      background: var(--color-accent-tint);
+      border-color: var(--color-accent-solid);
+      color: var(--color-accent-solid);
+    }
+    .parent-seg { display: inline-flex; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+    .parent-seg button {
+      border: none;
+      background: var(--color-bg-surface);
+      color: var(--color-text-secondary);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-left: 1px solid var(--color-border-hairline);
+      transition: background var(--dur-micro) var(--ease-enter), color var(--dur-micro) var(--ease-enter);
+    }
+    .parent-seg button:first-child { border-left: none; }
+    .parent-seg button.active { background: var(--color-accent-solid); color: var(--color-bg-surface); }
+    .parent-seg button.active-miss { background: var(--color-danger-fg); color: var(--color-bg-surface); }
+    .trk-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; background: var(--color-bg-surface); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-lg); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--color-border-hairline); vertical-align: top; }
+    th { background: var(--color-bg-canvas); color: var(--color-text-secondary); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+
+    /* 完整名冊分類列 */
+    .roster-cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .roster-cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border-strong);
+      background: var(--color-bg-surface);
+      color: var(--color-text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--dur-micro) var(--ease-enter), border-color var(--dur-micro) var(--ease-enter), color var(--dur-micro) var(--ease-enter), transform var(--dur-micro) var(--ease-enter);
+    }
+    .roster-cat-chip:hover { border-color: var(--color-accent-solid); color: var(--color-text-primary); }
+    .roster-cat-chip:active { transform: scale(0.97); }
+    .roster-cat-chip.active {
+      background: var(--color-accent-solid);
+      border-color: var(--color-accent-solid);
+      color: var(--color-bg-surface);
+    }
+    .roster-cat-cnt {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: var(--color-bg-subtle);
+      color: var(--color-text-secondary);
+    }
+    .roster-cat-chip.active .roster-cat-cnt {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--color-bg-surface);
+    }
+    .roster-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--color-text-secondary);
+    }
+
+    /* Modals & Drawer（進場減速落定，退場 62% 加速離開） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 28, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+      animation: backdrop-in var(--dur-sm) var(--ease-enter) both;
+    }
+    .modal-backdrop.is-closing { animation: backdrop-out var(--dur-panel-exit) var(--ease-exit) both; }
+    .modal {
+      background: var(--card-bg-hover);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      border: 1px solid rgba(17, 24, 28, 0.08);
+      box-shadow: var(--shadow-16), var(--reveal-border-strong);
+      animation: modal-in var(--dur-panel) var(--ease-enter) both;
+    }
+    .modal-backdrop.is-closing .modal { animation: modal-out var(--dur-panel-exit) var(--ease-exit) both; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 17px; font-weight: 600; }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 28, 0.28);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 65;
+      display: flex;
+      justify-content: flex-end;
+      animation: backdrop-in var(--dur-sm) var(--ease-enter) both;
+    }
+    .drawer-backdrop.is-closing { animation: backdrop-out var(--dur-panel-exit) var(--ease-exit) both; }
+    .drawer {
+      background: var(--card-bg-hover);
+      backdrop-filter: var(--acrylic-blur);
+      -webkit-backdrop-filter: var(--acrylic-blur);
+      width: 100%;
+      max-width: 540px;
+      height: 100%;
+      overflow-y: auto;
+      padding: 24px;
+      border-left: 1px solid rgba(17, 24, 28, 0.08);
+      box-shadow: var(--shadow-16), var(--reveal-border-strong);
+      animation: drawer-in var(--dur-panel) var(--ease-enter) both;
+    }
+    .drawer-backdrop.is-closing .drawer { animation: drawer-out var(--dur-panel-exit) var(--ease-exit) both; }
+
+    .weekly-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+    .week-cell { border: 1px solid var(--color-border-hairline); border-radius: var(--radius-sm); padding: 9px; background: var(--color-bg-canvas); font-size: 12px; }
+    .week-cell strong { display: block; color: var(--color-accent-solid); margin-bottom: 4px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--color-text-primary);
+      color: var(--color-bg-surface);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 80;
+      max-width: 90vw;
+      text-align: center;
+      animation: toast-in var(--dur-sm) var(--ease-enter) both;
+    }
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+    }
+    .alert-danger { background: var(--color-danger-bg); border-color: var(--color-danger-border); color: var(--color-danger-fg); }
+    .alert-warning { background: var(--color-warning-bg); border-color: var(--color-warning-border); color: var(--color-warning-fg); }
+    .alert-info { background: var(--color-info-bg); border-color: var(--color-info-border); color: var(--color-info-fg); }
+
+    .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .guidance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 14px; }
+    .guidance-card { background: var(--color-bg-canvas); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+    .guidance-card strong { display: block; color: var(--color-accent-solid); margin-bottom: 4px; font-size: 12px; }
+    .review-banner {
+      background: var(--color-warning-bg);
+      border: 1px solid var(--color-warning-border);
+      color: var(--color-warning-fg);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .club-tip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--color-info-border);
+      background: var(--color-info-bg);
+      color: var(--color-info-fg);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .club-tip-btn:hover { background: var(--color-info-border); }
+    .analytics-split { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 16px; align-items: start; }
+    @media (max-width: 900px) {
+      .analytics-split { grid-template-columns: 1fr !important; }
+      .guidance-grid { grid-template-columns: 1fr; }
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--color-text-secondary);
+      background: var(--color-bg-surface);
+      border: 1px dashed var(--color-border-strong);
+      border-radius: var(--radius-lg);
+    }
+
+    @media (max-width: 1040px) {
+      .overview-band { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 960px) {
+      .tracking-grid { grid-template-columns: 1fr; }
+      .admin-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .portal-grid { grid-template-columns: 1fr; }
+      .weekly-grid { grid-template-columns: 1fr 1fr; }
+      .topbar { padding: 12px 14px; }
+      .container { padding: 14px; }
+      .club-dash-grid { grid-template-columns: 1fr; gap: 12px; }
+      .club-ring-box { flex-direction: row; justify-content: flex-start; gap: 12px; }
+      .club-ring-svg { width: 72px; height: 72px; }
+      .club-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .club-kpi-tile { padding: 8px 6px 8px; }
+      .club-kpi-num { font-size: 20px; }
+      .student-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .tile-name { font-size: 18px; }
+      .tile-class { font-size: 12px; }
+    }
+
+    /* 無障礙減少動態支援 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="demoBanner" class="demo-banner hidden">
+    <div class="demo-banner-left">
+      <svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+      <span>示範模式：使用虛構測試名單，不影響正式資料</span>
+    </div>
+    <div class="demo-switch-group">
+      <button type="button" class="demo-chip" onclick="quickDemoSwitch('club')">切換至社團老師端</button>
+      <button type="button" class="demo-chip" onclick="quickDemoSwitch('admin')">切換至值班／管理端</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg class="svg-ic" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div>
+        <div class="brand-title" id="topTitle">課後社團點名與動態追蹤系統</div>
+        <div class="brand-sub" id="topSub">安全點名與校內動向追蹤</div>
+      </div>
+    </div>
+    <div class="topbar-actions" id="topActions"></div>
+  </header>
+
+  <main id="appRoot"></main>
+  <div id="modalRoot"></div>
+  <div id="drawerRoot"></div>
+  <div id="toastEl" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var CFG = window.CLUB_TRACK_CONFIG || {};
+      var IS_DEMO = !CFG.GAS_API_URL || (CFG.DEMO_MODE_ENABLED !== false && new URLSearchParams(location.search).get('demo') === '1');
+      var WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+      var CLOSING_REASONS = [
+        '已進班-遲到', '已進班-找回', '確認已請假',
+        '留校或改去他班', '安親班誤接', '家長已接回', '已自行回家'
+      ];
+      var EXIT_MS = 350;
+
+      // 1.5px 單色線條 SVG 圖示（零 Emoji，裝飾用途標記 aria-hidden）
+      var IC = {
+        check: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>',
+        phone: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.2a2 2 0 0 1 2.11-.45c.84.3 1.72.51 2.62.63A2 2 0 0 1 22 16.92z"/></svg>',
+        users: '<svg class="svg-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+        shield: '<svg class="svg-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+        clock: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+        refresh: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>',
+        plus: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+        close: '<svg class="svg-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+        bell: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+        bellOff: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8a6 6 0 0 0-9.33-5"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M2 2l20 20"/></svg>',
+        logout: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
+        mapPin: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+        list: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+        grid: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+        xMark: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+        minus: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
+        folder: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
+        download: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>',
+        printer: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+        barChart: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-6"/></svg>',
+        compass: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+        settings: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        undo: '<svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>'
+      };
+
+      function esc(str) {
+        return String(str === undefined || str === null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function todayStr() {
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function nowFullStr() {
+        var d = new Date();
+        return todayStr() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':00';
+      }
+      function weekdayOf(dateStr) {
+        return WEEKDAYS[new Date(dateStr + 'T12:00:00').getDay()] || '一';
+      }
+      function staggerAttr(idx) {
+        return ' style="--stagger-i:' + Math.min(idx, 7) + '"';
+      }
+      function showToast(msg) {
+        var el = document.getElementById('toastEl');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.classList.add('hidden'); }, 2800);
+      }
+      function playChime() {
+        if (!state.soundOn) return;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          var ctx = new AC();
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, ctx.currentTime);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.45);
+        } catch (e) {}
+      }
+
+      // ===== 編輯級純 SVG 視覺化函式（4px 網格、無陰影、無障礙 title/desc、正交 r=8 連線） =====
+
+      function buildRingGaugeSvg(done, total, overdue) {
+        var r = 30;
+        var circ = 2 * Math.PI * r;
+        var pct = total > 0 ? Math.min(1, done / total) : 0;
+        var dashOffset = (circ * (1 - pct)).toFixed(2);
+        return '<svg class="ring-svg" viewBox="0 0 76 76" role="img" aria-labelledby="ring-gauge-title ring-gauge-desc">'
+          + '<title id="ring-gauge-title">社團點名進度環</title>'
+          + '<desc id="ring-gauge-desc">今日開課 ' + total + ' 個社團中已完成點名 ' + done + ' 個，逾時未點名 ' + overdue + ' 個</desc>'
+          + '<circle cx="38" cy="38" r="' + r + '" fill="none" stroke="#DCE3E8" stroke-width="6"/>'
+          + '<circle class="ring-arc" cx="38" cy="38" r="' + r + '" fill="none" stroke="' + (overdue > 0 ? '#9A4A0A' : '#1F3F49') + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + dashOffset + '" transform="rotate(-90 38 38)"/>'
+          + '<text x="38" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#11181C" class="tabular">' + Math.round(pct * 100) + '%</text>'
+          + '</svg>';
+      }
+
+      function buildStackedBarSvg(segments, total, slug, titleText, descText, height) {
+        var h = height || 16;
+        var w = 320;
+        var bars = '';
+        if (total <= 0) {
+          bars = '<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="4" fill="#EDF2F4" stroke="#DCE3E8" stroke-width="1"/>';
+        } else {
+          var x = 0;
+          segments.forEach(function (seg) {
+            if (seg.count <= 0) return;
+            var sw = (seg.count / total) * w;
+            bars += '<rect x="' + x.toFixed(2) + '" y="0" width="' + sw.toFixed(2) + '" height="' + h + '" fill="' + seg.color + '" stroke="#FFFFFF" stroke-width="1.2"/>';
+            x += sw;
+          });
+          bars = '<g clip-path="url(#' + slug + '-clip)">' + bars + '</g>'
+            + '<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="4" fill="none" stroke="#DCE3E8" stroke-width="1"/>';
+        }
+        return '<svg class="ratio-svg" style="height:' + h + 'px" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-labelledby="' + slug + '-title ' + slug + '-desc">'
+          + '<title id="' + slug + '-title">' + esc(titleText) + '</title>'
+          + '<desc id="' + slug + '-desc">' + esc(descText) + '</desc>'
+          + '<defs><clipPath id="' + slug + '-clip"><rect x="0" y="0" width="' + w + '" height="' + h + '" rx="4"/></clipPath></defs>'
+          + bars + '</svg>';
+      }
+
+      function buildStateFlowSvg(counts) {
+        // 遵循 diagram-design：4px 網格、正交圓角連線、箭頭先於節點繪製、無陰影、單一 focal 高亮
+        var nodes = [
+          { label: '待排查', count: counts['待排查'], x: 4, y: 12, fill: counts['待排查'] > 0 ? '#FCF2F1' : '#FFFFFF', stroke: counts['待排查'] > 0 ? '#A92B22' : '#DCE3E8', fg: counts['待排查'] > 0 ? '#A92B22' : '#4B5B65' },
+          { label: '追蹤中', count: counts['追蹤中'], x: 96, y: 12, fill: counts['追蹤中'] > 0 ? '#FCF6ED' : '#FFFFFF', stroke: counts['追蹤中'] > 0 ? '#9A4A0A' : '#DCE3E8', fg: counts['追蹤中'] > 0 ? '#9A4A0A' : '#4B5B65' },
+          { label: '前往社團', count: counts['正前往社團'], x: 188, y: 12, fill: counts['正前往社團'] > 0 ? '#F0F5FC' : '#FFFFFF', stroke: counts['正前往社團'] > 0 ? '#1B5299' : '#DCE3E8', fg: counts['正前往社團'] > 0 ? '#1B5299' : '#4B5B65' },
+          { label: '已結案', count: counts['已結案'], x: 280, y: 12, fill: counts['已結案'] > 0 ? '#EFF7F4' : '#FFFFFF', stroke: counts['已結案'] > 0 ? '#166549' : '#DCE3E8', fg: counts['已結案'] > 0 ? '#166549' : '#4B5B65' }
+        ];
+        return '<svg class="state-flow-svg" viewBox="0 0 364 80" role="img" aria-labelledby="state-flow-title state-flow-desc">'
+          + '<title id="state-flow-title">四段安全閉環狀態流程</title>'
+          + '<desc id="state-flow-desc">目前待排查 ' + counts['待排查'] + ' 件、追蹤中 ' + counts['追蹤中'] + ' 件、正前往社團 ' + counts['正前往社團'] + ' 件、已結案 ' + counts['已結案'] + ' 件</desc>'
+          + '<defs><marker id="sf-arrow" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#4B5B65"/></marker></defs>'
+          // 連線先畫（正交水平直線＋底部圓角折返）
+          + '<line x1="80" y1="36" x2="94" y2="36" stroke="#4B5B65" stroke-width="1.2" marker-end="url(#sf-arrow)"/>'
+          + '<line x1="172" y1="36" x2="186" y2="36" stroke="#4B5B65" stroke-width="1.2" marker-end="url(#sf-arrow)"/>'
+          + '<line x1="264" y1="36" x2="278" y2="36" stroke="#4B5B65" stroke-width="1.2" marker-end="url(#sf-arrow)"/>'
+          + '<path d="M 316 60 L 316 68 Q 316 72 312 72 L 140 72 Q 136 72 136 68 L 136 62" fill="none" stroke="#9AA8B1" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#sf-arrow)"/>'
+          + '<rect x="196" y="64" width="60" height="14" rx="2" fill="#FFFFFF"/>'
+          + '<text x="226" y="74" text-anchor="middle" font-size="9" fill="#4B5B65">誤結案重開</text>'
+          // 節點後畫
+          + nodes.map(function (n) {
+            return '<rect x="' + n.x + '" y="' + n.y + '" width="76" height="48" rx="6" fill="' + n.fill + '" stroke="' + n.stroke + '" stroke-width="1.2"/>'
+              + '<text x="' + (n.x + 38) + '" y="32" text-anchor="middle" font-size="11" font-weight="600" fill="#11181C">' + n.label + '</text>'
+              + '<text x="' + (n.x + 38) + '" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="' + n.fg + '" class="tabular">' + n.count + '</text>';
+          }).join('')
+          + '</svg>';
+      }
+
+      function buildStageRailHtml(status) {
+        var order = ['待排查', '追蹤中', '正前往社團', '已結案'];
+        var idx = Math.max(0, order.indexOf(status));
+        var currCls = status === '待排查' ? 'curr-danger' : (status === '追蹤中' ? 'curr-warn' : (status === '正前往社團' ? 'curr-info' : 'curr-ok'));
+        return '<div class="stage-rail" aria-label="目前進度：' + esc(status) + '">' + order.map(function (label, i) {
+          var cls = 'stage-step';
+          if (i < idx) cls += ' done';
+          else if (i === idx) cls += ' is-curr ' + currCls;
+          return '<div class="' + cls + '"><div class="stage-bar"></div><div class="stage-txt">' + label + '</div></div>';
+        }).join('') + '</div>';
+      }
+
+      function buildUnitBarChartSvg(uc) {
+        var keys = Object.keys(uc || {});
+        if (!keys.length) return '';
+        keys.sort(function (a, b) { return uc[b] - uc[a]; });
+        var max = uc[keys[0]] || 1;
+        var rowH = 30;
+        var totalH = keys.length * rowH + 8;
+        var rows = keys.map(function (k, i) {
+          var y = i * rowH + 6;
+          var bw = Math.max(8, (uc[k] / max) * 180);
+          return '<text x="0" y="' + (y + 16) + '" font-size="12" fill="#11181C">' + esc(k.length > 10 ? k.slice(0, 10) + '…' : k) + '</text>'
+            + '<rect x="132" y="' + (y + 5) + '" width="180" height="12" rx="3" fill="#EDF2F4"/>'
+            + '<rect x="132" y="' + (y + 5) + '" width="' + bw.toFixed(1) + '" height="12" rx="3" fill="' + (i === 0 ? '#1F3F49' : '#466B75') + '"/>'
+            + '<text x="320" y="' + (y + 16) + '" font-size="12" font-weight="700" fill="#11181C" class="tabular">' + uc[k] + ' 次</text>';
+        }).join('');
+        return '<svg style="width:100%;height:auto;display:block;margin:8px 0 12px;" viewBox="0 0 364 ' + totalH + '" role="img" aria-labelledby="unit-bar-title unit-bar-desc">'
+          + '<title id="unit-bar-title">高頻尋獲地點統計圖</title>'
+          + '<desc id="unit-bar-desc">顯示此學生本學期最常被尋獲或結案之去向次數分佈</desc>'
+          + rows + '</svg>';
+      }
+
+      // ===== 示範模式虛構資料庫（100% 假名與假電話，零真實個資） =====
+      function createDemoDb() {
+        var t = todayStr();
+        var wd = weekdayOf(t);
+        var activeWd = (wd === '六' || wd === '日') ? '一' : wd;
+        return {
+          today: t,
+          weekday: activeWd,
+          students: [
+            { studentId: 'D101', className: '一年一班', seat: '03', name: '林小宇', defaultDismiss: '課後班', parent1Label: '媽媽', parent1Phone: '0900-000-101', parent2Label: '爸爸', parent2Phone: '0900-000-102', aftercareName: '', aftercarePhone: '', sibling: '四年二班 林大衛', specialNote: '週一常先去上廁所再進操場' },
+            { studentId: 'D102', className: '二年二班', seat: '07', name: '陳小安', defaultDismiss: '安親班', parent1Label: '媽媽', parent1Phone: '0900-000-201', parent2Label: '', parent2Phone: '', aftercareName: '晨光安親班', aftercarePhone: '02-0000-0001', sibling: '', specialNote: '' },
+            { studentId: 'D103', className: '三年一班', seat: '12', name: '王小軒', defaultDismiss: '課後班', parent1Label: '爸爸', parent1Phone: '0900-000-301', parent2Label: '奶奶', parent2Phone: '0900-000-302', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '有時候忘記今天要上社團' },
+            { studentId: 'D104', className: '三年二班', seat: '05', name: '張小晴', defaultDismiss: '家長接', parent1Label: '媽媽', parent1Phone: '0900-000-401', parent2Label: '', parent2Phone: '', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '' },
+            { studentId: 'D105', className: '四年一班', seat: '09', name: '吳小碩', defaultDismiss: '課後班', parent1Label: '媽媽', parent1Phone: '0900-000-501', parent2Label: '', parent2Phone: '', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '' },
+            { studentId: 'D106', className: '五年三班', seat: '14', name: '周小庭', defaultDismiss: '安親班', parent1Label: '爸爸', parent1Phone: '0900-000-601', parent2Label: '', parent2Phone: '', aftercareName: '小星星安親班', aftercarePhone: '02-0000-0002', sibling: '', specialNote: '' },
+            { studentId: 'D107', className: '二年四班', seat: '02', name: '蔡小倫', defaultDismiss: '家長接', parent1Label: '媽媽', parent1Phone: '0900-000-701', parent2Label: '', parent2Phone: '', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '' },
+            { studentId: 'D108', className: '四年三班', seat: '18', name: '黃小恩', defaultDismiss: '課後班', parent1Label: '媽媽', parent1Phone: '0900-000-801', parent2Label: '', parent2Phone: '', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '' },
+            { studentId: 'D109', className: '一年三班', seat: '06', name: '鄭小凱', defaultDismiss: '課後班', parent1Label: '爸爸', parent1Phone: '0900-000-901', parent2Label: '', parent2Phone: '', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '' },
+            { studentId: 'D110', className: '三年四班', seat: '11', name: '李小語', defaultDismiss: '家長接', parent1Label: '媽媽', parent1Phone: '0900-000-902', parent2Label: '', parent2Phone: '', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '' },
+            { studentId: 'D111', className: '五年二班', seat: '04', name: '謝小翰', defaultDismiss: '安親班', parent1Label: '爸爸', parent1Phone: '0900-000-903', parent2Label: '', parent2Phone: '', aftercareName: '向日葵安親班', aftercarePhone: '02-0000-0003', sibling: '', specialNote: '' },
+            { studentId: 'D112', className: '六年一班', seat: '15', name: '許小涵', defaultDismiss: '路隊', parent1Label: '媽媽', parent1Phone: '0900-000-904', parent2Label: '', parent2Phone: '', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '' },
+            { studentId: 'D113', className: '二年一班', seat: '08', name: '郭小呈', defaultDismiss: '課後班', parent1Label: '媽媽', parent1Phone: '0900-000-905', parent2Label: '', parent2Phone: '', aftercareName: '', aftercarePhone: '', sibling: '', specialNote: '' }
+          ],
+          homerooms: {
+            '一年一班': { teacher: '郭導師', room: '422', ext: '422', phone: '' },
+            '一年三班': { teacher: '鐘導師', room: '424', ext: '424', phone: '' },
+            '二年一班': { teacher: '曾導師', room: '311', ext: '311', phone: '' },
+            '二年二班': { teacher: '劉導師', room: '312', ext: '312', phone: '' },
+            '二年四班': { teacher: '賴導師', room: '314', ext: '314', phone: '' },
+            '三年一班': { teacher: '林導師', room: '538', ext: '538', phone: '' },
+            '三年二班': { teacher: '陳導師', room: '536', ext: '536', phone: '' },
+            '三年四班': { teacher: '林導師', room: '333', ext: '333', phone: '' },
+            '四年一班': { teacher: '江導師', room: '431', ext: '431', phone: '' },
+            '四年三班': { teacher: '王導師', room: '433', ext: '433', phone: '' },
+            '五年二班': { teacher: '林導師', room: '557', ext: '557', phone: '' },
+            '五年三班': { teacher: '陳導師', room: '556', ext: '556', phone: '' },
+            '六年一班': { teacher: '柯導師', room: '451', ext: '451', phone: '' }
+          },
+          clubs: [
+            { clubId: 'DEMO-MON-1', name: '足球社（示範）', category: '體育動態', weekday: activeWd, slot: '課後時段', startTime: '16:10', endTime: '17:40', room: '操場', teacherName: '陳老師', teacherPhone: '0900-000-123', ext: '907', memberIds: ['D101', 'D102', 'D103', 'D104', 'D105', 'D109', 'D110', 'D111', 'D112', 'D113'] },
+            { clubId: 'DEMO-MON-2', name: '創意美術社（示範）', category: '藝文靜態', weekday: activeWd, slot: '課後時段', startTime: '16:10', endTime: '17:40', room: '543教室', teacherName: '林老師', teacherPhone: '0900-000-456', ext: '543', memberIds: ['D104', 'D106', 'D107', 'D108'] },
+            { clubId: 'DEMO-MON-3', name: '烏克麗麗社（示範）', category: '音樂表演', weekday: activeWd, slot: '課後時段', startTime: '16:10', endTime: '17:40', room: '444教室', teacherName: '鄭老師', teacherPhone: '0900-000-789', ext: '444', memberIds: ['D101', 'D106', 'D107'] }
+          ],
+          destinations: [
+            { _row: 1, studentId: 'D101', className: '一年一班', name: '林小宇', category: '課後照顧班', unitName: '一年級課後班A班', days: '一、二、三、四、五', startTime: '16:10', endTime: '17:40', room: '112', teacher: '美老師', ext: '112', phone: '', status: '在籍', note: '週三 12:40-17:40' },
+            { _row: 2, studentId: 'D103', className: '三年一班', name: '王小軒', category: '課後照顧班', unitName: '三年級課後班A班', days: '一、二、三、四、五', startTime: '16:10', endTime: '17:40', room: '332', teacher: '謝老師', ext: '332', phone: '', status: '在籍', note: '' },
+            { _row: 3, studentId: 'D103', className: '三年一班', name: '王小軒', category: '學習扶助班', unitName: '三年級數學學扶班', days: '二、四', startTime: '16:10', endTime: '17:40', room: '333', teacher: '林老師', ext: '333', phone: '', status: '在籍', note: '' },
+            { _row: 4, studentId: 'D105', className: '四年一班', name: '吳小碩', category: '課後照顧班', unitName: '四年級課後班B班', days: '一、二、三、四、五', startTime: '16:10', endTime: '17:40', room: '434', teacher: '吳老師', ext: '434', phone: '', status: '在籍', note: '' },
+            { _row: 5, studentId: 'D108', className: '四年三班', name: '黃小恩', category: '學習扶助班', unitName: '四年級國語學扶班', days: '二、四', startTime: '16:10', endTime: '17:40', room: '331', teacher: '連老師', ext: '331', phone: '', status: '在籍', note: '' }
+          ],
+          leaves: [
+            { leaveId: 'LV-DEMO-001', startDate: t, endDate: t, clubId: '', studentId: 'D104', className: '三年二班', seat: '05', name: '張小晴', reason: '病假（看診）', source: '事前家長來電', by: '張組長' }
+          ],
+          attendance: {
+            'DEMO-MON-1': { status: '已回報缺席', lastAt: t + ' 16:14:00' },
+            'DEMO-MON-2': { status: '全員到齊', lastAt: t + ' 16:12:00' }
+          },
+          cases: [
+            {
+              caseId: 'TRK-DEMO-001', dateStr: t, clubId: 'DEMO-MON-1', studentId: 'D103',
+              className: '三年一班', name: '王小軒', status: '待排查',
+              checkedDest: false, foundUnit: '', checkedHomeroom: false, checkedAftercare: false,
+              parentStatus: '未聯絡', closingReason: '', note: '', handler: '',
+              reportedAt: t + ' 16:14:00', goingAt: '', closedAt: '', totalMins: '', voided: false
+            },
+            {
+              caseId: 'TRK-DEMO-002', dateStr: t, clubId: 'DEMO-MON-1', studentId: 'D102',
+              className: '二年二班', name: '陳小安', status: '正前往社團',
+              checkedDest: false, foundUnit: '二年級課後班A班', checkedHomeroom: true, checkedAftercare: false,
+              parentStatus: '未聯絡', closingReason: '', note: '已提醒導師請學生收拾書包前往操場', handler: '張組長',
+              reportedAt: t + ' 16:13:00', goingAt: new Date(Date.now() - 12 * 60000).toISOString().slice(0, 10) + ' ' + new Date(Date.now() - 12 * 60000).toTimeString().slice(0, 8), closedAt: '', totalMins: '', voided: false
+            },
+            {
+              caseId: 'TRK-DEMO-PAST-1', dateStr: '2026-12-14', clubId: 'DEMO-MON-1', studentId: 'D103',
+              className: '三年一班', name: '王小軒', status: '已結案',
+              checkedDest: true, foundUnit: '三年級課後班A班', checkedHomeroom: false, checkedAftercare: false,
+              parentStatus: '未聯絡', closingReason: '已進班-找回', note: '寫作業忘記看時間', handler: '張組長',
+              reportedAt: '2026-12-14 16:15:00', goingAt: '2026-12-14 16:19:00', closedAt: '2026-12-14 16:23:00', totalMins: '8', voided: false
+            },
+            {
+              caseId: 'TRK-DEMO-PAST-2', dateStr: '2026-12-07', clubId: 'DEMO-MON-1', studentId: 'D103',
+              className: '三年一班', name: '王小軒', status: '已結案',
+              checkedDest: true, foundUnit: '三年級課後班A班', checkedHomeroom: false, checkedAftercare: false,
+              parentStatus: '未聯絡', closingReason: '已進班-找回', note: '', handler: '王組長',
+              reportedAt: '2026-12-07 16:16:00', goingAt: '2026-12-07 16:20:00', closedAt: '2026-12-07 16:24:00', totalMins: '8', voided: false
+            },
+            {
+              caseId: 'TRK-DEMO-PAST-3', dateStr: '2026-11-30', clubId: 'DEMO-MON-1', studentId: 'D103',
+              className: '三年一班', name: '王小軒', status: '已結案',
+              checkedDest: true, foundUnit: '三年級數學學扶班', checkedHomeroom: false, checkedAftercare: false,
+              parentStatus: '未聯絡', closingReason: '已進班-找回', note: '留在教室問問題', handler: '張組長',
+              reportedAt: '2026-11-30 16:15:00', goingAt: '2026-11-30 16:18:00', closedAt: '2026-11-30 16:22:00', totalMins: '7', voided: false
+            }
+          ],
+          suspendedDates: ['2026-09-25', '2026-09-28', '2026-10-09', '2026-10-26', '2026-11-23', '2026-12-25', '2027-01-01'],
+          singleSuspended: [],
+          lockedAccounts: [
+            { scope: '社團老師', name: '測試王老師', until: '16:45' }
+          ],
+          auditLogs: [
+            { '時間戳記': t + ' 16:14:00', '操作者': '陳老師', '角色': '社團老師', '動作類型': '送出點名', '對象摘要': '足球社（示範）', '結果': '已回報缺席', '備註': '新增缺席 2 人' },
+            { '時間戳記': t + ' 16:15:00', '操作者': '張組長', '角色': '管理員', '動作類型': '登入成功', '對象摘要': '張組長', '結果': '成功', '備註': '示範模式初始紀錄' }
+          ],
+          staffAccounts: [
+            { name: '張組長', code: '704', role: '管理員' },
+            { name: '王組長', code: '101', role: '值班老師' }
+          ],
+          lastReviewDate: '2026-09-18',
+          cycleDays: 90,
+          thresholds: { overdueMin: 15, goingMin: 10, riskRate: 70, consecWeeks: 2 },
+          strategies: [
+            { _row: 2, type: '穩定投入型', target: '出席穩定、轉場成熟學生', caution: '學生對社團具高度歸屬感，能獨立準時抵達上課地點。', teachingStrategy: '賦予小幫手、示範或陪伴低年級夥伴之角色，延續正向動機。', counselingMechanism: '期中與期末給予口頭肯定或榮譽點數鼓勵，無須額外介入。', clubTip: '表現穩定，適合安排小幫手或示範角色持續鼓勵。' },
+            { _row: 3, type: '轉場作息需提醒型', target: '常於課後班／學扶班尋獲或遲到學生', caution: '孩子並非抗拒課程，而是時間感與空間轉場尚需引導，避免一進門即責備。', teachingStrategy: '開課前 5 分鐘保留暖身緩衝；安排同班或同樓層夥伴結伴同行。', counselingMechanism: '與課後班或學扶班老師約定放學前口頭提醒，低年級前 4 週提供明確動線指引。', clubTip: '轉場時間感仍在建立中，進班後先正向歡迎，可安排小夥伴結伴同行。' },
+            { _row: 4, type: '外部行程衝突型', target: '常遇安親班誤接或校內撞期學生', caution: '學生本身具參與意願，但受外部接送或排程干擾而缺席。', teachingStrategy: '課堂協助學生記住每週上課星期，提升自我覺察與主動提醒能力。', counselingMechanism: '與家長及安親班核對固定接送星期表，若與學扶班撞期則協助親師協調優先順序。', clubTip: '偶有外部行程衝突，課後可口頭提醒下次上課日期與集合地點。' },
+            { _row: 5, type: '興趣動機待確認型', target: '高頻請假或連續缺席學生', caution: '需區分課程難度挫折或興趣不合，溫和了解孩子真實想法。', teachingStrategy: '採分層任務與小步成功設計，降低門檻、創造微成就感。', counselingMechanism: '由導師或活動組進行關懷訪談，下學期視需要提供適性轉社諮詢。', clubTip: '建議課堂安排循序漸進的小目標，多給予具體肯定與參與機會。' },
+            { _row: 6, type: '高關懷家庭支持關注型', target: '無故未請假且需高度留意安全學生', caution: '放學安全為最優先，務必確認實際接送去向，避免僅採紀律處分。', teachingStrategy: '課堂提供穩定陪伴、清楚常規與即時正向回饋，建立可信任的大人連結。', counselingMechanism: '優先知會班導師，視需要啟動輔導室橫向聯繫與家庭關懷訪談。', clubTip: '課堂請多給予穩定陪伴與溫暖肯定；若未到班請第一時間回報值班老師。' }
+          ],
+          quarterlyLogs: [
+            { date: '2026-09-18', actor: '張組長', checkedItems: '名冊更新、門檻校正、策略庫檢視、資安稽核', summary: '期初確認週二與週四學扶班時段並完成 12 社師資電話對齊', nextDate: '2026-12-17' }
+          ]
+        };
+      }
+
+      // ===== 應用程式狀態 =====
+      var state = {
+        mode: 'portal',
+        portalRole: 'club',
+        sessionToken: '',
+        user: null,
+        clubData: null,
+        clubPickedAbsent: {},
+        clubViewMode: 'grid',
+        clubStatusFilter: 'all',
+        dutyTab: 'console',
+        dutyStatusFilter: '全部',
+        dutyData: null,
+        soundOn: true,
+        knownCaseIds: {},
+        pollTimer: null,
+        idleTimer: null,
+        historyFilters: { startDate: '', endDate: '', clubId: '', className: '', keyword: '', closingReason: '' },
+        historyRows: [],
+        rosterData: null,
+        rosterCat: 'clubs',
+        rosterFilters: { club: '', unit: '', weekday: '', grade: '', category: '', keyword: '' },
+        analyticsData: null,
+        reviewData: null,
+        demoDb: IS_DEMO ? createDemoDb() : null
+      };
+
+      // ===== 後端溝通層 =====
+      function callApi(action, payload) {
+        if (IS_DEMO) return Promise.resolve(demoApi(action, payload || {}));
+        var body = Object.assign({ action: action, sessionToken: state.sessionToken }, payload || {});
+        return fetch(CFG.GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        }).then(function (res) { return res.json(); }).then(function (data) {
+          if (data && data.authExpired) { showToast('登入已逾時，請重新驗證'); doLogout(true); }
+          return data;
+        }).catch(function () {
+          return { ok: false, networkError: true, message: '網路連線不穩，已保留目前勾選內容，請稍後再試一次' };
+        });
+      }
+
+      function demoApi(action, p) {
+        var db = state.demoDb;
+        var t = db.today;
+        if (action === 'loginClubTeacher') {
+          var found = db.clubs.filter(function (c) { return c.teacherName === p.name && c.teacherPhone.slice(-3) === p.phoneLast3; });
+          if (!found.length) return { ok: false, message: '驗證未通過，示範可用：陳老師 / 123' };
+          return { ok: true, sessionToken: 'DEMO_CLUB', teacherName: p.name, clubs: found };
+        }
+        if (action === 'loginStaff') {
+          var acc = db.staffAccounts.find(function (a) { return a.name === p.name && a.code === p.code; });
+          if (!acc) return { ok: false, message: '驗證未通過，示範可用：張組長 / 704' };
+          return { ok: true, sessionToken: 'DEMO_STAFF', user: { name: acc.name, role: acc.role } };
+        }
+        if (action === 'getClubSession') {
+          var cid = p.clubId || (state.clubData && state.clubData.activeClub && state.clubData.activeClub.clubId) || db.clubs[0].clubId;
+          var club = db.clubs.find(function (c) { return c.clubId === cid; }) || db.clubs[0];
+          var att = db.attendance[club.clubId];
+          var suspended = db.suspendedDates.indexOf(t) !== -1 || db.singleSuspended.indexOf(t + ':' + club.clubId) !== -1;
+          var roster = club.memberIds.map(function (sid) {
+            var st = db.students.find(function (s) { return s.studentId === sid; });
+            var lv = db.leaves.find(function (l) { return l.studentId === sid && t >= l.startDate && t <= l.endDate && (!l.clubId || l.clubId === club.clubId); });
+            var tr = db.cases.find(function (c) { return c.dateStr === t && c.clubId === club.clubId && c.studentId === sid && !c.voided; });
+            var pastCnt = db.cases.filter(function (c) { return !c.voided && c.studentId === sid; }).length;
+            var tip = pastCnt >= 2 ? '轉場時間感仍在建立中，進班後先正向歡迎，可安排小夥伴結伴同行。' : (sid === 'D102' ? '偶有外部行程衝突，課後可口頭提醒下次上課日期與集合地點。' : '');
+            return {
+              studentId: st.studentId, className: st.className, seat: st.seat, name: st.name,
+              isLeave: Boolean(lv), leaveReason: lv ? lv.reason : '',
+              caseId: tr ? tr.caseId : '', caseStatus: tr ? tr.status : '',
+              closingReason: tr ? tr.closingReason : '',
+              isAbsent: Boolean(tr && tr.status !== '已結案'),
+              isArriving: Boolean(tr && tr.status === '正前往社團'),
+              guidanceTip: tip
+            };
+          });
+          return {
+            ok: true, dateStr: t, weekday: db.weekday, teacherName: state.user ? state.user.name : '陳老師',
+            leavePhone: CFG.LEAVE_PHONE, clubs: [club], activeClub: club,
+            suspended: { suspended: suspended, reason: suspended ? '停課日' : '' },
+            attendanceStatus: att ? att.status : '未點名', lastSubmittedAt: att ? att.lastAt : '',
+            roster: roster
+          };
+        }
+        if (action === 'submitClubAttendance') {
+          var list = p.absentStudents || [];
+          var created = 0;
+          list.forEach(function (it) {
+            var exists = db.cases.some(function (c) { return c.dateStr === t && c.clubId === p.clubId && c.studentId === it.studentId && !c.voided && c.status !== '已結案'; });
+            if (!exists) {
+              db.cases.unshift({
+                caseId: 'TRK-DEMO-' + (db.cases.length + 100), dateStr: t, clubId: p.clubId,
+                studentId: it.studentId, className: it.className, name: it.name,
+                status: '待排查', checkedDest: false, foundUnit: '', checkedHomeroom: false,
+                checkedAftercare: false, parentStatus: '未聯絡', closingReason: '', note: '', handler: '',
+                reportedAt: nowFullStr(), goingAt: '', closedAt: '', totalMins: '', voided: false
+              });
+              created++;
+            }
+          });
+          var openCnt = db.cases.filter(function (c) { return c.dateStr === t && c.clubId === p.clubId && !c.voided && c.status !== '已結案'; }).length;
+          db.attendance[p.clubId] = { status: openCnt > 0 ? '已回報缺席' : '全員到齊', lastAt: nowFullStr() };
+          db.auditLogs.unshift({ '時間戳記': nowFullStr(), '操作者': state.user ? state.user.name : '陳老師', '角色': '社團老師', '動作類型': '送出點名', '對象摘要': p.clubId, '結果': db.attendance[p.clubId].status, '備註': '新增缺席 ' + created + ' 人' });
+          return { ok: true, createdCount: created };
+        }
+        if (action === 'updateStudentArrival') {
+          var tr = db.cases.find(function (c) { return c.caseId === p.caseId; });
+          if (!tr) return { ok: false, message: '找不到該筆紀錄' };
+          if (p.type === 'void') {
+            tr.voided = true; tr.status = '已結案';
+            db.auditLogs.unshift({ '時間戳記': nowFullStr(), '操作者': state.user ? state.user.name : '陳老師', '角色': '社團老師', '動作類型': '誤報撤回作廢', '對象摘要': tr.className + ' ' + tr.name, '結果': '已作廢', '備註': p.reason || '' });
+          } else {
+            tr.status = '已結案';
+            tr.closingReason = p.type === 'arrived' ? '已進班-找回' : '已進班-遲到';
+            tr.closedAt = nowFullStr(); tr.totalMins = '6';
+            db.auditLogs.unshift({ '時間戳記': nowFullStr(), '操作者': state.user ? state.user.name : '陳老師', '角色': '社團老師', '動作類型': '確認進班結案', '對象摘要': tr.className + ' ' + tr.name, '結果': tr.closingReason, '備註': '' });
+          }
+          var openLeft = db.cases.filter(function (c) { return c.dateStr === t && c.clubId === tr.clubId && !c.voided && c.status !== '已結案'; }).length;
+          db.attendance[tr.clubId] = { status: openLeft > 0 ? '已回報缺席' : '全員到齊', lastAt: nowFullStr() };
+          return { ok: true };
+        }
+        if (action === 'getDutyDashboard') {
+          var clubCards = db.clubs.map(function (c) {
+            var att = db.attendance[c.clubId];
+            var openAbs = db.cases.filter(function (x) { return x.dateStr === t && x.clubId === c.clubId && !x.voided && x.status !== '已結案'; }).length;
+            var susp = db.suspendedDates.indexOf(t) !== -1 || db.singleSuspended.indexOf(t + ':' + c.clubId) !== -1;
+            var light = 'pending', label = '未點名';
+            if (susp) { light = 'suspended'; label = '停課日'; }
+            else if (att && att.status === '全員到齊') { light = 'ok'; label = '全員到齊'; }
+            else if (att && att.status === '已回報缺席') { light = openAbs > 0 ? 'absent' : 'ok'; label = openAbs > 0 ? ('缺席 ' + openAbs + ' 人') : '已全部結案'; }
+            else { light = 'overdue'; label = '逾時未點名'; }
+            return Object.assign({}, c, { light: light, statusLabel: label, absentCount: openAbs });
+          });
+          var cases = db.cases.filter(function (x) { return x.dateStr === t && !x.voided; }).map(function (x) {
+            var st = db.students.find(function (s) { return s.studentId === x.studentId; }) || {};
+            var club = db.clubs.find(function (c) { return c.clubId === x.clubId; }) || {};
+            var hr = db.homerooms[x.className] || {};
+            var dests = db.destinations.filter(function (d) { return d.status === '在籍' && d.studentId === x.studentId; }).map(function (d) {
+              return { category: d.category, unitName: d.unitName, days: d.days, timeRange: (d.startTime && d.endTime) ? (d.startTime + '–' + d.endTime) : '待確認', room: d.room || '待補', teacher: d.teacher, ext: d.ext, phone: d.phone, note: d.note };
+            });
+            var past = db.cases.filter(function (pc) { return pc.dateStr !== t && !pc.voided && pc.studentId === x.studentId; });
+            var unitCount = {};
+            past.forEach(function (pc) { if (pc.foundUnit) unitCount[pc.foundUnit] = (unitCount[pc.foundUnit] || 0) + 1; });
+            var topU = '', topC = 0;
+            Object.keys(unitCount).forEach(function (u) { if (unitCount[u] > topC) { topU = u; topC = unitCount[u]; } });
+            var goingMs = x.goingAt ? (Date.now() - new Date(x.goingAt.replace(' ', 'T')).getTime()) : 0;
+            return Object.assign({}, x, {
+              clubName: club.name || x.clubId,
+              seat: st.seat || '',
+              waitingMins: Math.max(1, Math.round((Date.now() - new Date(x.reportedAt.replace(' ', 'T')).getTime()) / 60000) || 4),
+              goingOverdue: x.status === '正前往社團' && goingMs > (CFG.GOING_OVERDUE_MINUTES || 10) * 60000,
+              historySummary: past.length ? ('本學期過往缺席 ' + past.length + ' 次' + (topU ? ('，其中 ' + topC + ' 次於' + topU + '尋獲') : '')) : '',
+              destinations: dests,
+              homeroom: hr,
+              family: {
+                defaultDismiss: st.defaultDismiss || '',
+                parent1Label: st.parent1Label || '家長1', parent1Phone: st.parent1Phone || '',
+                parent2Label: st.parent2Label || '家長2', parent2Phone: st.parent2Phone || '',
+                aftercareName: st.aftercareName || '', aftercarePhone: st.aftercarePhone || '',
+                sibling: st.sibling || '', specialNote: st.specialNote || ''
+              }
+            });
+          });
+          return {
+            ok: true, dateStr: t, weekday: db.weekday, pollSeconds: CFG.POLL_SECONDS || 15,
+            clubCards: clubCards, cases: cases, leaves: db.leaves.slice(), closingReasons: CLOSING_REASONS
+          };
+        }
+        if (action === 'searchStudentsForLeave') {
+          var q = String(p.query || '').trim();
+          if (!q) return { ok: true, results: [] };
+          return { ok: true, results: db.students.filter(function (s) { return s.name.indexOf(q) !== -1 || s.className.indexOf(q) !== -1; }) };
+        }
+        if (action === 'registerTempLeave') {
+          db.leaves.unshift({
+            leaveId: 'LV-DEMO-' + (db.leaves.length + 1), startDate: p.startDate || t, endDate: p.endDate || p.startDate || t,
+            clubId: p.clubId || '', studentId: p.studentId, className: p.className, seat: p.seat, name: p.name,
+            reason: p.reason || '事假', source: p.source || '事前家長來電', by: state.user.name
+          });
+          db.auditLogs.unshift({ '時間戳記': nowFullStr(), '操作者': state.user.name, '角色': state.user.role, '動作類型': '登記臨時請假', '對象摘要': p.className + ' ' + p.name, '結果': '成功', '備註': p.reason || '' });
+          return { ok: true };
+        }
+        if (action === 'updateTrackingCase') {
+          var tc = db.cases.find(function (c) { return c.caseId === p.caseId; });
+          if (!tc) return { ok: false, message: '找不到案件' };
+          var patch = p.patch || {};
+          if (patch.hasOwnProperty('checkedDest')) tc.checkedDest = patch.checkedDest;
+          if (patch.hasOwnProperty('foundUnit')) tc.foundUnit = patch.foundUnit;
+          if (patch.hasOwnProperty('checkedHomeroom')) tc.checkedHomeroom = patch.checkedHomeroom;
+          if (patch.hasOwnProperty('checkedAftercare')) tc.checkedAftercare = patch.checkedAftercare;
+          if (patch.hasOwnProperty('parentStatus')) tc.parentStatus = patch.parentStatus;
+          if (patch.hasOwnProperty('note')) tc.note = patch.note;
+          tc.handler = state.user.name;
+          if (patch.targetStatus) {
+            if (patch.targetStatus === '追蹤中' && tc.status === '已結案') {
+              tc.closingReason = ''; tc.closedAt = ''; tc.totalMins = '';
+              db.auditLogs.unshift({ '時間戳記': nowFullStr(), '操作者': state.user.name, '角色': state.user.role, '動作類型': '重新開啟案件', '對象摘要': tc.className + ' ' + tc.name, '結果': '追蹤中', '備註': '' });
+            } else if (patch.targetStatus === '正前往社團') {
+              tc.goingAt = nowFullStr();
+              db.auditLogs.unshift({ '時間戳記': nowFullStr(), '操作者': state.user.name, '角色': state.user.role, '動作類型': '通知前往社團', '對象摘要': tc.className + ' ' + tc.name, '結果': '正前往社團', '備註': tc.foundUnit });
+            } else if (patch.targetStatus === '已結案') {
+              tc.closingReason = patch.closingReason || '已進班-找回';
+              tc.closedAt = nowFullStr(); tc.totalMins = '5';
+              db.auditLogs.unshift({ '時間戳記': nowFullStr(), '操作者': state.user.name, '角色': state.user.role, '動作類型': '結案', '對象摘要': tc.className + ' ' + tc.name, '結果': tc.closingReason, '備註': '' });
+            }
+            tc.status = patch.targetStatus;
+          } else if (tc.status === '待排查') {
+            tc.status = '追蹤中';
+          }
+          var rem = db.cases.filter(function (c) { return c.dateStr === t && c.clubId === tc.clubId && !c.voided && c.status !== '已結案'; }).length;
+          db.attendance[tc.clubId] = { status: rem > 0 ? '已回報缺席' : '全員到齊', lastAt: nowFullStr() };
+          return { ok: true };
+        }
+        if (action === 'getStudentTrajectory') {
+          var st = db.students.find(function (s) { return s.className === p.className && s.name === p.name; }) || {};
+          var weekly = { '一': [], '二': [], '三': [], '四': [], '五': [] };
+          db.clubs.forEach(function (c) { if (c.memberIds.indexOf(st.studentId) !== -1) weekly[c.weekday].push('社團：' + c.name); });
+          db.destinations.filter(function (d) { return d.status === '在籍' && d.studentId === st.studentId; }).forEach(function (d) {
+            ['一', '二', '三', '四', '五'].forEach(function (wd) {
+              if (d.days.indexOf(wd) !== -1) weekly[wd].push(d.category + '：' + d.unitName + (d.room ? '（' + d.room + '）' : ''));
+            });
+          });
+          var timeline = db.cases.filter(function (c) { return !c.voided && c.studentId === st.studentId; }).map(function (c) {
+            var cl = db.clubs.find(function (x) { return x.clubId === c.clubId; }) || {};
+            return { dateStr: c.dateStr, clubName: cl.name || c.clubId, status: c.status, foundUnit: c.foundUnit, closingReason: c.closingReason, totalMins: c.totalMins, note: c.note };
+          });
+          var uc = {};
+          timeline.forEach(function (tl) { var u = tl.foundUnit || tl.closingReason; if (u) uc[u] = (uc[u] || 0) + 1; });
+          var sType = '穩定投入型';
+          if (timeline.length >= 3) sType = '轉場作息需提醒型';
+          else if (timeline.length === 1 && timeline[0].studentId === 'D102') sType = '外部行程衝突型';
+          else if (p.name === '陳小安') sType = '外部行程衝突型';
+          else if (p.name === '黃小恩') sType = '興趣動機待確認型';
+          else if (p.name === '周小庭') sType = '高關懷家庭支持關注型';
+          var strat = db.strategies.find(function (x) { return x.type === sType; }) || db.strategies[0];
+          return {
+            ok: true, student: st, weekly: weekly, timeline: timeline, unitCounts: uc,
+            guidance: { statusType: sType, caution: strat.caution, teachingStrategy: strat.teachingStrategy, counselingMechanism: strat.counselingMechanism }
+          };
+        }
+        if (action === 'getTrackingHistory') {
+          var f = p.filters || {};
+          var rows = db.cases.filter(function (c) {
+            if (f.startDate && c.dateStr < f.startDate) return false;
+            if (f.endDate && c.dateStr > f.endDate) return false;
+            if (f.clubId && c.clubId !== f.clubId) return false;
+            if (f.className && c.className !== f.className) return false;
+            if (f.keyword && c.name.indexOf(f.keyword) === -1) return false;
+            if (f.closingReason && c.closingReason !== f.closingReason) return false;
+            return true;
+          }).map(function (c) {
+            var cl = db.clubs.find(function (x) { return x.clubId === c.clubId; }) || {};
+            return Object.assign({}, c, { clubName: cl.name || c.clubId });
+          });
+          return { ok: true, rows: rows };
+        }
+        if (action === 'getSystemOptions') {
+          return { ok: true, clubs: db.clubs, classes: Object.keys(db.homerooms), suspendedDates: db.suspendedDates.join(','), singleSuspended: db.singleSuspended.join(','), destinations: db.destinations.slice() };
+        }
+        if (action === 'getRosterDirectory') {
+          var clubsList = [];
+          db.clubs.forEach(function (c) {
+            c.memberIds.forEach(function (sid) {
+              var st = db.students.find(function (s) { return s.studentId === sid; });
+              if (!st) return;
+              clubsList.push({
+                clubId: c.clubId, clubName: c.name, weekday: c.weekday,
+                timeRange: c.startTime + '–' + c.endTime, room: c.room,
+                className: st.className, seat: st.seat, name: st.name, note: ''
+              });
+            });
+          });
+          var asList = db.destinations.filter(function (d) { return d.status === '在籍' && d.category.indexOf('課後') !== -1; }).map(function (d) {
+            return { unitName: d.unitName, className: d.className, name: d.name, days: d.days, timeRange: d.startTime + '–' + d.endTime, room: d.room, ext: d.ext, teacher: d.teacher, note: d.note };
+          });
+          var lrList = db.destinations.filter(function (d) { return d.status === '在籍' && d.category.indexOf('扶助') !== -1; }).map(function (d) {
+            return { unitName: d.unitName, className: d.className, name: d.name, days: d.days, timeRange: d.startTime + '–' + d.endTime, room: d.room, ext: d.ext, teacher: d.teacher, note: d.note };
+          });
+          var hrList = Object.keys(db.homerooms).map(function (cls) {
+            var h = db.homerooms[cls];
+            return { className: cls, teacher: h.teacher, room: h.room, ext: h.ext, note: '' };
+          });
+          var metaList = db.clubs.map(function (c) {
+            return { clubId: c.clubId, name: c.name, category: c.category, weekday: c.weekday, timeRange: c.startTime + '–' + c.endTime, room: c.room, teacherName: c.teacherName, ext: c.ext, note: '示範資料' };
+          });
+          var personalMap = {};
+          clubsList.forEach(function (r) {
+            var k = r.className + '|' + r.name;
+            if (!personalMap[k]) personalMap[k] = { className: r.className, seat: r.seat, name: r.name, clubs: [], afterschool: [], learning: [] };
+            personalMap[k].clubs.push(r.clubName + '（週' + r.weekday + '）');
+          });
+          asList.forEach(function (r) {
+            var k = r.className + '|' + r.name;
+            if (!personalMap[k]) personalMap[k] = { className: r.className, seat: '', name: r.name, clubs: [], afterschool: [], learning: [] };
+            personalMap[k].afterschool.push(r.unitName);
+          });
+          lrList.forEach(function (r) {
+            var k = r.className + '|' + r.name;
+            if (!personalMap[k]) personalMap[k] = { className: r.className, seat: '', name: r.name, clubs: [], afterschool: [], learning: [] };
+            personalMap[k].learning.push(r.unitName + '（週' + r.days + '）');
+          });
+          var personalList = Object.keys(personalMap).map(function (k) { return personalMap[k]; });
+          return { ok: true, updatedAt: nowFullStr(), clubs: clubsList, afterschool: asList, learning: lrList, homerooms: hrList, clubMeta: metaList, personal: personalList };
+        }
+        if (action === 'getAnalyticsData') {
+          return {
+            ok: true, generatedAt: nowFullStr(),
+            summary: {
+              totalCases: 46, avgMins: 6.4, within10Rate: 87,
+              weekdayLoad: [{ day: '週一', count: 14 }, { day: '週二', count: 11 }, { day: '週三', count: 4 }, { day: '週四', count: 10 }, { day: '週五', count: 7 }]
+            },
+            a1: [
+              { label: '已進班-找回', count: 19 }, { label: '確認已請假', count: 11 },
+              { label: '已進班-遲到', count: 7 }, { label: '安親班誤接', count: 5 },
+              { label: '留校或改去他班', count: 3 }, { label: '家長已接回', count: 1 }
+            ],
+            a2: [
+              { unit: '三年級課後班A班', count: 9 }, { unit: '校外安親班誤接', count: 5 },
+              { unit: '三年級數學學扶班', count: 4 }, { unit: '一年級課後班A班', count: 3 },
+              { unit: '四年級課後班B班', count: 2 }
+            ],
+            a3: [
+              { name: '足球社（示範）', retention: 96, attendanceRate: 92, onTimeRate: 94 },
+              { name: '創意美術社（示範）', retention: 92, attendanceRate: 88, onTimeRate: 89 },
+              { name: '烏克麗麗社（示範）', retention: 85, attendanceRate: 79, onTimeRate: 76 }
+            ],
+            r1: [
+              { className: '五年三班', name: '周小庭', absences: 4, missRate: 50, selfHome: 0, level: '高關注' },
+              { className: '三年一班', name: '王小軒', absences: 4, missRate: 0, selfHome: 0, level: '中關注' },
+              { className: '四年三班', name: '黃小恩', absences: 3, missRate: 33, selfHome: 0, level: '中關注' }
+            ],
+            r2: { both: 24, clubOnly: 142, sfOnly: 43 },
+            r4: {
+              counts: { '穩定投入型': 124, '轉場作息需提醒型': 18, '外部行程衝突型': 11, '興趣動機待確認型': 9, '高關懷家庭支持關注型': 4 },
+              lists: {
+                '穩定投入型': ['一年一班 林小宇', '四年一班 吳小碩'],
+                '轉場作息需提醒型': ['三年一班 王小軒'],
+                '外部行程衝突型': ['二年二班 陳小安'],
+                '興趣動機待確認型': ['四年三班 黃小恩'],
+                '高關懷家庭支持關注型': ['五年三班 周小庭']
+              }
+            },
+            rawExportRows: db.cases.filter(function (c) { return !c.voided; }).map(function (c) {
+              var cl = db.clubs.find(function (x) { return x.clubId === c.clubId; }) || {};
+              return { date: c.dateStr, weekday: db.weekday, club: cl.name || c.clubId, className: c.className, name: c.name, status: c.status, foundUnit: c.foundUnit, parentStatus: c.parentStatus, closingReason: c.closingReason, totalMins: c.totalMins };
+            })
+          };
+        }
+        if (action === 'getQuarterlyReview') {
+          var diffMs = new Date(t + 'T12:00:00').getTime() - new Date(db.lastReviewDate + 'T12:00:00').getTime();
+          var daysSince = Math.max(0, Math.floor(diffMs / 86400000));
+          return { ok: true, lastDate: db.lastReviewDate, cycleDays: db.cycleDays, daysSince: daysSince, isDue: daysSince >= db.cycleDays, thresholds: Object.assign({}, db.thresholds), strategies: db.strategies.slice(), logs: db.quarterlyLogs.slice() };
+        }
+        if (action === 'saveQuarterlyReview') {
+          db.lastReviewDate = t;
+          if (p.thresholds) db.thresholds = Object.assign({}, db.thresholds, p.thresholds);
+          var nextD = new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+          db.quarterlyLogs.unshift({ date: t, actor: state.user.name, checkedItems: p.checkedItems || '', summary: p.summary || '', nextDate: nextD });
+          return { ok: true, lastDate: t, nextDate: nextD };
+        }
+        if (action === 'updateStrategyRule') {
+          var stg = db.strategies.find(function (s) { return s._row === Number(p._row); });
+          if (stg) { stg.caution = p.caution; stg.teachingStrategy = p.teachingStrategy; stg.counselingMechanism = p.counselingMechanism; stg.clubTip = p.clubTip; }
+          return { ok: true };
+        }
+        if (action === 'logRosterExport') {
+          db.auditLogs.unshift({
+            '時間戳記': nowFullStr(), '操作者': state.user ? state.user.name : '管理員',
+            '角色': state.user ? state.user.role : '管理員', '動作類型': '名冊匯出／列印',
+            '對象摘要': (p.category || '') + '（' + (p.count || 0) + ' 筆）', '結果': p.method || '',
+            '備註': p.masked ? '已去識別化遮罩' : '標準實名版'
+          });
+          return { ok: true };
+        }
+        if (action === 'toggleSuspensionDate') {
+          if (p.clubId) {
+            var key = p.dateStr + ':' + p.clubId;
+            if (p.suspend && db.singleSuspended.indexOf(key) === -1) db.singleSuspended.push(key);
+            if (!p.suspend) db.singleSuspended = db.singleSuspended.filter(function (x) { return x !== key; });
+          } else {
+            if (p.suspend && db.suspendedDates.indexOf(p.dateStr) === -1) db.suspendedDates.push(p.dateStr);
+            if (!p.suspend) db.suspendedDates = db.suspendedDates.filter(function (x) { return x !== p.dateStr; });
+          }
+          return { ok: true };
+        }
+        if (action === 'upsertOtherDestination') {
+          var it = p.item || {};
+          if (it._row) {
+            var idx = db.destinations.findIndex(function (d) { return d._row === Number(it._row); });
+            if (idx !== -1) db.destinations[idx] = Object.assign({}, db.destinations[idx], it);
+          } else {
+            db.destinations.push(Object.assign({}, it, { _row: Date.now() }));
+          }
+          return { ok: true };
+        }
+        if (action === 'deleteOtherDestination') {
+          db.destinations = db.destinations.filter(function (d) { return d._row !== Number(p._row); });
+          return { ok: true };
+        }
+        if (action === 'runRosterHealthCheck') return { ok: true, checkedAt: nowFullStr(), issueCount: 0, issues: [] };
+        if (action === 'clearSystemCache') return { ok: true, message: '已更新為最新名冊資料' };
+        if (action === 'getLockedAccounts') return { ok: true, locked: db.lockedAccounts.slice() };
+        if (action === 'unlockAccount') {
+          db.lockedAccounts = db.lockedAccounts.filter(function (l) { return l.name !== p.targetName; });
+          return { ok: true, message: '已解除 ' + p.targetName + ' 的鎖定' };
+        }
+        if (action === 'createSubLink') return { ok: true, subToken: 'DEMO-SUB-' + Math.floor(Math.random() * 9000 + 1000), clubId: p.clubId, dateStr: p.dateStr };
+        if (action === 'getAuditLogs') return { ok: true, logs: db.auditLogs.slice() };
+        return { ok: true };
+      }
+
+      // ===== 閒置自動登出（正式模式 30 分鐘） =====
+      function resetIdleTimer() {
+        clearTimeout(state.idleTimer);
+        if (IS_DEMO || state.mode !== 'staff') return;
+        state.idleTimer = setTimeout(function () {
+          showToast('閒置時間過長，已自動登出保護資料');
+          doLogout(true);
+        }, (CFG.IDLE_LOGOUT_MINUTES || 30) * 60000);
+      }
+      ['click', 'keydown', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, resetIdleTimer, { passive: true });
+      });
+
+      function stopPolling() {
+        if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+      }
+
+      function doLogout(silent) {
+        stopPolling();
+        if (state.sessionToken && !IS_DEMO) callApi('logout', {});
+        state.sessionToken = '';
+        state.user = null;
+        state.clubData = null;
+        state.clubPickedAbsent = {};
+        state.dutyData = null;
+        state.dutyStatusFilter = '全部';
+        state.rosterData = null;
+        state.mode = 'portal';
+        state.knownCaseIds = {};
+        if (!silent) showToast('已安全登出');
+        render();
+      }
+
+      window.quickDemoSwitch = function (target) {
+        if (!IS_DEMO) return;
+        stopPolling();
+        if (target === 'club') {
+          state.mode = 'club';
+          state.user = { name: '陳老師', role: '社團老師' };
+          state.sessionToken = 'DEMO_CLUB';
+          state.clubPickedAbsent = {};
+          loadClubView('DEMO-MON-1');
+        } else {
+          state.mode = 'staff';
+          state.user = { name: '張組長', role: '管理員' };
+          state.sessionToken = 'DEMO_STAFF';
+          state.dutyTab = 'console';
+          loadDutyView();
+        }
+      };
+
+      function renderHeader() {
+        document.getElementById('topTitle').textContent = (CFG.SCHOOL_NAME || '') + ' ' + (CFG.SYSTEM_TITLE || '課後社團點名與動態追蹤系統');
+        document.getElementById('topSub').textContent = (CFG.TERM_LABEL || '') + (state.user ? ('｜' + state.user.name + '（' + state.user.role + '）') : '');
+        var acts = document.getElementById('topActions');
+        acts.innerHTML = state.mode === 'portal' ? '' : '<button type="button" class="btn btn-sm" onclick="window._doLogout()">' + IC.logout + ' 登出</button>';
+        document.getElementById('demoBanner').classList.toggle('hidden', !IS_DEMO);
+      }
+      window._doLogout = function () { doLogout(false); };
+
+      function render() {
+        renderHeader();
+        if (state.mode === 'portal') renderPortal();
+        else if (state.mode === 'club') renderClub();
+        else renderStaff();
+      }
+
+      // ===== 1. 登入入口頁 =====
+      function renderPortal() {
+        var root = document.getElementById('appRoot');
+        var isClub = state.portalRole === 'club';
+        root.innerHTML = ''
+          + '<div class="portal-wrap">'
+          + '  <div class="portal-head anim-surface">'
+          + '    <h1>' + esc(CFG.SYSTEM_TITLE || '課後社團點名與動態追蹤系統') + '</h1>'
+          + '    <p>請先選擇您的使用身分</p>'
+          + '  </div>'
+          + '  <div class="portal-grid">'
+          + '    <div class="portal-card anim-stagger ' + (isClub ? 'active' : '') + '"' + staggerAttr(0) + ' onclick="window._pickPortal(\'club\')">'
+          + '      <div class="portal-icon">' + IC.users + '</div>'
+          + '      <h2>社團老師點名入口</h2>'
+          + '      <p>輸入姓名與手機後 3 碼，快速完成手機點名與確認學生進班。</p>'
+          + '    </div>'
+          + '    <div class="portal-card anim-stagger ' + (!isClub ? 'active' : '') + '"' + staggerAttr(1) + ' onclick="window._pickPortal(\'staff\')">'
+          + '      <div class="portal-icon">' + IC.shield + '</div>'
+          + '      <h2>值班／管理員入口</h2>'
+          + '      <p>檢視社團點名進度、追蹤缺席學生校內去向、登記臨時請假。</p>'
+          + '    </div>'
+          + '  </div>'
+          + '  <div class="card login-box anim-stagger"' + staggerAttr(2) + '>'
+          + '    <div id="loginError" class="alert-box alert-danger hidden"></div>'
+          + '    <form onsubmit="window._submitLogin(event)">'
+          + '      <div class="field"><label>老師姓名</label>'
+          + '        <input id="loginName" class="input" type="text" placeholder="請輸入您的姓名" autocomplete="off" required></div>'
+          + '      <div class="field"><label>' + (isClub ? '手機後 3 碼' : '3 碼驗證碼') + '</label>'
+          + '        <input id="loginCode" class="input tabular" type="' + (isClub ? 'tel' : 'password') + '" maxlength="10" placeholder="請輸入 3 碼數字" autocomplete="off" required></div>'
+          + (isClub ? '<label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--color-text-secondary);margin-bottom:14px;"><input id="loginRemember" type="checkbox" checked> 記住這支手機，下次免重複輸入</label>' : '')
+          + '      <button id="loginBtn" type="submit" class="btn btn-primary" style="width:100%;min-height:44px;">進入系統</button>'
+          + '    </form>'
+          + (IS_DEMO ? (
+            '<div class="demo-hint"><strong>示範測試帳號：</strong>' +
+            (isClub ? '陳老師 ／ 手機後 3 碼 <code>123</code>' : '管理員：張組長 ／ 驗證碼 <code>704</code>｜值班老師：王組長 ／ 驗證碼 <code>101</code>') +
+            '</div>'
+          ) : '')
+          + '  </div>'
+          + '</div>';
+      }
+      window._pickPortal = function (r) { state.portalRole = r; renderPortal(); };
+
+      window._submitLogin = function (e) {
+        e.preventDefault();
+        var name = document.getElementById('loginName').value.trim();
+        var code = document.getElementById('loginCode').value.trim();
+        var rememberEl = document.getElementById('loginRemember');
+        var btn = document.getElementById('loginBtn');
+        var errEl = document.getElementById('loginError');
+        errEl.classList.add('hidden');
+        btn.disabled = true;
+        btn.textContent = '確認身分中...';
+
+        var promise = state.portalRole === 'club'
+          ? callApi('loginClubTeacher', { name: name, phoneLast3: code, remember: rememberEl ? rememberEl.checked : false })
+          : callApi('loginStaff', { name: name, code: code });
+
+        promise.then(function (res) {
+          btn.disabled = false;
+          btn.textContent = '進入系統';
+          if (!res || !res.ok) {
+            errEl.textContent = (res && res.message) || '驗證未通過，請再確認一次';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          state.sessionToken = res.sessionToken;
+          if (state.portalRole === 'club') {
+            state.mode = 'club';
+            state.user = { name: res.teacherName, role: '社團老師' };
+            state.clubPickedAbsent = {};
+            loadClubView((res.clubs && res.clubs[0]) ? res.clubs[0].clubId : '');
+          } else {
+            state.mode = 'staff';
+            state.user = res.user;
+            state.dutyTab = 'console';
+            resetIdleTimer();
+            loadDutyView();
+          }
+        });
+      };
+
+      // ===== 2. 社團老師端（手機極簡防呆 + 人數視覺比例條） =====
+      function loadClubView(clubId) {
+        stopPolling();
+        callApi('getClubSession', { clubId: clubId || '' }).then(function (res) {
+          if (!res || !res.ok) { showToast((res && res.message) || '讀取社團名單失敗'); return; }
+          state.clubData = res;
+          render();
+          state.pollTimer = setInterval(function () {
+            if (state.mode !== 'club') return;
+            callApi('getClubSession', { clubId: state.clubData.activeClub.clubId }).then(function (r2) {
+              if (r2 && r2.ok) { state.clubData = r2; renderClub(); }
+            });
+          }, 15000);
+        });
+      }
+
+      function buildClubRingSvg(present, expected) {
+        var r = 36;
+        var circ = 2 * Math.PI * r;
+        var pct = expected > 0 ? Math.min(1, present / expected) : 0;
+        var dashOffset = (circ * (1 - pct)).toFixed(2);
+        return '<svg class="club-ring-svg" viewBox="0 0 92 92" role="img" aria-labelledby="club-ring-title club-ring-desc">'
+          + '<title id="club-ring-title">社團實到出席環</title>'
+          + '<desc id="club-ring-desc">應到 ' + expected + ' 人（已扣除請假），目前出席 ' + present + ' 人，出席率 ' + Math.round(pct * 100) + '%</desc>'
+          + '<circle cx="46" cy="46" r="' + r + '" fill="none" stroke="#DCE3E8" stroke-width="7"/>'
+          + '<circle class="ring-arc" cx="46" cy="46" r="' + r + '" fill="none" stroke="' + (pct >= 1 ? '#166549' : '#1F3F49') + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + dashOffset + '" transform="rotate(-90 46 46)"/>'
+          + '<text x="46" y="45" text-anchor="middle" font-size="20" font-weight="700" fill="#11181C" class="tabular">' + present + '<tspan font-size="12" font-weight="500" fill="#4B5B65">/' + expected + '</tspan></text>'
+          + '<text x="46" y="61" text-anchor="middle" font-size="11" font-weight="600" fill="#4B5B65" class="tabular">' + Math.round(pct * 100) + '%</text>'
+          + '</svg>';
+      }
+
+      function renderClub() {
+        var d = state.clubData;
+        if (!d) return;
+        var root = document.getElementById('appRoot');
+        var club = d.activeClub;
+        var pickedCount = Object.keys(state.clubPickedAbsent).length;
+
+        var cLeave = 0, cAbsent = 0, cArriving = 0, cPresent = 0;
+        var spotlights = [];
+        var regularStudents = [];
+        d.roster.forEach(function (s) {
+          if (s.isLeave) { cLeave++; regularStudents.push(s); }
+          else if (s.isArriving) { cArriving++; spotlights.push(s); }
+          else if (s.isAbsent) { cAbsent++; spotlights.push(s); }
+          else if (state.clubPickedAbsent[s.studentId]) { cAbsent++; regularStudents.push(s); }
+          else { cPresent++; regularStudents.push(s); }
+        });
+        var expected = Math.max(0, d.roster.length - cLeave);
+
+        var kpiDashHtml = '<div class="club-dash-grid">'
+          + '  <div class="club-ring-box">'
+          + buildClubRingSvg(cPresent, expected)
+          + '    <span class="club-ring-cap">應到實到（免點請假）</span>'
+          + '  </div>'
+          + '  <div class="club-kpi-grid">'
+          + '    <button type="button" class="club-kpi-tile club-kpi-present ' + (state.clubStatusFilter === 'present' ? 'is-active' : '') + '" onclick="window._setClubFilter(\'present\')">'
+          + '      <span class="club-kpi-top">' + IC.check + ' 出席</span><span class="club-kpi-num tabular">' + cPresent + '</span></button>'
+          + '    <button type="button" class="club-kpi-tile club-kpi-arriving ' + (state.clubStatusFilter === 'arriving' ? 'is-active' : '') + '" onclick="window._setClubFilter(\'arriving\')">'
+          + '      <span class="club-kpi-top">' + IC.clock + ' 前往中</span><span class="club-kpi-num tabular">' + cArriving + '</span></button>'
+          + '    <button type="button" class="club-kpi-tile club-kpi-absent ' + (state.clubStatusFilter === 'absent' ? 'is-active' : '') + '" onclick="window._setClubFilter(\'absent\')">'
+          + '      <span class="club-kpi-top">' + IC.xMark + ' 缺席</span><span class="club-kpi-num tabular">' + cAbsent + '</span></button>'
+          + '    <button type="button" class="club-kpi-tile club-kpi-leave ' + (state.clubStatusFilter === 'leave' ? 'is-active' : '') + '" onclick="window._setClubFilter(\'leave\')">'
+          + '      <span class="club-kpi-top">' + IC.minus + ' 請假</span><span class="club-kpi-num tabular">' + cLeave + '</span></button>'
+          + '  </div>'
+          + '</div>';
+
+        var selectorHtml = '';
+        if (d.clubs && d.clubs.length > 1) {
+          selectorHtml = '<div class="club-selector">' + d.clubs.map(function (c) {
+            return '<button type="button" class="btn btn-sm ' + (c.clubId === club.clubId ? 'btn-primary' : '') + '" onclick="window._switchClub(\'' + esc(c.clubId) + '\')">' + esc(c.name) + '（週' + esc(c.weekday) + '）</button>';
+          }).join('') + '</div>';
+        }
+
+        var statusBadge = d.suspended && d.suspended.suspended
+          ? '<span class="badge badge-neutral">' + esc(d.suspended.reason || '停課日') + '</span>'
+          : (d.attendanceStatus === '全員到齊'
+            ? '<span class="badge badge-success">已完成</span>'
+            : (d.attendanceStatus === '已回報缺席'
+              ? '<span class="badge badge-danger">已回報缺席</span>'
+              : '<span class="badge badge-warning">尚未送出</span>'));
+
+        // 置頂動態焦點區（前往中／缺席追蹤中永遠顯示在最上方，免往下滑）
+        var spotlightHtml = spotlights.length ? '<div class="spotlight-section">' + spotlights.map(function (st, idx) {
+          if (st.isArriving) {
+            return '<div class="spotlight-card is-arriving anim-stagger"' + staggerAttr(idx) + '>'
+              + '  <div class="spotlight-info">'
+              + '    <div class="spotlight-name">' + esc(st.name) + ' <span class="badge badge-info">值班已通知，正前往教室</span></div>'
+              + '    <div class="spotlight-sub">' + esc(st.className) + ' ' + esc(st.seat) + ' 號</div></div>'
+              + '  <div class="spotlight-btns">'
+              + '    <button type="button" class="btn btn-info btn-sm" onclick="window._clubArrival(\'' + esc(st.caseId) + '\',\'arrived\',\'' + esc(st.name) + '\')">確認已進班</button>'
+              + '  </div></div>';
+          }
+          return '<div class="spotlight-card is-absent-track anim-stagger"' + staggerAttr(idx) + '>'
+            + '  <div class="spotlight-info">'
+            + '    <div class="spotlight-name">' + esc(st.name) + ' <span class="badge badge-danger">缺席追蹤中</span></div>'
+            + '    <div class="spotlight-sub">' + esc(st.className) + ' ' + esc(st.seat) + ' 號</div></div>'
+            + '  <div class="spotlight-btns">'
+            + '    <button type="button" class="btn btn-success btn-sm" onclick="window._clubArrival(\'' + esc(st.caseId) + '\',\'late\',\'' + esc(st.name) + '\')">遲到已到</button>'
+            + '    <button type="button" class="btn btn-sm" onclick="window._clubArrival(\'' + esc(st.caseId) + '\',\'void\',\'' + esc(st.name) + '\')">誤報撤回</button>'
+            + '  </div></div>';
+        }).join('') + '</div>' : '';
+
+        // 依狀態篩選磚塊名單
+        var filteredRegular = regularStudents.filter(function (st) {
+          var f = state.clubStatusFilter;
+          if (f === 'all') return true;
+          if (f === 'arriving') return false;
+          if (f === 'leave') return st.isLeave;
+          if (f === 'absent') return !st.isLeave && Boolean(state.clubPickedAbsent[st.studentId]);
+          if (f === 'present') return !st.isLeave && !state.clubPickedAbsent[st.studentId];
+          return true;
+        });
+
+        var tilesHtml = filteredRegular.length ? filteredRegular.map(function (st, idx) {
+          var cls = 'student-tile anim-stagger';
+          var glyph = IC.check;
+          var tag = '出席';
+          var clickAttr = '';
+          if (st.isLeave) {
+            cls += ' is-leave';
+            glyph = IC.minus;
+            tag = esc(st.leaveReason || '已請假');
+          } else if (st.caseStatus === '已結案') {
+            cls += ' is-closed-ok';
+            glyph = IC.check;
+            tag = esc(st.closingReason || '已進班');
+          } else if (state.clubPickedAbsent[st.studentId]) {
+            cls += ' is-absent-pick';
+            glyph = IC.xMark;
+            tag = '已標記缺席';
+            clickAttr = ' onclick="window._toggleAbsent(\'' + esc(st.studentId) + '\')"';
+          } else {
+            clickAttr = ' onclick="window._toggleAbsent(\'' + esc(st.studentId) + '\')"';
+          }
+          return '<div class="' + cls + '"' + staggerAttr(idx) + clickAttr + '>'
+            + '  <div class="tile-top"><span class="tile-name">' + esc(st.name) + '</span><span class="tile-glyph">' + glyph + '</span></div>'
+            + '  <div class="tile-bottom"><span class="tile-class">' + esc(st.className) + ' ' + esc(st.seat) + '號</span>'
+            + (st.guidanceTip ? '<button type="button" class="club-tip-btn" onclick="event.stopPropagation();window._showClubTip(\'' + esc(st.name) + '\',\'' + esc(st.guidanceTip) + '\')">' + IC.compass + ' 輔導策略</button>' : '<span class="tile-tag">' + tag + '</span>')
+            + '</div>'
+            + '</div>';
+        }).join('') : '<div class="empty-state" style="grid-column:1/-1;padding:24px;">目前此篩選下沒有學生</div>';
+
+        var filterNote = state.clubStatusFilter === 'all'
+          ? '點名名單（共 ' + regularStudents.length + ' 人）'
+          : '已篩選顯示（點擊上方指標可解除）';
+
+        var submitLabel = pickedCount > 0
+          ? (d.attendanceStatus === '未點名' ? '送出缺席回報（共 ' + pickedCount + ' 人）' : '補報缺席（新增 ' + pickedCount + ' 人）')
+          : (d.attendanceStatus === '未點名' ? '全員到齊回報' : '目前皆無新增缺席');
+        var submitCls = pickedCount > 0 ? 'btn btn-danger btn-lg' : 'btn btn-primary btn-lg';
+
+        root.innerHTML = ''
+          + '<div class="club-shell">'
+          + selectorHtml
+          + '  <div class="club-meta anim-surface">'
+          + '    <div class="club-head-row">'
+          + '      <div><h2>' + esc(club.name) + '</h2>'
+          + '      <div class="club-meta-row tabular"><span>' + esc(d.dateStr) + '（週' + esc(d.weekday) + '）</span><span>' + esc(club.startTime) + '–' + esc(club.endTime) + '</span><span>' + esc(club.room) + '</span></div></div>'
+          + '      ' + statusBadge + '</div>'
+          + kpiDashHtml
+          + '    <div class="step-hint-line"><span>輕點學生磚塊標記缺席，確認後按下方按鈕送出</span><span class="tabular">請假專線：' + esc(d.leavePhone || CFG.LEAVE_PHONE) + '</span></div>'
+          + '  </div>'
+          + '  <div id="clubNetWarn" class="alert-box alert-warning hidden"></div>'
+          + spotlightHtml
+          + '  <div class="roster-bar">'
+          + '    <span class="roster-bar-title">' + filterNote + '</span>'
+          + '    <div class="view-toggle">'
+          + '      <button type="button" class="' + (state.clubViewMode === 'grid' ? 'active' : '') + '" onclick="window._setClubView(\'grid\')">' + IC.grid + ' 格狀</button>'
+          + '      <button type="button" class="' + (state.clubViewMode === 'list' ? 'active' : '') + '" onclick="window._setClubView(\'list\')">' + IC.list + ' 列表</button>'
+          + '    </div>'
+          + '  </div>'
+          + '  <div class="student-grid ' + (state.clubViewMode === 'list' ? 'is-list' : '') + '">' + tilesHtml + '</div>'
+          + '</div>'
+          + '<div class="fixed-bottom"><div class="fixed-bottom-inner">'
+          + '  <button type="button" class="' + submitCls + '" ' + (d.suspended && d.suspended.suspended ? 'disabled' : '') + ' onclick="window._confirmClubSubmit()">' + submitLabel + '</button>'
+          + '</div></div>';
+      }
+
+      window._setClubView = function (m) { state.clubViewMode = m; renderClub(); };
+      window._setClubFilter = function (f) { state.clubStatusFilter = (state.clubStatusFilter === f ? 'all' : f); renderClub(); };
+      window._showClubTip = function (studentName, tip) {
+        openModal(studentName + ' — 輔導策略', '<p style="font-size:15px;line-height:1.65;">' + esc(tip) + '</p><p style="font-size:12px;color:var(--color-text-secondary);margin-top:12px;">本提示僅含正向課堂引導建議，請結合現場狀況彈性運用。</p>',
+          '<button type="button" class="btn btn-primary" onclick="window._closeModal()">我知道了</button>');
+      };
+
+      window._switchClub = function (cid) { state.clubPickedAbsent = {}; loadClubView(cid); };
+      window._toggleAbsent = function (sid) {
+        if (state.clubPickedAbsent[sid]) delete state.clubPickedAbsent[sid];
+        else state.clubPickedAbsent[sid] = true;
+        renderClub();
+      };
+      window._confirmClubSubmit = function () {
+        var d = state.clubData;
+        var picked = d.roster.filter(function (s) { return state.clubPickedAbsent[s.studentId]; });
+        var html = picked.length > 0
+          ? '<p>即將回報以下 <strong>' + picked.length + '</strong> 位學生未到，確認後將立即通知值班老師啟動校內追蹤：</p><ul style="margin:8px 0 16px;padding-left:20px;">' + picked.map(function (s) { return '<li>' + esc(s.className) + ' ' + esc(s.name) + '</li>'; }).join('') + '</ul>'
+          : '<p>確認目前在籍學生皆已到齊？（之後若發現漏點，仍可隨時點選學生補報缺席。）</p>';
+        openModal('確認送出點名', html,
+          '<button type="button" class="btn" onclick="window._closeModal()">返回修改</button>'
+          + '<button type="button" class="btn ' + (picked.length > 0 ? 'btn-danger' : 'btn-primary') + '" onclick="window._execClubSubmit()">確認送出</button>'
+        );
+      };
+      window._execClubSubmit = function () {
+        closeModal();
+        var d = state.clubData;
+        var picked = d.roster.filter(function (s) { return state.clubPickedAbsent[s.studentId]; });
+        callApi('submitClubAttendance', {
+          clubId: d.activeClub.clubId,
+          dateStr: d.dateStr,
+          absentStudents: picked.map(function (s) { return { studentId: s.studentId, className: s.className, name: s.name }; })
+        }).then(function (res) {
+          if (!res || !res.ok) {
+            var w = document.getElementById('clubNetWarn');
+            if (w) { w.textContent = (res && res.message) || '送出失敗，已保留您的勾選內容，請再試一次'; w.classList.remove('hidden'); }
+            return;
+          }
+          state.clubPickedAbsent = {};
+          showToast(picked.length > 0 ? '已送出缺席回報' : '已回報全員到齊');
+          loadClubView(d.activeClub.clubId);
+        });
+      };
+      window._clubArrival = function (caseId, type, studentName) {
+        var title = type === 'arrived' ? '確認學生已進班' : (type === 'late' ? '標記遲到已到' : '誤報撤回（作廢）');
+        var msg = type === 'arrived'
+          ? '確認「' + esc(studentName) + '」已經抵達社團教室？送出後將完成本次追蹤。'
+          : (type === 'late'
+            ? '確認「' + esc(studentName) + '」稍晚已自行進班？系統將立即通知值班老師結案，避免誤打家長電話。'
+            : '確定剛才誤點「' + esc(studentName) + '」缺席？作廢後不會計入缺席與日後統計分析。');
+        openModal(title, '<p>' + msg + '</p>',
+          '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
+          + '<button type="button" class="btn btn-primary" onclick="window._execClubArrival(\'' + esc(caseId) + '\',\'' + esc(type) + '\')">確定</button>'
+        );
+      };
+      window._execClubArrival = function (caseId, type) {
+        closeModal();
+        callApi('updateStudentArrival', { caseId: caseId, type: type }).then(function (res) {
+          if (!res || !res.ok) { showToast((res && res.message) || '更新失敗，請稍後再試'); return; }
+          showToast(type === 'void' ? '已撤回誤報紀錄' : '已更新學生進班狀態');
+          loadClubView(state.clubData.activeClub.clubId);
+        });
+      };
+
+      // ===== 3. 值班老師／管理員端 =====
+      function loadDutyView(isSilent) {
+        callApi('getDutyDashboard', {}).then(function (res) {
+          if (!res || !res.ok) { if (!isSilent) showToast((res && res.message) || '讀取中控台失敗'); return; }
+          var newFound = false;
+          if (state.dutyData) {
+            (res.cases || []).forEach(function (c) {
+              if (c.status !== '已結案' && !state.knownCaseIds[c.caseId]) newFound = true;
+            });
+          }
+          state.knownCaseIds = {};
+          (res.cases || []).forEach(function (c) { state.knownCaseIds[c.caseId] = true; });
+          state.dutyData = res;
+          if (newFound) playChime();
+          if (state.mode === 'staff' && state.dutyTab === 'console') renderStaff();
+          if (!state.pollTimer) {
+            state.pollTimer = setInterval(function () {
+              if (state.mode === 'staff' && state.dutyTab === 'console') loadDutyView(true);
+            }, (res.pollSeconds || 15) * 1000);
+          }
+        });
+      }
+
+      function renderStaff() {
+        var isAdmin = state.user && state.user.role === '管理員';
+        var root = document.getElementById('appRoot');
+        var tabsHtml = ''
+          + '<div class="tabs">'
+          + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'console' ? 'active' : '') + '" onclick="window._setDutyTab(\'console\')">' + IC.shield + ' 追蹤中控台</button>'
+          + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'analytics' ? 'active' : '') + '" onclick="window._setDutyTab(\'analytics\')">' + IC.barChart + ' 數據分析</button>'
+          + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'history' ? 'active' : '') + '" onclick="window._setDutyTab(\'history\')">' + IC.list + ' 歷史紀錄查詢</button>'
+          + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'roster' ? 'active' : '') + '" onclick="window._setDutyTab(\'roster\')">' + IC.folder + ' 完整名冊</button>'
+          + (isAdmin ? '<button type="button" class="tab-btn ' + (state.dutyTab === 'admin' ? 'active' : '') + '" onclick="window._setDutyTab(\'admin\')">' + IC.settings + ' 系統管理</button>' : '')
+          + '</div>';
+        var reviewBanner = (isAdmin && state.reviewData && state.reviewData.isDue)
+          ? '<div class="review-banner anim-surface"><span>距離上次系統健檢（' + esc(state.reviewData.lastDate) + '）已滿 ' + esc(state.reviewData.daysSince) + ' 天，建議執行季度滾動檢視。</span><button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往季度健檢</button></div>'
+          : '';
+        var bodyHtml = state.dutyTab === 'console' ? buildConsoleHtml()
+          : (state.dutyTab === 'analytics' ? (window.ClubAnalytics ? window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO) : '<div class="empty-state">分析模組載入中...</div>')
+            : (state.dutyTab === 'history' ? buildHistoryHtml()
+              : (state.dutyTab === 'roster' ? buildRosterHtml()
+                : '<div id="adminArea"><div class="empty-state">讀取管理設定中...</div></div>')));
+        root.innerHTML = '<div class="container">' + reviewBanner + tabsHtml + bodyHtml + '</div>';
+        if (state.dutyTab === 'admin' && isAdmin) loadAdminPanel();
+        if (isAdmin && !state.reviewData) {
+          callApi('getQuarterlyReview', {}).then(function (r) {
+            if (r && r.ok) { state.reviewData = r; if (r.isDue && state.mode === 'staff' && state.dutyTab !== 'admin') renderStaff(); }
+          });
+        }
+      }
+
+      window._setDutyTab = function (tab) {
+        state.dutyTab = tab;
+        renderStaff();
+        if (tab === 'analytics' && !state.analyticsData) loadAnalytics();
+        if (tab === 'history') window._searchHistory();
+        if (tab === 'roster' && !state.rosterData) loadRosterDirectory();
+      };
+      function loadAnalytics() {
+        callApi('getAnalyticsData', {}).then(function (r) {
+          if (r && r.ok) { state.analyticsData = r; if (state.dutyTab === 'analytics') renderStaff(); }
+        });
+      }
+      window._exportAnalyticsCsv = function (masked) {
+        if (!window.ClubAnalytics || !state.analyticsData) return;
+        window.ClubAnalytics.exportAnalyticsCsv(state.analyticsData, masked, CFG.SCHOOL_NAME);
+        callApi('logRosterExport', { category: '統計分析原始資料', method: '下載 CSV', masked: masked, count: (state.analyticsData.rawExportRows || []).length });
+        showToast(masked ? '已下載去識別化研究 CSV' : '已下載統計原始 CSV');
+      };
+      window._printAnalytics = function () { window.print(); };
+      window._setDutyFilter = function (f) {
+        state.dutyStatusFilter = f;
+        renderStaff();
+      };
+
+      function buildConsoleHtml() {
+        var d = state.dutyData;
+        if (!d) return '<div class="empty-state">載入今日追蹤資料中...</div>';
+
+        var counts = { '待排查': 0, '追蹤中': 0, '正前往社團': 0, '已結案': 0 };
+        d.cases.forEach(function (c) { if (counts.hasOwnProperty(c.status)) counts[c.status]++; });
+        var totalCases = d.cases.length;
+        var activeClubs = d.clubCards.filter(function (c) { return c.light !== 'suspended'; });
+        var doneClubs = activeClubs.filter(function (c) { return c.light === 'ok' || c.light === 'absent'; }).length;
+        var overdueClubs = activeClubs.filter(function (c) { return c.light === 'overdue'; }).length;
+
+        var filterKeys = ['全部', '待排查', '追蹤中', '正前往社團', '已結案'];
+        var filterChips = filterKeys.map(function (k) {
+          var cnt = k === '全部' ? totalCases : counts[k];
+          return '<button type="button" class="filter-chip ' + (state.dutyStatusFilter === k ? 'active' : '') + '" onclick="window._setDutyFilter(\'' + k + '\')">'
+            + k + ' <span class="tabular">' + cnt + '</span></button>';
+        }).join('');
+
+        var overviewHtml = '<section class="overview-band">'
+          + '  <div class="overview-panel anim-stagger"' + staggerAttr(0) + '>'
+          + '    <div class="panel-label"><span>今日缺席狀態分佈</span><span class="tabular">共 ' + totalCases + ' 件</span></div>'
+          + buildStackedBarSvg([
+              { count: counts['待排查'], color: '#A92B22' },
+              { count: counts['追蹤中'], color: '#9A4A0A' },
+              { count: counts['正前往社團'], color: '#1B5299' },
+              { count: counts['已結案'], color: '#166549' }
+            ], totalCases, 'duty-status-bar', '缺席狀態比例條', '待排查 ' + counts['待排查'] + '、追蹤中 ' + counts['追蹤中'] + '、正前往社團 ' + counts['正前往社團'] + '、已結案 ' + counts['已結案'], 16)
+          + '    <div class="filter-chips">' + filterChips + '</div>'
+          + '  </div>'
+          + '  <div class="overview-panel anim-stagger"' + staggerAttr(1) + '>'
+          + '    <div class="panel-label"><span>社團點名完成進度</span></div>'
+          + '    <div class="ring-wrap">'
+          + buildRingGaugeSvg(doneClubs, activeClubs.length, overdueClubs)
+          + '      <div>'
+          + '        <div class="panel-kpi-row"><span class="panel-kpi tabular">' + doneClubs + '</span><span class="panel-kpi-sub tabular">/ ' + activeClubs.length + ' 社</span></div>'
+          + '        <div class="panel-kpi-sub" style="margin-top:4px;">' + (overdueClubs > 0 ? ('尚有 ' + overdueClubs + ' 社逾時未點名') : '開課社團皆已回報') + '</div>'
+          + '      </div>'
+          + '    </div>'
+          + '  </div>'
+          + '  <div class="overview-panel anim-stagger"' + staggerAttr(2) + '>'
+          + '    <div class="panel-label"><span>四段安全閉環即時狀態</span></div>'
+          + buildStateFlowSvg(counts)
+          + '  </div>'
+          + '</section>';
+
+        var lightsHtml = d.clubCards.map(function (c, idx) {
+          var badgeCls = c.light === 'ok' ? 'badge-success' : (c.light === 'absent' ? 'badge-danger' : (c.light === 'overdue' ? 'badge-warning' : 'badge-neutral'));
+          var dialHtml = (c.light === 'overdue' && c.teacherPhone)
+            ? '<a class="tel-btn" href="tel:' + esc(c.teacherPhone) + '">' + IC.phone + ' 催點 ' + esc(c.teacherName) + '</a>'
+            : '<span class="light-meta">' + esc(c.teacherName) + (c.ext ? '（分機 ' + esc(c.ext) + '）' : '') + '</span>';
+          return '<div class="light-card anim-stagger light-' + esc(c.light) + '"' + staggerAttr(idx) + '>'
+            + '  <div class="light-top"><span class="light-name">' + esc(c.name) + '</span><span class="badge ' + badgeCls + '">' + esc(c.statusLabel) + '</span></div>'
+            + '  <div class="light-meta tabular">' + esc(c.startTime) + '–' + esc(c.endTime) + '｜' + esc(c.room) + '</div>'
+            + '  <div>' + dialHtml + '</div></div>';
+        }).join('');
+
+        var filtered = state.dutyStatusFilter === '全部'
+          ? d.cases
+          : d.cases.filter(function (c) { return c.status === state.dutyStatusFilter; });
+        var casesHtml = filtered.length === 0
+          ? '<div class="empty-state">' + (totalCases === 0 ? '今日目前沒有待追蹤的缺席學生，一切平安。' : '目前篩選狀態下沒有案件。') + '</div>'
+          : '<div class="tracking-grid">' + filtered.map(buildTrackingCardHtml).join('') + '</div>';
+
+        var leavesHtml = (d.leaves && d.leaves.length)
+          ? '<div class="card" style="margin-top:20px;"><div class="layer-title">' + IC.clock + ' 今日已登記臨時請假（' + d.leaves.length + ' 人）</div>'
+            + '<div style="display:flex;flex-wrap:wrap;gap:8px;">'
+            + d.leaves.map(function (l) {
+              return '<span class="badge badge-neutral">' + esc(l.className) + ' ' + esc(l.name) + '（' + esc(l.reason) + '）</span>';
+            }).join('') + '</div></div>'
+          : '';
+
+        return ''
+          + '<div class="toolbar-row">'
+          + '  <div style="font-size:14px;color:var(--color-text-secondary);" class="tabular">' + esc(d.dateStr) + '（週' + esc(d.weekday) + '）｜每 ' + esc(d.pollSeconds) + ' 秒自動更新</div>'
+          + '  <div style="display:flex;gap:8px;flex-wrap:wrap;">'
+          + '    <button type="button" class="btn btn-primary btn-sm" onclick="window._openLeaveModal()">' + IC.plus + ' 臨時請假登記</button>'
+          + '    <button type="button" class="btn btn-sm" onclick="window._toggleSound()">' + (state.soundOn ? IC.bell : IC.bellOff) + ' ' + (state.soundOn ? '提示音已開' : '提示音已關') + '</button>'
+          + '    <button type="button" class="btn btn-sm" onclick="window._manualRefresh()">' + IC.refresh + ' 立即更新</button>'
+          + '  </div>'
+          + '</div>'
+          + overviewHtml
+          + '<p class="section-heading">當日社團點名進度</p>'
+          + '<div class="lights-grid">' + lightsHtml + '</div>'
+          + '<p class="section-heading">缺席追蹤卡片</p>'
+          + casesHtml
+          + leavesHtml;
+      }
+
+      function buildTrackingCardHtml(c, idx) {
+        var stBadge = c.status === '已結案'
+          ? '<span class="badge badge-success">已結案：' + esc(c.closingReason) + '</span>'
+          : (c.status === '正前往社團'
+            ? '<span class="badge badge-info">' + (c.goingOverdue ? '前往逾時未進班' : '正前往社團') + '</span>'
+            : (c.status === '追蹤中'
+              ? '<span class="badge badge-warning">追蹤中</span>'
+              : '<span class="badge badge-danger">待排查</span>'));
+
+        var destHtml = (c.destinations && c.destinations.length)
+          ? c.destinations.map(function (d) {
+            return '<div class="layer-item"><strong>' + esc(d.category) + '｜' + esc(d.unitName) + '</strong>'
+              + '<div style="color:var(--color-text-secondary);font-size:12px;" class="tabular">時間：' + esc(d.timeRange) + '（週' + esc(d.days) + '）｜教室／分機：' + esc(d.room) + (d.teacher ? '｜負責老師：' + esc(d.teacher) : '') + '</div>'
+              + (d.phone ? '<div class="contact-row"><a class="tel-btn" href="tel:' + esc(d.phone) + '">' + IC.phone + ' ' + esc(d.phone) + '</a></div>' : '')
+              + (d.note ? '<div style="font-size:12px;color:var(--color-text-secondary);">備註：' + esc(d.note) + '</div>' : '')
+              + '</div>';
+          }).join('')
+          : '<div class="layer-item" style="color:var(--color-text-secondary);">今日無登錄其他校內去向</div>';
+
+        var hr = c.homeroom || {};
+        var hrHtml = hr.teacher
+          ? '<div class="layer-item">' + esc(hr.teacher) + '｜教室：' + esc(hr.room || '未填') + (hr.ext ? '｜分機：' + esc(hr.ext) : '')
+            + (hr.phone ? ' <a class="tel-btn" style="margin-left:6px;" href="tel:' + esc(hr.phone) + '">' + IC.phone + ' 撥打導師</a>' : '')
+            + '</div>'
+          : '<div class="layer-item" style="color:var(--color-text-secondary);">尚未建置班導師資料</div>';
+
+        var fam = c.family || {};
+        var famBtns = '';
+        if (fam.parent1Phone) famBtns += '<a class="tel-btn" href="tel:' + esc(fam.parent1Phone) + '">' + IC.phone + ' ' + esc(fam.parent1Label) + ' ' + esc(fam.parent1Phone) + '</a>';
+        if (fam.parent2Phone) famBtns += '<a class="tel-btn" href="tel:' + esc(fam.parent2Phone) + '">' + IC.phone + ' ' + esc(fam.parent2Label) + ' ' + esc(fam.parent2Phone) + '</a>';
+        if (fam.aftercarePhone) famBtns += '<a class="tel-btn" href="tel:' + esc(fam.aftercarePhone) + '">' + IC.phone + ' ' + esc(fam.aftercareName || '安親班') + ' ' + esc(fam.aftercarePhone) + '</a>';
+        if (!famBtns) famBtns = '<span style="color:var(--color-text-secondary);font-size:12px;">尚無電話紀錄，可透過導師或學務處名冊查詢</span>';
+
+        var actionsHtml = c.status === '已結案'
+          ? '<button type="button" class="btn btn-sm" onclick="window._reopenCase(\'' + esc(c.caseId) + '\')">' + IC.undo + ' 重新開啟案件</button>'
+            + (c.handler ? '<span style="font-size:12px;color:var(--color-text-secondary);">處理：' + esc(c.handler) + '</span>' : '')
+          : '<button type="button" class="btn btn-info btn-sm" onclick="window._openGoingModal(\'' + esc(c.caseId) + '\')">已找到人，正前往社團</button>'
+            + (c.status === '正前往社團' ? '<button type="button" class="btn btn-success btn-sm" onclick="window._closeCase(\'' + esc(c.caseId) + '\',\'已進班-找回\')">代按確認已進班</button>' : '')
+            + '<button type="button" class="btn btn-sm" onclick="window._openCloseModal(\'' + esc(c.caseId) + '\')">直接結案</button>';
+
+        return '<article class="trk-card anim-stagger ' + (c.goingOverdue ? 'trk-overdue' : '') + ' ' + (c.status === '已結案' ? 'trk-closed' : '') + '"' + staggerAttr(idx) + '>'
+          + '  <div class="trk-head">'
+          + '    <button type="button" class="trk-student-btn" onclick="window._openTrajectory(\'' + esc(c.className) + '\',\'' + esc(c.name) + '\')">'
+          + '      <div class="trk-name">' + esc(c.className) + ' ' + esc(c.name) + (c.seat ? ' <span style="font-size:13px;font-weight:500;color:var(--color-text-secondary);">(' + esc(c.seat) + '號)</span>' : '') + '</div>'
+          + '      <div class="trk-sub tabular">' + esc(c.clubName) + '｜已等待 ' + esc(c.waitingMins) + ' 分鐘</div>'
+          + '    </button>' + stBadge
+          + '  </div>'
+          + buildStageRailHtml(c.status)
+          + (c.historySummary ? '<div class="trk-history-line">' + esc(c.historySummary) + '</div>' : '')
+          + '  <div class="layer-box layer-priority"><div class="layer-title">' + IC.mapPin + ' ① 今日其他校內去向</div>' + destHtml + '</div>'
+          + '  <div class="layer-box"><div class="layer-title">' + IC.users + ' ② 班導師聯絡</div>' + hrHtml + '</div>'
+          + '  <div class="layer-box"><div class="layer-title">' + IC.phone + ' ③ 家長與安親班聯絡' + (fam.defaultDismiss ? '（平常：' + esc(fam.defaultDismiss) + '）' : '') + '</div>'
+          + '    <div class="contact-row">' + famBtns + '</div>'
+          + (fam.sibling ? '<div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">同校手足：' + esc(fam.sibling) + '</div>' : '')
+          + (fam.specialNote ? '<div style="font-size:12px;color:var(--color-warning-fg);margin-top:4px;">提醒：' + esc(fam.specialNote) + '</div>' : '')
+          + '  </div>'
+          + '  <div class="check-grid">'
+          + '    <button type="button" class="check-pill ' + (c.checkedDest ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedDest:' + (!c.checkedDest) + '})">' + (c.checkedDest ? IC.check : '') + ' 已聯絡校內去向</button>'
+          + '    <button type="button" class="check-pill ' + (c.checkedHomeroom ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedHomeroom:' + (!c.checkedHomeroom) + '})">' + (c.checkedHomeroom ? IC.check : '') + ' 已聯絡班導師</button>'
+          + '    <button type="button" class="check-pill ' + (c.checkedAftercare ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedAftercare:' + (!c.checkedAftercare) + '})">' + (c.checkedAftercare ? IC.check : '') + ' 已聯絡安親班</button>'
+          + '    <div class="parent-seg">'
+          + '      <button type="button" class="' + (c.parentStatus === '未聯絡' ? 'active' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{parentStatus:\'未聯絡\'})">家長未聯絡</button>'
+          + '      <button type="button" class="' + (c.parentStatus === '已接通' ? 'active' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{parentStatus:\'已接通\'})">已接通</button>'
+          + '      <button type="button" class="' + (c.parentStatus === '未接失聯' ? 'active-miss' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{parentStatus:\'未接失聯\'})">未接失聯</button>'
+          + '    </div>'
+          + '  </div>'
+          + '  <input class="input" style="padding:8px 11px;font-size:13px;" value="' + esc(c.note || '') + '" placeholder="填寫處置備註..." onblur="window._saveNote(\'' + esc(c.caseId) + '\', this.value)">'
+          + '  <div class="trk-actions">' + actionsHtml + '</div>'
+          + '</article>';
+      }
+
+      window._toggleSound = function () { state.soundOn = !state.soundOn; renderStaff(); };
+      window._manualRefresh = function () { loadDutyView(false); showToast('已更新'); };
+      window._patchCase = function (caseId, patch) {
+        callApi('updateTrackingCase', { caseId: caseId, patch: patch }).then(function (res) {
+          if (!res || !res.ok) { showToast((res && res.message) || '儲存失敗'); return; }
+          loadDutyView(true);
+        });
+      };
+      window._saveNote = function (caseId, val) {
+        var c = (state.dutyData.cases || []).find(function (x) { return x.caseId === caseId; });
+        if (c && c.note === val) return;
+        window._patchCase(caseId, { note: val });
+      };
+      window._reopenCase = function (caseId) { window._patchCase(caseId, { targetStatus: '追蹤中' }); showToast('已重新開啟案件'); };
+      window._closeCase = function (caseId, reason) { window._patchCase(caseId, { targetStatus: '已結案', closingReason: reason }); showToast('已結案：' + reason); };
+
+      window._openGoingModal = function (caseId) {
+        var c = (state.dutyData.cases || []).find(function (x) { return x.caseId === caseId; });
+        var opts = (c && c.destinations && c.destinations.length) ? c.destinations.map(function (d) { return d.unitName; }) : [];
+        opts.push('其他校內單位');
+        openModal('已找到學生，通知前往社團',
+          '<p>提醒該班老師放人前往社團後，請選擇尋獲地點；社團老師端將同步顯示藍色提示。</p>'
+          + '<div class="field"><label>尋獲之校內單位</label>'
+          + '<select id="goingUnit" class="select">' + opts.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') + '</select></div>',
+          '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
+          + '<button type="button" class="btn btn-info" onclick="window._execGoing(\'' + esc(caseId) + '\')">確認通知社團老師</button>'
+        );
+      };
+      window._execGoing = function (caseId) {
+        var unit = document.getElementById('goingUnit').value;
+        closeModal();
+        callApi('updateTrackingCase', { caseId: caseId, patch: { targetStatus: '正前往社團', foundUnit: unit, checkedDest: true } }).then(function (res) {
+          if (res && res.ok) { showToast('已通知社團老師留意進班'); loadDutyView(true); }
+        });
+      };
+
+      window._openCloseModal = function (caseId) {
+        openModal('選擇結案去向',
+          '<div class="field"><label>最終確認去向</label>'
+          + '<select id="closeReasonSel" class="select">' + CLOSING_REASONS.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</select></div>',
+          '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
+          + '<button type="button" class="btn btn-primary" onclick="window._execCloseModal(\'' + esc(caseId) + '\')">確認結案</button>'
+        );
+      };
+      window._execCloseModal = function (caseId) {
+        var r = document.getElementById('closeReasonSel').value;
+        closeModal();
+        window._closeCase(caseId, r);
+      };
+
+      // ===== 臨時請假 3 秒登記（已加固索引傳參防 XSS） =====
+      var pickedLeaveStudent = null;
+      var leaveSearchResults = [];
+      window._openLeaveModal = function () {
+        pickedLeaveStudent = null;
+        leaveSearchResults = [];
+        var t = todayStr();
+        openModal('臨時請假登記（預設今日全時段）',
+          '<div class="field"><label>搜尋學生（輸入姓名或班級）</label>'
+          + '<input id="lvSearch" class="input" placeholder="例如：小晴 或 三年" oninput="window._searchLeaveStu(this.value)">'
+          + '<div id="lvResults" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;"></div></div>'
+          + '<div id="lvPicked" class="alert-box alert-info hidden"></div>'
+          + '<div class="field"><label>假別與原因</label>'
+          + '<select id="lvReason" class="select"><option>病假</option><option>事假</option><option>早退</option><option>家人接回</option></select></div>'
+          + '<div class="field"><label>登記來源</label>'
+          + '<select id="lvSource" class="select"><option>事前家長來電</option><option>導師轉告</option><option>社團老師登記</option><option>其他</option></select></div>'
+          + '<details style="margin-bottom:12px;"><summary style="cursor:pointer;font-size:13px;color:var(--color-accent-solid);font-weight:600;">進階選項（連請多日或指定社團）</summary>'
+          + '<div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+          + '  <div class="field"><label>開始日期</label><input id="lvStart" class="input" type="date" value="' + esc(t) + '"></div>'
+          + '  <div class="field"><label>結束日期</label><input id="lvEnd" class="input" type="date" value="' + esc(t) + '"></div>'
+          + '</div>'
+          + '<div class="field"><label>指定社團（留空代表當日全部）</label>'
+          + '<select id="lvClub" class="select"><option value="">當日所有社團</option>'
+          + ((state.dutyData && state.dutyData.clubCards) || []).map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '</option>'; }).join('')
+          + '</select></div></details>',
+          '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
+          + '<button type="button" class="btn btn-primary" onclick="window._submitLeave()">確認登記</button>'
+        );
+      };
+      window._searchLeaveStu = function (q) {
+        callApi('searchStudentsForLeave', { query: q }).then(function (res) {
+          var box = document.getElementById('lvResults');
+          if (!box || !res || !res.ok) return;
+          leaveSearchResults = res.results || [];
+          box.innerHTML = leaveSearchResults.map(function (s, idx) {
+            return '<button type="button" class="btn btn-sm" onclick="window._pickLeaveStu(' + idx + ')">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
+          }).join('');
+        });
+      };
+      window._pickLeaveStu = function (idx) {
+        var s = leaveSearchResults[idx];
+        if (!s) return;
+        pickedLeaveStudent = s;
+        var el = document.getElementById('lvPicked');
+        el.textContent = '已選擇：' + s.className + ' ' + s.name;
+        el.classList.remove('hidden');
+      };
+      window._submitLeave = function () {
+        if (!pickedLeaveStudent) { showToast('請先搜尋並選擇學生'); return; }
+        callApi('registerTempLeave', {
+          studentId: pickedLeaveStudent.studentId, className: pickedLeaveStudent.className,
+          seat: pickedLeaveStudent.seat, name: pickedLeaveStudent.name,
+          startDate: (document.getElementById('lvStart') || {}).value || todayStr(),
+          endDate: (document.getElementById('lvEnd') || {}).value || todayStr(),
+          clubId: (document.getElementById('lvClub') || {}).value || '',
+          reason: document.getElementById('lvReason').value,
+          source: document.getElementById('lvSource').value
+        }).then(function (res) {
+          if (res && res.ok) { closeModal(); showToast('已完成臨時請假登記'); loadDutyView(true); }
+          else showToast((res && res.message) || '登記失敗');
+        });
+      };
+
+      // ===== 學生個人動態軌跡抽屜（含高頻尋獲地點水平條狀圖） =====
+      window._openTrajectory = function (className, name) {
+        callApi('getStudentTrajectory', { className: className, name: name }).then(function (res) {
+          if (!res || !res.ok) { showToast((res && res.message) || '讀取軌跡失敗'); return; }
+          var wk = res.weekly || {};
+          var weekHtml = ['一', '二', '三', '四', '五'].map(function (wd) {
+            var arr = wk[wd] || [];
+            return '<div class="week-cell"><strong>週' + wd + '</strong>' + (arr.length ? arr.map(esc).join('<br>') : '<span style="color:var(--color-text-secondary);">無登錄</span>') + '</div>';
+          }).join('');
+          var tlHtml = (res.timeline || []).length
+            ? res.timeline.map(function (t) {
+              return '<tr><td class="tabular">' + esc(t.dateStr) + '</td><td>' + esc(t.clubName) + '</td><td>' + esc(t.foundUnit || t.closingReason || t.status) + '</td><td class="tabular">' + (t.totalMins ? esc(t.totalMins) + ' 分' : '-') + '</td></tr>';
+            }).join('')
+            : '<tr><td colspan="4" style="color:var(--color-text-secondary);text-align:center;">尚無缺席追蹤紀錄</td></tr>';
+          var barChart = buildUnitBarChartSvg(res.unitCounts || {});
+          var gd = res.guidance || {};
+          var guidanceHtml = gd.statusType ? (
+            '<div style="margin-bottom:14px;">'
+            + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span class="layer-title" style="margin:0;">現況判讀與輔導建議</span>'
+            + '<span class="badge ' + (gd.statusType === '高關懷家庭支持關注型' ? 'badge-danger' : (gd.statusType === '穩定投入型' ? 'badge-success' : 'badge-warning')) + '">' + esc(gd.statusType) + '</span></div>'
+            + '<div class="guidance-grid">'
+            + '<div class="guidance-card"><strong>注意事項</strong>' + esc(gd.caution || '-') + '</div>'
+            + '<div class="guidance-card"><strong>教學策略</strong>' + esc(gd.teachingStrategy || '-') + '</div>'
+            + '<div class="guidance-card"><strong>輔導與親師機制</strong>' + esc(gd.counselingMechanism || '-') + '</div>'
+            + '</div>'
+            + '<div style="font-size:12px;color:var(--color-text-secondary);">本分析僅供教師與輔導團隊正向支持參考，請結合現場觀察彈性調整。</div>'
+            + '</div>'
+          ) : '';
+
+          document.getElementById('drawerRoot').innerHTML = ''
+            + '<div class="drawer-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
+            + '  <div class="drawer">'
+            + '    <div class="modal-head"><h3>' + esc(className) + ' ' + esc(name) + ' — 個人動態軌跡</h3>'
+            + '      <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button></div>'
+            + guidanceHtml
+            + (barChart ? '<div class="layer-title">高頻尋獲地點統計</div>' + barChart : '')
+            + '    <div class="layer-title" style="margin-top:10px;">週一至週五常態去向總表</div>'
+            + '    <div class="weekly-grid">' + weekHtml + '</div>'
+            + '    <div class="layer-title" style="margin-top:16px;">本學期缺席與尋獲紀錄</div>'
+            + '    <div class="table-wrap"><table><thead><tr><th>日期</th><th>社團</th><th>尋獲／去向</th><th>耗時</th></tr></thead><tbody>' + tlHtml + '</tbody></table></div>'
+            + '  </div>'
+            + '</div>';
+        });
+      };
+      window._closeDrawer = function () {
+        var el = document.getElementById('activeDrawerBackdrop');
+        if (!el) return;
+        el.classList.add('is-closing');
+        setTimeout(function () { document.getElementById('drawerRoot').innerHTML = ''; }, EXIT_MS);
+      };
+
+      // ===== 歷史追蹤紀錄查詢 =====
+      function buildHistoryHtml() {
+        var f = state.historyFilters;
+        var rowsHtml = state.historyRows.length
+          ? state.historyRows.map(function (r) {
+            return '<tr><td class="tabular">' + esc(r.dateStr) + '</td><td>' + esc(r.clubName) + '</td><td>' + esc(r.className) + ' ' + esc(r.name) + '</td>'
+              + '<td>' + (r.voided ? '<span class="badge badge-neutral">已作廢</span>' : esc(r.closingReason || r.status)) + '</td>'
+              + '<td>' + esc(r.foundUnit || '-') + '</td><td>' + esc(r.handler || '-') + '</td>'
+              + '<td class="tabular">' + (r.totalMins ? esc(r.totalMins) + ' 分' : '-') + '</td><td>' + esc(r.note || '') + '</td></tr>';
+          }).join('')
+          : '<tr><td colspan="8" style="text-align:center;color:var(--color-text-secondary);padding:24px;">查無符合條件的紀錄</td></tr>';
+
+        return ''
+          + '<div class="filter-bar anim-surface">'
+          + '  <div class="field" style="margin:0;"><label>起日</label><input id="hfStart" class="input" type="date" value="' + esc(f.startDate) + '"></div>'
+          + '  <div class="field" style="margin:0;"><label>迄日</label><input id="hfEnd" class="input" type="date" value="' + esc(f.endDate) + '"></div>'
+          + '  <div class="field" style="margin:0;"><label>學生姓名</label><input id="hfKey" class="input" placeholder="關鍵字" value="' + esc(f.keyword) + '"></div>'
+          + '  <div class="field" style="margin:0;"><label>結案去向</label><select id="hfReason" class="select"><option value="">全部</option>' + CLOSING_REASONS.map(function (x) { return '<option ' + (f.closingReason === x ? 'selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>'
+          + '  <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" style="width:100%;" onclick="window._searchHistory()">查詢紀錄</button></div>'
+          + '</div>'
+          + '<div class="table-wrap anim-stagger"' + staggerAttr(1) + '><table><thead><tr><th>日期</th><th>社團</th><th>班級姓名</th><th>結果</th><th>尋獲單位</th><th>值班老師</th><th>耗時</th><th>備註</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+      }
+      window._searchHistory = function () {
+        var elS = document.getElementById('hfStart');
+        if (elS) {
+          state.historyFilters.startDate = elS.value;
+          state.historyFilters.endDate = document.getElementById('hfEnd').value;
+          state.historyFilters.keyword = document.getElementById('hfKey').value.trim();
+          state.historyFilters.closingReason = document.getElementById('hfReason').value;
+        }
+        callApi('getTrackingHistory', { filters: state.historyFilters }).then(function (res) {
+          if (res && res.ok) { state.historyRows = res.rows || []; renderStaff(); }
+        });
+      };
+
+      // ===== 完整名冊（分類篩選 × 雙軌 CSV 下載 × A4 列印） =====
+      var ROSTER_CATS = [
+        { key: 'clubs', label: '社團報名名冊' },
+        { key: 'afterschool', label: '課後照顧班' },
+        { key: 'learning', label: '學習扶助班' },
+        { key: 'homerooms', label: '班導師與分機' },
+        { key: 'clubMeta', label: '社團開課總覽' },
+        { key: 'personal', label: '依個人反查' }
+      ];
+
+      function loadRosterDirectory() {
+        callApi('getRosterDirectory', {}).then(function (res) {
+          if (!res || !res.ok) { showToast((res && res.message) || '讀取名冊失敗'); return; }
+          state.rosterData = res;
+          if (state.mode === 'staff' && state.dutyTab === 'roster') renderStaff();
+        });
+      }
+
+      function maskStudentName(name) {
+        var s = String(name || '');
+        if (s.length <= 1) return s;
+        if (s.length === 2) return s[0] + '○';
+        return s[0] + '○'.repeat(s.length - 2) + s[s.length - 1];
+      }
+
+      function csvSafeCell(val) {
+        var s = String(val === undefined || val === null ? '' : val);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+
+      function uniqueVals(arr, key) {
+        var map = {};
+        var out = [];
+        (arr || []).forEach(function (it) {
+          var v = it[key];
+          if (v && !map[v]) { map[v] = true; out.push(v); }
+        });
+        return out;
+      }
+
+      function getFilteredRosterView() {
+        var d = state.rosterData;
+        var cat = state.rosterCat;
+        var f = state.rosterFilters;
+        if (!d) return { catLabel: '', headers: [], rows: [], nameColIdx: -1, filterSummary: '' };
+
+        var rows = [];
+        var headers = [];
+        var nameColIdx = -1;
+        var catObj = ROSTER_CATS.find(function (c) { return c.key === cat; }) || ROSTER_CATS[0];
+        var kw = (f.keyword || '').trim();
+        var summaryParts = [];
+        if (f.club) summaryParts.push('社團：' + f.club);
+        if (f.unit) summaryParts.push('班別：' + f.unit);
+        if (f.weekday) summaryParts.push('星期：週' + f.weekday);
+        if (f.grade) summaryParts.push('年級：' + f.grade + '年級');
+        if (f.category) summaryParts.push('領域：' + f.category);
+        if (kw) summaryParts.push('關鍵字：' + kw);
+
+        function matchGrade(cls) { return !f.grade || String(cls || '').indexOf(f.grade + '年') === 0; }
+
+        if (cat === 'clubs') {
+          headers = ['社團名稱', '星期', '時間', '班級', '座號', '姓名', '上課地點', '備註'];
+          nameColIdx = 5;
+          rows = d.clubs.filter(function (r) {
+            if (f.club && r.clubName !== f.club) return false;
+            if (f.weekday && r.weekday !== f.weekday) return false;
+            if (!matchGrade(r.className)) return false;
+            if (kw && (r.name + r.className + r.clubName).indexOf(kw) === -1) return false;
+            return true;
+          }).map(function (r) {
+            return [r.clubName, '週' + r.weekday, r.timeRange, r.className, r.seat, r.name, r.room, r.note];
+          });
+        } else if (cat === 'afterschool' || cat === 'learning') {
+          headers = ['班別名稱', '班級', '姓名', '上課星期', '時間', '教室／分機', '負責老師', '備註'];
+          nameColIdx = 2;
+          rows = (d[cat] || []).filter(function (r) {
+            if (f.unit && r.unitName !== f.unit) return false;
+            if (!matchGrade(r.className)) return false;
+            if (kw && (r.name + r.className + r.unitName + r.teacher).indexOf(kw) === -1) return false;
+            return true;
+          }).map(function (r) {
+            return [r.unitName, r.className, r.name, '週' + r.days, r.timeRange, r.room || r.ext, r.teacher, r.note];
+          });
+        } else if (cat === 'homerooms') {
+          headers = ['班級', '導師姓名', '教室位置', '校內分機', '備註'];
+          nameColIdx = -1;
+          rows = d.homerooms.filter(function (r) {
+            if (!matchGrade(r.className)) return false;
+            if (kw && (r.className + r.teacher + r.ext).indexOf(kw) === -1) return false;
+            return true;
+          }).map(function (r) {
+            return [r.className, r.teacher, r.room, r.ext, r.note];
+          });
+        } else if (cat === 'clubMeta') {
+          headers = ['社團名稱', '領域類別', '星期', '時間', '上課地點', '授課老師', '校內分機', '備註'];
+          nameColIdx = -1;
+          rows = d.clubMeta.filter(function (r) {
+            if (f.weekday && r.weekday !== f.weekday) return false;
+            if (f.category && r.category !== f.category) return false;
+            if (kw && (r.name + r.teacherName + r.room).indexOf(kw) === -1) return false;
+            return true;
+          }).map(function (r) {
+            return [r.name, r.category, '週' + r.weekday, r.timeRange, r.room, r.teacherName, r.ext, r.note];
+          });
+        } else if (cat === 'personal') {
+          headers = ['班級', '姓名', '參加社團', '課後照顧班', '學習扶助班'];
+          nameColIdx = 1;
+          rows = (d.personal || []).filter(function (r) {
+            if (!matchGrade(r.className)) return false;
+            if (kw && (r.name + r.className + r.clubs.join('') + r.afterschool.join('') + r.learning.join('')).indexOf(kw) === -1) return false;
+            return true;
+          }).map(function (r) {
+            return [r.className, r.name, r.clubs.join('、') || '-', r.afterschool.join('、') || '-', r.learning.join('、') || '-'];
+          });
+        }
+
+        return {
+          catLabel: catObj.label,
+          headers: headers,
+          rows: rows,
+          nameColIdx: nameColIdx,
+          filterSummary: summaryParts.length ? summaryParts.join('｜') : '全部資料'
+        };
+      }
+
+      function buildRosterHtml() {
+        var d = state.rosterData;
+        if (!d) return '<div class="empty-state">讀取完整名冊中...</div>';
+        var cat = state.rosterCat;
+        var f = state.rosterFilters;
+        var view = getFilteredRosterView();
+
+        var catBar = '<div class="roster-cat-bar anim-surface">' + ROSTER_CATS.map(function (c) {
+          var cnt = (d[c.key] || []).length;
+          return '<button type="button" class="roster-cat-chip ' + (cat === c.key ? 'active' : '') + '" onclick="window._setRosterCat(\'' + c.key + '\')">'
+            + esc(c.label) + ' <span class="roster-cat-cnt tabular">' + cnt + '</span></button>';
+        }).join('') + '</div>';
+
+        var filtersHtml = '<div class="filter-bar anim-surface">';
+        if (cat === 'clubs') {
+          var clubOpts = uniqueVals(d.clubs, 'clubName');
+          filtersHtml += '<div class="field" style="margin:0;"><label>社團</label><select class="select" onchange="window._setRosterFilter(\'club\', this.value)"><option value="">全部社團</option>'
+            + clubOpts.map(function (x) { return '<option value="' + esc(x) + '" ' + (f.club === x ? 'selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>';
+        }
+        if (cat === 'afterschool' || cat === 'learning') {
+          var unitOpts = uniqueVals(d[cat], 'unitName');
+          filtersHtml += '<div class="field" style="margin:0;"><label>班別</label><select class="select" onchange="window._setRosterFilter(\'unit\', this.value)"><option value="">全部班別</option>'
+            + unitOpts.map(function (x) { return '<option value="' + esc(x) + '" ' + (f.unit === x ? 'selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>';
+        }
+        if (cat === 'clubs' || cat === 'clubMeta') {
+          filtersHtml += '<div class="field" style="margin:0;"><label>星期</label><select class="select" onchange="window._setRosterFilter(\'weekday\', this.value)"><option value="">全部星期</option>'
+            + ['一', '二', '三', '四', '五'].map(function (w) { return '<option value="' + w + '" ' + (f.weekday === w ? 'selected' : '') + '>週' + w + '</option>'; }).join('') + '</select></div>';
+        }
+        if (cat === 'clubMeta') {
+          var catOpts = uniqueVals(d.clubMeta, 'category');
+          filtersHtml += '<div class="field" style="margin:0;"><label>領域類別</label><select class="select" onchange="window._setRosterFilter(\'category\', this.value)"><option value="">全部領域</option>'
+            + catOpts.map(function (x) { return '<option value="' + esc(x) + '" ' + (f.category === x ? 'selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>';
+        }
+        if (cat !== 'clubMeta') {
+          filtersHtml += '<div class="field" style="margin:0;"><label>年級</label><select class="select" onchange="window._setRosterFilter(\'grade\', this.value)"><option value="">全部年級</option>'
+            + ['一', '二', '三', '四', '五', '六'].map(function (g) { return '<option value="' + g + '" ' + (f.grade === g ? 'selected' : '') + '>' + g + '年級</option>'; }).join('') + '</select></div>';
+        }
+        filtersHtml += '<div class="field" style="margin:0;"><label>關鍵字搜尋</label><input class="input" placeholder="姓名、班級、老師或分機" value="' + esc(f.keyword) + '" oninput="window._setRosterKeyword(this.value)"></div>'
+          + '<div style="display:flex;align-items:flex-end;"><button type="button" class="btn" style="width:100%;" onclick="window._resetRosterFilters()">清除篩選</button></div>'
+          + '</div>';
+
+        var metaBar = '<div class="roster-meta-bar">'
+          + '<span class="tabular">目前顯示 <strong>' + view.rows.length + '</strong> 筆（' + esc(view.filterSummary) + '）｜已自動隱藏家長與教師私人手機</span>'
+          + '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
+          + (view.nameColIdx >= 0 ? '<button type="button" class="btn btn-sm" onclick="window._downloadRosterCsv(true)">' + IC.download + ' 下載去識別化 CSV</button>' : '')
+          + '<button type="button" class="btn btn-sm" onclick="window._downloadRosterCsv(false)">' + IC.download + ' 下載 Excel 用 CSV</button>'
+          + '<button type="button" class="btn btn-primary btn-sm" onclick="window._printRoster()">' + IC.printer + ' 列印 A4 名冊</button>'
+          + '</div></div>';
+
+        var thead = '<thead><tr>' + view.headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead>';
+        var clsColIdx = (cat === 'clubs') ? 3 : ((cat === 'afterschool' || cat === 'learning') ? 1 : (cat === 'personal' ? 0 : -1));
+        var tbody = view.rows.length
+          ? '<tbody>' + view.rows.map(function (r) {
+            return '<tr>' + r.map(function (cell, i) {
+              if (i === view.nameColIdx && clsColIdx >= 0) {
+                return '<td><button type="button" class="trk-student-btn" style="color:var(--color-accent-solid);font-weight:600;text-decoration:underline;" onclick="window._openTrajectory(\'' + esc(r[clsColIdx]) + '\',\'' + esc(cell) + '\')">' + esc(cell || '-') + '</button></td>';
+              }
+              var cls = (i === 2 || i === 3 || i === 4) ? ' class="tabular"' : '';
+              return '<td' + cls + '>' + esc(cell || '-') + '</td>';
+            }).join('') + '</tr>';
+          }).join('') + '</tbody>'
+          : '<tbody><tr><td colspan="' + view.headers.length + '" style="text-align:center;color:var(--color-text-secondary);padding:28px;">查無符合篩選條件的資料</td></tr></tbody>';
+
+        return catBar + filtersHtml + metaBar + '<div class="table-wrap anim-stagger"' + staggerAttr(1) + '><table>' + thead + tbody + '</table></div>';
+      }
+
+      window._setRosterCat = function (cat) {
+        state.rosterCat = cat;
+        state.rosterFilters = { club: '', unit: '', weekday: '', grade: '', category: '', keyword: '' };
+        renderStaff();
+      };
+      window._setRosterFilter = function (key, val) {
+        state.rosterFilters[key] = val;
+        renderStaff();
+      };
+      var _kwTimer = null;
+      window._setRosterKeyword = function (val) {
+        state.rosterFilters.keyword = val;
+        clearTimeout(_kwTimer);
+        _kwTimer = setTimeout(function () {
+          renderStaff();
+          var inp = document.querySelector('.filter-bar input.input');
+          if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+        }, 160);
+      };
+      window._resetRosterFilters = function () {
+        state.rosterFilters = { club: '', unit: '', weekday: '', grade: '', category: '', keyword: '' };
+        renderStaff();
+      };
+
+      window._downloadRosterCsv = function (masked) {
+        var view = getFilteredRosterView();
+        if (!view.rows.length) { showToast('目前沒有可下載的資料'); return; }
+        var lines = [view.headers.map(csvSafeCell).join(',')];
+        view.rows.forEach(function (r) {
+          var copy = r.slice();
+          if (masked && view.nameColIdx >= 0) copy[view.nameColIdx] = maskStudentName(copy[view.nameColIdx]);
+          lines.push(copy.map(csvSafeCell).join(','));
+        });
+        var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = (CFG.SCHOOL_NAME || '') + '_' + view.catLabel + (masked ? '_去識別化' : '') + '_' + todayStr() + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        callApi('logRosterExport', { category: view.catLabel, method: '下載 CSV', masked: masked, count: view.rows.length });
+        showToast(masked ? '已下載去識別化 CSV' : '已下載 Excel 用 CSV');
+      };
+
+      window._printRoster = function () {
+        var view = getFilteredRosterView();
+        if (!view.rows.length) { showToast('目前沒有可列印的資料'); return; }
+        var win = window.open('', '_blank', 'width=900,height=700');
+        if (!win) { showToast('請允許瀏覽器開啟列印視窗'); return; }
+        var tableHtml = '<table><thead><tr>' + view.headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead>'
+          + '<tbody>' + view.rows.map(function (r) {
+            return '<tr>' + r.map(function (c) { return '<td>' + esc(c || '') + '</td>'; }).join('') + '</tr>';
+          }).join('') + '</tbody></table>';
+        win.document.write('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>' + esc(view.catLabel) + '</title>'
+          + '<style>@page{size:A4;margin:12mm;}body{font-family:"Microsoft JhengHei","PingFang TC",sans-serif;color:#11181C;margin:0;}'
+          + 'h1{font-size:18px;margin:0 0 4px;}p{font-size:12px;color:#4B5B65;margin:0 0 12px;}'
+          + 'table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #94A3B8;padding:6px 8px;text-align:left;}'
+          + 'th{background:#EDF2F4;font-weight:700;}tr{page-break-inside:avoid;}</style></head><body>'
+          + '<h1>' + esc((CFG.SCHOOL_NAME || '') + '｜' + view.catLabel) + '</h1>'
+          + '<p>學期：' + esc(CFG.TERM_LABEL || '') + '　篩選條件：' + esc(view.filterSummary) + '　共 ' + view.rows.length + ' 筆　列印日期：' + esc(todayStr()) + '</p>'
+          + tableHtml + '</body></html>');
+        win.document.close();
+        win.focus();
+        setTimeout(function () { win.print(); }, 250);
+        callApi('logRosterExport', { category: view.catLabel, method: '列印 A4', masked: false, count: view.rows.length });
+      };
+
+      // ===== 系統管理分頁（含季度健檢與 AI 健檢包工作台） =====
+      function loadAdminPanel() {
+        Promise.all([
+          callApi('getSystemOptions', {}),
+          callApi('getLockedAccounts', {}),
+          callApi('getAuditLogs', {}),
+          callApi('getQuarterlyReview', {}),
+          state.analyticsData ? Promise.resolve(state.analyticsData) : callApi('getAnalyticsData', {})
+        ]).then(function (arr) {
+          var opts = arr[0] || {};
+          var locked = (arr[1] && arr[1].locked) || [];
+          var logs = (arr[2] && arr[2].logs) || [];
+          var rev = arr[3] || {};
+          if (rev.ok) state.reviewData = rev;
+          if (arr[4] && arr[4].ok) state.analyticsData = arr[4];
+          var area = document.getElementById('adminArea');
+          if (!area) return;
+
+          var th = rev.thresholds || {};
+          var stratRows = (rev.strategies || []).map(function (s) {
+            return '<tr><td><strong>' + esc(s.type) + '</strong></td><td>' + esc(s.caution) + '</td><td>' + esc(s.teachingStrategy) + '</td><td>' + esc(s.clubTip) + '</td></tr>';
+          }).join('');
+          var revLogs = (rev.logs || []).map(function (l) {
+            return '<tr><td class="tabular">' + esc(l.date) + '</td><td>' + esc(l.actor) + '</td><td>' + esc(l.checkedItems) + '</td><td>' + esc(l.summary) + '</td><td class="tabular">' + esc(l.nextDate) + '</td></tr>';
+          }).join('');
+          var reviewCard = '<div class="card anim-surface" style="margin-bottom:16px;border-color:' + (rev.isDue ? 'var(--color-warning-fg)' : 'var(--color-border-hairline)') + ';">'
+            + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">'
+            + '  <div class="layer-title" style="margin:0;">季度健檢與滾動修正（每 ' + esc(rev.cycleDays || 90) + ' 天）</div>'
+            + '  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+            + '    <span class="badge ' + (rev.isDue ? 'badge-warning' : 'badge-success') + '">距上次健檢 ' + esc(rev.daysSince || 0) + ' 天（' + esc(rev.lastDate || '') + '）</span>'
+            + '    <button type="button" class="btn btn-sm" onclick="window._copyAiReviewPack()">一鍵複製 AI 季度健檢包</button>'
+            + '  </div>'
+            + '</div>'
+            + '<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:12px;">'
+            + '  <label><input type="checkbox" class="rv-chk" value="名冊更新"> 名冊與人員更新</label>'
+            + '  <label><input type="checkbox" class="rv-chk" value="門檻校正"> 統計門檻校正</label>'
+            + '  <label><input type="checkbox" class="rv-chk" value="策略庫更新"> 輔導策略庫更新</label>'
+            + '  <label><input type="checkbox" class="rv-chk" value="資安稽核"> 帳號與安全紀錄檢視</label>'
+            + '  <label><input type="checkbox" class="rv-chk" value="跨學期歸檔"> 匯出去識別化研究檔</label>'
+            + '</div>'
+            + '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px;">'
+            + '  <div class="field" style="margin:0;"><label>未點名逾時（分）</label><input id="rvOverdue" class="input tabular" type="number" value="' + esc(th.overdueMin || 15) + '"></div>'
+            + '  <div class="field" style="margin:0;"><label>前往逾時（分）</label><input id="rvGoing" class="input tabular" type="number" value="' + esc(th.goingMin || 10) + '"></div>'
+            + '  <div class="field" style="margin:0;"><label>高風險出席率（%）</label><input id="rvRisk" class="input tabular" type="number" value="' + esc(th.riskRate || 70) + '"></div>'
+            + '  <div class="field" style="margin:0;"><label>連續缺席（週）</label><input id="rvWeeks" class="input tabular" type="number" value="' + esc(th.consecWeeks || 2) + '"></div>'
+            + '</div>'
+            + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+            + '  <input id="rvSummary" class="input" style="flex:1;min-width:220px;" placeholder="輸入本季滾動修正摘要...">'
+            + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._saveQuarterly()">完成並儲存本季健檢</button>'
+            + '</div>'
+            + (revLogs ? '<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>日期</th><th>執行者</th><th>檢核項目</th><th>修正摘要</th><th>下次健檢日</th></tr></thead><tbody>' + revLogs + '</tbody></table></div>' : '')
+            + '</div>'
+            + '<div class="card" style="margin-bottom:16px;"><div class="layer-title">學生輔導策略庫（亦可直接於試算表「策略庫與季度健檢紀錄」編修）</div>'
+            + '<div class="table-wrap"><table><thead><tr><th>行為樣態</th><th>注意事項</th><th>教學策略</th><th>社團端精簡輔導策略（不含個資）</th></tr></thead><tbody>' + stratRows + '</tbody></table></div></div>';
+
+          var clubOpts = (opts.clubs || []).map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '</option>'; }).join('');
+          var lockedHtml = locked.length
+            ? locked.map(function (l) {
+              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--color-border-hairline);">'
+                + '<span>' + esc(l.scope) + '：<strong>' + esc(l.name) + '</strong>（至 ' + esc(l.until) + '）</span>'
+                + '<button type="button" class="btn btn-sm btn-primary" onclick="window._unlockAcc(\'' + (l.scope === '社團老師' ? 'club' : 'staff') + '\',\'' + esc(l.name) + '\')">解除鎖定</button></div>';
+            }).join('')
+            : '<div style="color:var(--color-text-secondary);font-size:13px;">目前沒有被鎖定的帳號</div>';
+
+          var destRows = (opts.destinations || []).slice(0, 20).map(function (d) {
+            return '<tr><td>' + esc(d.className) + ' ' + esc(d.name) + '</td><td>' + esc(d.category) + '</td><td>' + esc(d.unitName) + '</td><td>' + esc(d.days) + '</td><td>' + esc(d.room) + '</td>'
+              + '<td><button type="button" class="btn btn-sm btn-danger-outline" onclick="window._delDest(' + Number(d._row) + ')">移除</button></td></tr>';
+          }).join('');
+          var logRows = logs.slice(0, 25).map(function (l) {
+            return '<tr><td class="tabular">' + esc(l['時間戳記']) + '</td><td>' + esc(l['操作者']) + '</td><td>' + esc(l['動作類型']) + '</td><td>' + esc(l['對象摘要']) + '</td><td>' + esc(l['結果']) + '</td></tr>';
+          }).join('');
+
+          area.innerHTML = reviewCard + ''
+            + '<div class="admin-grid">'
+            + '  <div class="card anim-stagger"' + staggerAttr(0) + '><div class="layer-title">停課日設定（不跳逾時警示）</div>'
+            + '    <div class="field"><label>選擇日期</label><input id="admSuspDate" class="input" type="date" value="' + esc(todayStr()) + '"></div>'
+            + '    <div class="field"><label>範圍</label><select id="admSuspClub" class="select"><option value="">全校停社日</option>' + clubOpts + '</select></div>'
+            + '    <div style="display:flex;gap:8px;"><button type="button" class="btn btn-primary btn-sm" onclick="window._setSusp(true)">設為停課</button><button type="button" class="btn btn-sm" onclick="window._setSusp(false)">取消停課</button></div>'
+            + '    <div style="font-size:12px;color:var(--color-text-secondary);margin-top:8px;">已設定全校停課：' + esc(opts.suspendedDates || '無') + '</div></div>'
+            + '  <div class="card anim-stagger"' + staggerAttr(1) + '><div class="layer-title">帳號解鎖（連續錯誤 7 次鎖定 15 分鐘）</div>' + lockedHtml
+            + '    <hr style="border:none;border-top:1px solid var(--color-border-hairline);margin:14px 0;">'
+            + '    <div class="layer-title">代課老師單日免密碼連結</div>'
+            + '    <div style="display:flex;gap:8px;"><select id="admSubClub" class="select">' + clubOpts + '</select><button type="button" class="btn btn-sm" onclick="window._makeSubLink()">產生連結</button></div>'
+            + '    <div id="admSubOut" style="font-size:12px;color:var(--color-accent-solid);margin-top:6px;word-break:break-all;"></div></div>'
+            + '  <div class="card anim-stagger"' + staggerAttr(2) + '><div class="layer-title">名冊維護與檢查</div>'
+            + '    <div style="display:flex;gap:8px;flex-wrap:wrap;">'
+            + '      <button type="button" class="btn btn-primary btn-sm" onclick="window._runHealth()">執行名冊一致性檢查</button>'
+            + '      <button type="button" class="btn btn-sm" onclick="window._reloadRoster()">重新讀取最新名冊</button></div>'
+            + '    <div id="admHealthOut" style="margin-top:10px;font-size:13px;color:var(--color-text-secondary);"></div></div>'
+            + '  <div class="card anim-stagger"' + staggerAttr(3) + '><div class="layer-title">快速新增校內去向（課後班／學扶／校隊）</div>'
+            + '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+            + '      <input id="ndClass" class="input" placeholder="班級（如 三年一班）">'
+            + '      <input id="ndName" class="input" placeholder="學生姓名">'
+            + '      <input id="ndCat" class="input" placeholder="類別（如 校隊）">'
+            + '      <input id="ndUnit" class="input" placeholder="班別（如 田徑隊）">'
+            + '      <input id="ndDays" class="input" placeholder="星期（如 一、四）">'
+            + '      <input id="ndRoom" class="input" placeholder="教室／分機"></div>'
+            + '    <button type="button" class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="window._addDest()">新增去向紀錄</button></div>'
+            + '</div>'
+            + '<div class="card" style="margin-top:16px;"><div class="layer-title">校內其他去向一覽（前 20 筆，完整編輯亦可直接於試算表操作）</div>'
+            + '<div class="table-wrap"><table><thead><tr><th>學生</th><th>類別</th><th>班別</th><th>星期</th><th>教室／分機</th><th>操作</th></tr></thead><tbody>' + destRows + '</tbody></table></div></div>'
+            + '<div class="card" style="margin-top:16px;"><div class="layer-title">安全稽核紀錄（最近 25 筆）</div>'
+            + '<div class="table-wrap"><table><thead><tr><th>時間</th><th>操作者</th><th>動作</th><th>對象</th><th>結果</th></tr></thead><tbody>' + logRows + '</tbody></table></div></div>';
+        });
+      }
+
+      window._setSusp = function (suspend) {
+        callApi('toggleSuspensionDate', { dateStr: document.getElementById('admSuspDate').value, clubId: document.getElementById('admSuspClub').value, suspend: suspend })
+          .then(function (r) { if (r && r.ok) { showToast('已更新停課設定'); loadAdminPanel(); loadDutyView(true); } });
+      };
+      window._unlockAcc = function (scope, name) {
+        callApi('unlockAccount', { scope: scope, targetName: name }).then(function (r) { if (r && r.ok) { showToast(r.message); loadAdminPanel(); } });
+      };
+      window._makeSubLink = function () {
+        callApi('createSubLink', { clubId: document.getElementById('admSubClub').value, dateStr: todayStr() }).then(function (r) {
+          if (r && r.ok) {
+            document.getElementById('admSubOut').textContent = location.href.split('?')[0] + '?sub=' + r.subToken + '&openExternalBrowser=1';
+            showToast('已產生單日代課連結');
+          }
+        });
+      };
+      window._runHealth = function () {
+        callApi('runRosterHealthCheck', {}).then(function (r) {
+          var box = document.getElementById('admHealthOut');
+          if (!box || !r || !r.ok) return;
+          box.innerHTML = r.issueCount === 0
+            ? '檢查完成（' + esc(r.checkedAt) + '）：全校名冊完全對齊，沒有異常項目。'
+            : '發現 ' + r.issueCount + ' 筆待確認：<br>' + r.issues.map(function (i) { return esc(i.sheet) + ' 第 ' + i.row + ' 列：' + esc(i.detail) + '（' + esc(i.reason) + '）'; }).join('<br>');
+        });
+      };
+      window._reloadRoster = function () { callApi('clearSystemCache', {}).then(function (r) { showToast((r && r.message) || '已重新讀取最新名冊'); }); };
+      window._addDest = function () {
+        callApi('upsertOtherDestination', {
+          item: {
+            className: document.getElementById('ndClass').value.trim(),
+            name: document.getElementById('ndName').value.trim(),
+            category: document.getElementById('ndCat').value.trim(),
+            unitName: document.getElementById('ndUnit').value.trim(),
+            days: document.getElementById('ndDays').value.trim() || '一、二、三、四、五',
+            room: document.getElementById('ndRoom').value.trim(),
+            status: '在籍'
+          }
+        }).then(function (r) {
+          if (r && r.ok) { showToast('已新增校內去向'); loadAdminPanel(); }
+          else showToast((r && r.message) || '請填寫完整欄位');
+        });
+      };
+      window._delDest = function (row) { callApi('deleteOtherDestination', { _row: row }).then(function (r) { if (r && r.ok) { showToast('已移除'); loadAdminPanel(); } }); };
+      window._saveQuarterly = function () {
+        var checked = Array.prototype.slice.call(document.querySelectorAll('.rv-chk:checked')).map(function (c) { return c.value; }).join('、');
+        callApi('saveQuarterlyReview', {
+          checkedItems: checked || '例行健檢',
+          summary: document.getElementById('rvSummary').value.trim(),
+          thresholds: {
+            overdueMin: Number(document.getElementById('rvOverdue').value),
+            goingMin: Number(document.getElementById('rvGoing').value),
+            riskRate: Number(document.getElementById('rvRisk').value),
+            consecWeeks: Number(document.getElementById('rvWeeks').value)
+          }
+        }).then(function (r) {
+          if (r && r.ok) { showToast('已存檔本季健檢紀錄，下次提醒：' + r.nextDate); loadAdminPanel(); }
+        });
+      };
+      window._copyAiReviewPack = function () {
+        if (!window.ClubAnalytics) return;
+        var txt = window.ClubAnalytics.buildAiQuarterlyPrompt(state.analyticsData, state.reviewData, CFG.SCHOOL_NAME);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { showToast('已複製去識別化 AI 健檢包，可直接貼給 AI 分析'); });
+        } else {
+          openModal('複製 AI 季度健檢包', '<textarea class="textarea" rows="12">' + esc(txt) + '</textarea>',
+            '<button type="button" class="btn btn-primary" onclick="window._closeModal()">關閉</button>');
+        }
+      };
+
+      // ===== Modal（含優雅退場動畫） =====
+      function openModal(title, bodyHtml, footerHtml) {
+        document.getElementById('modalRoot').innerHTML = ''
+          + '<div class="modal-backdrop" id="activeModalBackdrop" onclick="if(event.target===this)window._closeModal()">'
+          + '  <div class="modal">'
+          + '    <div class="modal-head"><h3>' + esc(title) + '</h3>'
+          + '      <button type="button" class="btn btn-sm" onclick="window._closeModal()">' + IC.close + '</button></div>'
+          + '    <div>' + bodyHtml + '</div>'
+          + '    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">' + footerHtml + '</div>'
+          + '  </div>'
+          + '</div>';
+      }
+      function closeModal() {
+        var el = document.getElementById('activeModalBackdrop');
+        if (!el) return;
+        el.classList.add('is-closing');
+        setTimeout(function () { document.getElementById('modalRoot').innerHTML = ''; }, EXIT_MS);
+      }
+      window._closeModal = closeModal;
+
+      // ===== 啟動 =====
+      var params = new URLSearchParams(location.search);
+      var subParam = params.get('sub');
+      if (subParam && !IS_DEMO) {
+        callApi('loginSubLink', { subToken: subParam }).then(function (res) {
+          if (res && res.ok) {
+            state.sessionToken = res.sessionToken;
+            state.mode = 'club';
+            state.user = { name: res.teacherName, role: '社團老師' };
+            loadClubView(res.clubs[0].clubId);
+          } else {
+            showToast((res && res.message) || '代課連結已失效');
+            render();
+          }
+        });
+      } else {
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>
