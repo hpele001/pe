@@ -1534,11 +1534,15 @@
         idleTimer: null,
         historyFilters: { startDate: '', endDate: '', clubId: '', className: '', keyword: '', closingReason: '' },
         historyRows: [],
+        historyLoaded: false,
         rosterData: null,
         rosterCat: 'clubs',
         rosterFilters: { club: '', unit: '', weekday: '', grade: '', category: '', keyword: '' },
         analyticsData: null,
         reviewData: null,
+        adminCache: null,
+        studentIndex: null,
+        dutyPollInFlight: false,
         demoDb: IS_DEMO ? createDemoDb() : null
       };
 
@@ -1953,7 +1957,14 @@
         state.clubPickedAbsent = {};
         state.dutyData = null;
         state.dutyStatusFilter = '全部';
+        state.historyRows = [];
+        state.historyLoaded = false;
         state.rosterData = null;
+        state.analyticsData = null;
+        state.reviewData = null;
+        state.adminCache = null;
+        state.studentIndex = null;
+        state.dutyPollInFlight = false;
         state.mode = 'portal';
         state.knownCaseIds = {};
         if (!silent) showToast('已安全登出');
@@ -2320,7 +2331,10 @@
 
       // ===== 3. 值班老師／管理員端 =====
       function loadDutyView(isSilent) {
+        if (isSilent && (state.dutyPollInFlight || document.hidden)) return;
+        state.dutyPollInFlight = true;
         callApi('getDutyDashboard', {}).then(function (res) {
+          state.dutyPollInFlight = false;
           if (!res || !res.ok) { if (!isSilent) showToast((res && res.message) || '讀取中控台失敗'); return; }
           var newFound = false;
           if (state.dutyData) {
@@ -2331,14 +2345,15 @@
           state.knownCaseIds = {};
           (res.cases || []).forEach(function (c) { state.knownCaseIds[c.caseId] = true; });
           state.dutyData = res;
+          if (Array.isArray(res.studentIndex)) state.studentIndex = res.studentIndex;
           if (newFound) playChime();
           if (state.mode === 'staff' && state.dutyTab === 'console') renderStaff();
           if (!state.pollTimer) {
             state.pollTimer = setInterval(function () {
-              if (state.mode === 'staff' && state.dutyTab === 'console') loadDutyView(true);
+              if (state.mode === 'staff' && state.dutyTab === 'console' && !document.hidden) loadDutyView(true);
             }, (res.pollSeconds || 15) * 1000);
           }
-        });
+        }).catch(function () { state.dutyPollInFlight = false; });
       }
 
       function renderStaff() {
@@ -2361,7 +2376,7 @@
               : (state.dutyTab === 'roster' ? buildRosterHtml()
                 : '<div id="adminArea"><div class="empty-state">讀取管理設定中...</div></div>')));
         root.innerHTML = '<div class="container">' + reviewBanner + tabsHtml + bodyHtml + '</div>';
-        if (state.dutyTab === 'admin' && isAdmin) loadAdminPanel();
+        if (state.dutyTab === 'admin' && isAdmin) loadAdminPanel(false);
         if (isAdmin && !state.reviewData) {
           callApi('getQuarterlyReview', {}).then(function (r) {
             if (r && r.ok) { state.reviewData = r; if (r.isDue && state.mode === 'staff' && state.dutyTab !== 'admin') renderStaff(); }
@@ -2373,7 +2388,7 @@
         state.dutyTab = tab;
         renderStaff();
         if (tab === 'analytics' && !state.analyticsData) loadAnalytics();
-        if (tab === 'history') window._searchHistory();
+        if (tab === 'history' && !state.historyLoaded) window._searchHistory();
         if (tab === 'roster' && !state.rosterData) loadRosterDirectory();
       };
       function loadAnalytics() {
@@ -2555,8 +2570,21 @@
       window._toggleSound = function () { state.soundOn = !state.soundOn; renderStaff(); };
       window._manualRefresh = function () { loadDutyView(false); showToast('已更新'); };
       window._patchCase = function (caseId, patch) {
+        var list = (state.dutyData && state.dutyData.cases) || [];
+        var target = list.find(function (x) { return x.caseId === caseId; });
+        if (target && patch) {
+          if (patch.hasOwnProperty('checkedDest')) target.checkedDest = !!patch.checkedDest;
+          if (patch.hasOwnProperty('checkedHomeroom')) target.checkedHomeroom = !!patch.checkedHomeroom;
+          if (patch.hasOwnProperty('checkedAftercare')) target.checkedAftercare = !!patch.checkedAftercare;
+          if (patch.hasOwnProperty('parentStatus')) target.parentStatus = patch.parentStatus;
+          if (patch.hasOwnProperty('foundUnit')) target.foundUnit = patch.foundUnit;
+          if (patch.hasOwnProperty('note')) target.note = patch.note;
+          if (patch.hasOwnProperty('targetStatus')) target.status = patch.targetStatus;
+          if (patch.hasOwnProperty('closingReason')) target.closingReason = patch.closingReason;
+          if (state.mode === 'staff' && state.dutyTab === 'console') renderStaff();
+        }
         callApi('updateTrackingCase', { caseId: caseId, patch: patch }).then(function (res) {
-          if (!res || !res.ok) { showToast((res && res.message) || '儲存失敗'); return; }
+          if (!res || !res.ok) { showToast((res && res.message) || '儲存失敗，已重新整理'); loadDutyView(true); return; }
           loadDutyView(true);
         });
       };
@@ -2632,11 +2660,24 @@
         );
       };
       window._searchLeaveStu = function (q) {
-        callApi('searchStudentsForLeave', { query: q }).then(function (res) {
-          var box = document.getElementById('lvResults');
-          if (!box || !res || !res.ok) return;
-          leaveSearchResults = res.results || [];
+        var box = document.getElementById('lvResults');
+        if (!box) return;
+        var kw = String(q || '').trim();
+        if (!kw) { leaveSearchResults = []; box.innerHTML = ''; return; }
+        if (Array.isArray(state.studentIndex) && state.studentIndex.length > 0) {
+          leaveSearchResults = state.studentIndex.filter(function (s) {
+            return (s.name && s.name.indexOf(kw) !== -1) || (s.className && s.className.indexOf(kw) !== -1);
+          }).slice(0, 20);
           box.innerHTML = leaveSearchResults.map(function (s, idx) {
+            return '<button type="button" class="btn btn-sm" onclick="window._pickLeaveStu(' + idx + ')">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
+          }).join('');
+          return;
+        }
+        callApi('searchStudentsForLeave', { query: kw }).then(function (res) {
+          var b = document.getElementById('lvResults');
+          if (!b || !res || !res.ok) return;
+          leaveSearchResults = res.results || [];
+          b.innerHTML = leaveSearchResults.map(function (s, idx) {
             return '<button type="button" class="btn btn-sm" onclick="window._pickLeaveStu(' + idx + ')">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
           }).join('');
         });
@@ -2747,7 +2788,7 @@
           state.historyFilters.closingReason = document.getElementById('hfReason').value;
         }
         callApi('getTrackingHistory', { filters: state.historyFilters }).then(function (res) {
-          if (res && res.ok) { state.historyRows = res.rows || []; renderStaff(); }
+          if (res && res.ok) { state.historyRows = res.rows || []; state.historyLoaded = true; renderStaff(); }
         });
       };
 
@@ -3014,14 +3055,20 @@
       };
 
       // ===== 系統管理分頁（含季度健檢與 AI 健檢包工作台） =====
-      function loadAdminPanel() {
-        Promise.all([
-          callApi('getSystemOptions', {}),
-          callApi('getLockedAccounts', {}),
-          callApi('getAuditLogs', {}),
-          callApi('getQuarterlyReview', {}),
-          state.analyticsData ? Promise.resolve(state.analyticsData) : callApi('getAnalyticsData', {})
-        ]).then(function (arr) {
+      function loadAdminPanel(force) {
+        var fetchPromise = (!force && state.adminCache)
+          ? Promise.resolve(state.adminCache)
+          : Promise.all([
+              callApi('getSystemOptions', {}),
+              callApi('getLockedAccounts', {}),
+              callApi('getAuditLogs', {}),
+              callApi('getQuarterlyReview', {}),
+              state.analyticsData ? Promise.resolve(state.analyticsData) : callApi('getAnalyticsData', {})
+            ]).then(function (arr) {
+              state.adminCache = arr;
+              return arr;
+            });
+        fetchPromise.then(function (arr) {
           var opts = arr[0] || {};
           var locked = (arr[1] && arr[1].locked) || [];
           var logs = (arr[2] && arr[2].logs) || [];
@@ -3121,10 +3168,10 @@
 
       window._setSusp = function (suspend) {
         callApi('toggleSuspensionDate', { dateStr: document.getElementById('admSuspDate').value, clubId: document.getElementById('admSuspClub').value, suspend: suspend })
-          .then(function (r) { if (r && r.ok) { showToast('已更新停課設定'); loadAdminPanel(); loadDutyView(true); } });
+          .then(function (r) { if (r && r.ok) { showToast('已更新停課設定'); loadAdminPanel(true); loadDutyView(true); } });
       };
       window._unlockAcc = function (scope, name) {
-        callApi('unlockAccount', { scope: scope, targetName: name }).then(function (r) { if (r && r.ok) { showToast(r.message); loadAdminPanel(); } });
+        callApi('unlockAccount', { scope: scope, targetName: name }).then(function (r) { if (r && r.ok) { showToast(r.message); loadAdminPanel(true); } });
       };
       window._makeSubLink = function () {
         callApi('createSubLink', { clubId: document.getElementById('admSubClub').value, dateStr: todayStr() }).then(function (r) {
@@ -3143,7 +3190,7 @@
             : '發現 ' + r.issueCount + ' 筆待確認：<br>' + r.issues.map(function (i) { return esc(i.sheet) + ' 第 ' + i.row + ' 列：' + esc(i.detail) + '（' + esc(i.reason) + '）'; }).join('<br>');
         });
       };
-      window._reloadRoster = function () { callApi('clearSystemCache', {}).then(function (r) { showToast((r && r.message) || '已重新讀取最新名冊'); }); };
+      window._reloadRoster = function () { callApi('clearSystemCache', {}).then(function (r) { state.adminCache = null; state.rosterData = null; state.analyticsData = null; state.reviewData = null; showToast((r && r.message) || '已重新讀取最新名冊'); if (state.dutyTab === 'admin') loadAdminPanel(true); loadDutyView(true); }); };
       window._addDest = function () {
         callApi('upsertOtherDestination', {
           item: {
@@ -3156,11 +3203,11 @@
             status: '在籍'
           }
         }).then(function (r) {
-          if (r && r.ok) { showToast('已新增校內去向'); loadAdminPanel(); }
+          if (r && r.ok) { showToast('已新增校內去向'); state.rosterData = null; loadAdminPanel(true); }
           else showToast((r && r.message) || '請填寫完整欄位');
         });
       };
-      window._delDest = function (row) { callApi('deleteOtherDestination', { _row: row }).then(function (r) { if (r && r.ok) { showToast('已移除'); loadAdminPanel(); } }); };
+      window._delDest = function (row) { callApi('deleteOtherDestination', { _row: row }).then(function (r) { if (r && r.ok) { showToast('已移除'); state.rosterData = null; loadAdminPanel(true); } }); };
       window._saveQuarterly = function () {
         var checked = Array.prototype.slice.call(document.querySelectorAll('.rv-chk:checked')).map(function (c) { return c.value; }).join('、');
         callApi('saveQuarterlyReview', {
@@ -3173,7 +3220,7 @@
             consecWeeks: Number(document.getElementById('rvWeeks').value)
           }
         }).then(function (r) {
-          if (r && r.ok) { showToast('已存檔本季健檢紀錄，下次提醒：' + r.nextDate); loadAdminPanel(); }
+          if (r && r.ok) { showToast('已存檔本季健檢紀錄，下次提醒：' + r.nextDate); loadAdminPanel(true); }
         });
       };
       window._copyAiReviewPack = function () {
