@@ -2979,12 +2979,12 @@
         setTimeout(function () { document.getElementById('drawerRoot').innerHTML = ''; }, EXIT_MS);
       };
 
-      // ===== 中控台：社團進度卡即時點名名單抽屜（A 唯讀檢視 ＋ B 緊急代點名） =====
+      // ===== 中控台：社團進度卡即時點名名單彈窗（A 唯讀檢視 ＋ B 緊急代點名） =====
       window._openClubDutyDrawer = function (clubId) {
         state.clubDrawer = { clubId: clubId, data: null, proxyMode: false, pickedAbsent: {} };
         document.getElementById('drawerRoot').innerHTML = ''
-          + '<div class="drawer-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
-          + '  <div class="drawer"><div class="empty-state">讀取社團即時點名名單中...</div></div></div>';
+          + '<div class="modal-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
+          + '  <div class="modal" style="max-width:720px;width:94vw;max-height:86vh;overflow-y:auto;"><div class="empty-state">讀取社團即時點名名單中...</div></div></div>';
         callApi('getClubRosterForDuty', { clubId: clubId, dateStr: (state.dutyData && state.dutyData.dateStr) || todayStr() }).then(function (res) {
           if (!res || !res.ok) { showToast((res && res.message) || '讀取社團名單失敗'); window._closeDrawer(); return; }
           state.clubDrawer.data = res;
@@ -3053,8 +3053,8 @@
           : '尚未收到今日點名回報';
 
         document.getElementById('drawerRoot').innerHTML = ''
-          + '<div class="drawer-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
-          + '  <div class="drawer">'
+          + '<div class="modal-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
+          + '  <div class="modal" style="max-width:720px;width:94vw;max-height:86vh;overflow-y:auto;">'
           + '    <div class="modal-head">'
           + '      <div><h3 style="margin:0 0 4px;">' + esc(cl.name || '') + ' <span class="badge ' + stBadge + '" style="vertical-align:middle;">' + esc(res.attendanceStatus) + '</span></h3>'
           + '        <div style="font-size:12px;color:var(--color-text-secondary);" class="tabular">' + subMeta + '</div></div>'
