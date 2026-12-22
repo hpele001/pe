@@ -210,6 +210,7 @@
       animation: stagger-rise var(--dur-sm) var(--ease-enter) both;
       animation-delay: calc(var(--stagger-i, 0) * 55ms);
     }
+    .no-anim, .no-anim .anim-surface, .no-anim .anim-stagger { animation: none !important; }
 
     .svg-ic {
       width: 18px;
@@ -1543,6 +1544,9 @@
         adminCache: null,
         studentIndex: null,
         dutyPollInFlight: false,
+        clubPollInFlight: false,
+        lastDutySig: '',
+        lastClubSig: '',
         demoDb: IS_DEMO ? createDemoDb() : null
       };
 
@@ -1965,6 +1969,9 @@
         state.adminCache = null;
         state.studentIndex = null;
         state.dutyPollInFlight = false;
+        state.clubPollInFlight = false;
+        state.lastDutySig = '';
+        state.lastClubSig = '';
         state.mode = 'portal';
         state.knownCaseIds = {};
         if (!silent) showToast('已安全登出');
@@ -2086,18 +2093,35 @@
         });
       };
 
+      function isUserEditingOrModalOpen() {
+        var modal = document.getElementById('modalBackdrop');
+        if (modal && !modal.classList.contains('hidden')) return true;
+        var ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return true;
+        return false;
+      }
+
       // ===== 2. 社團老師端（手機極簡防呆 + 人數視覺比例條） =====
       function loadClubView(clubId) {
         stopPolling();
         callApi('getClubSession', { clubId: clubId || '' }).then(function (res) {
           if (!res || !res.ok) { showToast((res && res.message) || '讀取社團名單失敗'); return; }
           state.clubData = res;
+          state.lastClubSig = JSON.stringify({ st: res.attendanceStatus, sum: res.summary, r: res.roster });
           render();
           state.pollTimer = setInterval(function () {
-            if (state.mode !== 'club') return;
+            if (state.mode !== 'club' || document.hidden || state.clubPollInFlight) return;
+            state.clubPollInFlight = true;
             callApi('getClubSession', { clubId: state.clubData.activeClub.clubId }).then(function (r2) {
-              if (r2 && r2.ok) { state.clubData = r2; renderClub(); }
-            });
+              state.clubPollInFlight = false;
+              if (!r2 || !r2.ok) return;
+              var sig = JSON.stringify({ st: r2.attendanceStatus, sum: r2.summary, r: r2.roster });
+              if (sig === state.lastClubSig) return;
+              state.clubData = r2;
+              state.lastClubSig = sig;
+              if (isUserEditingOrModalOpen()) return;
+              renderClub(true);
+            }).catch(function () { state.clubPollInFlight = false; });
           }, 15000);
         });
       }
@@ -2117,9 +2141,10 @@
           + '</svg>';
       }
 
-      function renderClub() {
+      function renderClub(suppressAnim) {
         var d = state.clubData;
         if (!d) return;
+        var prevScrollY = suppressAnim ? window.scrollY : null;
         var root = document.getElementById('appRoot');
         var club = d.activeClub;
         var pickedCount = Object.keys(state.clubPickedAbsent).length;
@@ -2239,7 +2264,7 @@
         var submitCls = pickedCount > 0 ? 'btn btn-danger btn-lg' : 'btn btn-primary btn-lg';
 
         root.innerHTML = ''
-          + '<div class="club-shell">'
+          + '<div class="club-shell' + (suppressAnim ? ' no-anim' : '') + '">'
           + selectorHtml
           + '  <div class="club-meta anim-surface">'
           + '    <div class="club-head-row">'
@@ -2263,10 +2288,11 @@
           + '<div class="fixed-bottom"><div class="fixed-bottom-inner">'
           + '  <button type="button" class="' + submitCls + '" ' + (d.suspended && d.suspended.suspended ? 'disabled' : '') + ' onclick="window._confirmClubSubmit()">' + submitLabel + '</button>'
           + '</div></div>';
+        if (prevScrollY !== null) window.scrollTo(0, prevScrollY);
       }
 
-      window._setClubView = function (m) { state.clubViewMode = m; renderClub(); };
-      window._setClubFilter = function (f) { state.clubStatusFilter = (state.clubStatusFilter === f ? 'all' : f); renderClub(); };
+      window._setClubView = function (m) { state.clubViewMode = m; renderClub(true); };
+      window._setClubFilter = function (f) { state.clubStatusFilter = (state.clubStatusFilter === f ? 'all' : f); renderClub(true); };
       window._showClubTip = function (studentName, tip) {
         openModal(studentName + ' — 輔導策略', '<p style="font-size:15px;line-height:1.65;">' + esc(tip) + '</p><p style="font-size:12px;color:var(--color-text-secondary);margin-top:12px;">本提示僅含正向課堂引導建議，請結合現場狀況彈性運用。</p>',
           '<button type="button" class="btn btn-primary" onclick="window._closeModal()">我知道了</button>');
@@ -2276,7 +2302,7 @@
       window._toggleAbsent = function (sid) {
         if (state.clubPickedAbsent[sid]) delete state.clubPickedAbsent[sid];
         else state.clubPickedAbsent[sid] = true;
-        renderClub();
+        renderClub(true);
       };
       window._confirmClubSubmit = function () {
         var d = state.clubData;
@@ -2344,10 +2370,17 @@
           }
           state.knownCaseIds = {};
           (res.cases || []).forEach(function (c) { state.knownCaseIds[c.caseId] = true; });
+          var sig = JSON.stringify({ cc: res.clubCards, cs: res.cases, lv: res.leaves });
+          var changed = sig !== state.lastDutySig;
+          state.lastDutySig = sig;
           state.dutyData = res;
           if (Array.isArray(res.studentIndex)) state.studentIndex = res.studentIndex;
           if (newFound) playChime();
-          if (state.mode === 'staff' && state.dutyTab === 'console') renderStaff();
+          if (state.mode === 'staff' && state.dutyTab === 'console') {
+            if (!isSilent || (changed && !isUserEditingOrModalOpen())) {
+              renderStaff(isSilent);
+            }
+          }
           if (!state.pollTimer) {
             state.pollTimer = setInterval(function () {
               if (state.mode === 'staff' && state.dutyTab === 'console' && !document.hidden) loadDutyView(true);
@@ -2356,7 +2389,8 @@
         }).catch(function () { state.dutyPollInFlight = false; });
       }
 
-      function renderStaff() {
+      function renderStaff(suppressAnim) {
+        var prevScrollY = suppressAnim ? window.scrollY : null;
         var isAdmin = state.user && state.user.role === '管理員';
         var root = document.getElementById('appRoot');
         var tabsHtml = ''
@@ -2375,7 +2409,8 @@
             : (state.dutyTab === 'history' ? buildHistoryHtml()
               : (state.dutyTab === 'roster' ? buildRosterHtml()
                 : '<div id="adminArea"><div class="empty-state">讀取管理設定中...</div></div>')));
-        root.innerHTML = '<div class="container">' + reviewBanner + tabsHtml + bodyHtml + '</div>';
+        root.innerHTML = '<div class="container' + (suppressAnim ? ' no-anim' : '') + '">' + reviewBanner + tabsHtml + bodyHtml + '</div>';
+        if (prevScrollY !== null) window.scrollTo(0, prevScrollY);
         if (state.dutyTab === 'admin' && isAdmin) loadAdminPanel(false);
         if (isAdmin && !state.reviewData) {
           callApi('getQuarterlyReview', {}).then(function (r) {
