@@ -1,0 +1,32 @@
+{
+  "id": "/pe/pfps/raincoat/",
+  "name": "彭福國小雨衣歸還系統",
+  "short_name": "彭福國小雨衣歸還系統",
+  "description": "彭福國小學務處愛心雨衣快速借用與歸還催繳管理系統",
+  "start_url": "/pe/pfps/raincoat/",
+  "scope": "/pe/pfps/raincoat/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#1E73C8",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "/pe/pfps/raincoat/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pe/pfps/raincoat/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pe/pfps/raincoat/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
