@@ -1700,14 +1700,18 @@
           return {
             ok: true, dateStr: t, weekday: db.weekday, pollSeconds: CFG.POLL_SECONDS || 15,
             activeTerm: db.termMode && db.termMode !== 'auto' ? db.termMode : (CFG.TERM_LABEL || '115學年度第1學期'),
+            termType: /(寒假|暑假|育樂營|營隊)/.test(db.termMode || '') ? 'camp' : 'semester',
+            isOffTerm: false,
+            nextTerm: null,
             termMode: db.termMode || 'auto',
             termIsManual: !!(db.termMode && db.termMode !== 'auto'),
             termSchedules: db.termSchedules || [
-              { name: '115學年度第1學期', start: '2026-09-21', end: '2027-01-15' },
-              { name: '115寒假', start: '2027-01-21', end: '2027-02-05' },
-              { name: '115學年度第2學期', start: '2027-02-15', end: '2027-06-30' },
-              { name: '115暑假', start: '2027-07-05', end: '2027-08-20' }
+              { name: '115學年度第1學期', start: '2026-09-21', end: '2027-01-15', type: 'semester' },
+              { name: '116寒假育樂營', start: '2027-01-25', end: '2027-01-29', type: 'camp' },
+              { name: '115學年度第2學期', start: '2027-02-15', end: '2027-06-30', type: 'semester' },
+              { name: '116暑假育樂營', start: '2027-07-05', end: '2027-08-20', type: 'camp' }
             ],
+            adminNotice: db.adminNotice || { title: '', content: '', contact: '', introUrl: '', enrollUrl: '' },
             dutyStaffToday: db.dutyOverride ? db.dutyOverride.split(/[、,，\s]+/).filter(Boolean) : ['鄧示範', '王總負'],
             dutyOverrideActive: !!db.dutyOverride,
             clubCards: clubCards, cases: cases, leaves: db.leaves.slice(), closingReasons: CLOSING_REASONS
@@ -1937,19 +1941,26 @@
           return { ok: true };
         }
         if (action === 'getSystemOptions') {
+          var demoScheds = db.termSchedules || [
+            { name: '115學年度第1學期', start: '2026-09-21', end: '2027-01-15', type: 'semester' },
+            { name: '116寒假育樂營', start: '2027-01-25', end: '2027-01-29', type: 'camp' },
+            { name: '115學年度第2學期', start: '2027-02-15', end: '2027-06-30', type: 'semester' },
+            { name: '116暑假育樂營', start: '2027-07-05', end: '2027-08-20', type: 'camp' }
+          ];
           return {
-            ok: true, clubs: db.clubs, classes: Object.keys(db.homerooms),
+            ok: true, clubs: db.clubs, allClubs: db.clubs.map(function (c) { return Object.assign({}, c, { term: CFG.TERM_LABEL || '115學年度第1學期' }); }),
+            classes: Object.keys(db.homerooms),
             suspendedDates: db.suspendedDates.join(','), singleSuspended: db.singleSuspended.join(','),
             destinations: db.destinations.slice(),
             activeTerm: db.termMode && db.termMode !== 'auto' ? db.termMode : (CFG.TERM_LABEL || '115學年度第1學期'),
+            effectiveTerm: db.termMode && db.termMode !== 'auto' ? db.termMode : (CFG.TERM_LABEL || '115學年度第1學期'),
+            termType: /(寒假|暑假|育樂營|營隊)/.test(db.termMode || '') ? 'camp' : 'semester',
+            isOffTerm: false, nextTerm: null,
             termMode: db.termMode || 'auto',
             termIsManual: !!(db.termMode && db.termMode !== 'auto'),
-            termSchedules: db.termSchedules || [
-              { name: '115學年度第1學期', start: '2026-09-21', end: '2027-01-15' },
-              { name: '115寒假', start: '2027-01-21', end: '2027-02-05' },
-              { name: '115學年度第2學期', start: '2027-02-15', end: '2027-06-30' },
-              { name: '115暑假', start: '2027-07-05', end: '2027-08-20' }
-            ],
+            termSchedules: demoScheds,
+            allTerms: demoScheds.map(function (s) { return s.name; }),
+            adminNotice: db.adminNotice || { title: '', content: '', contact: '', introUrl: '', enrollUrl: '' },
             dutyStaffToday: db.dutyOverride ? db.dutyOverride.split(/[、,，\s]+/).filter(Boolean) : ['鄧示範', '王總負'],
             dutyOverrideActive: !!db.dutyOverride
           };
@@ -1958,6 +1969,10 @@
           db.termMode = p.termMode || 'auto';
           db.termSchedules = p.termSchedules || [];
           return { ok: true, termMode: db.termMode, termSchedules: db.termSchedules };
+        }
+        if (action === 'saveAdminNotice') {
+          db.adminNotice = { title: p.title || '', content: p.content || '', contact: p.contact || '', introUrl: p.introUrl || '', enrollUrl: p.enrollUrl || '' };
+          return { ok: true, adminNotice: db.adminNotice };
         }
         if (action === 'setDutyOverride') {
           db.dutyOverride = p.names || '';
@@ -2448,6 +2463,8 @@
           : (d.attendanceStatus === '未點名' ? '全員到齊回報' : '目前皆無新增缺席');
         var submitCls = pickedCount > 0 ? 'btn btn-danger btn-lg' : 'btn btn-primary btn-lg';
 
+        var noticeHtml = buildNoticeBannerHtml(d.adminNotice);
+
         root.innerHTML = ''
           + '<div class="club-shell' + (suppressAnim ? ' no-anim' : '') + '">'
           + selectorHtml
@@ -2459,6 +2476,7 @@
           + kpiDashHtml
           + '    <div class="step-hint-line"><span>輕點學生磚塊標記缺席，確認後按下方按鈕送出</span><span class="tabular">請假專線：' + esc(d.leavePhone || CFG.LEAVE_PHONE) + '</span></div>'
           + '  </div>'
+          + noticeHtml
           + '  <div id="clubNetWarn" class="alert-box alert-warning hidden"></div>'
           + spotlightHtml
           + '  <div class="roster-bar">'
@@ -2702,11 +2720,24 @@
 
         var isAdmin = state.user && state.user.role === '管理員';
         var dutyNames = (d.dutyStaffToday && d.dutyStaffToday.length) ? d.dutyStaffToday.join('、') : '未指派';
+        var termBadgeText = d.isOffTerm
+          ? '非開課空窗期'
+          : (d.activeTerm ? (d.activeTerm + (d.termIsManual ? '｜手動指定' : '')) : '');
         var dutyChip = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:4px;">'
           + '<span class="badge ' + (d.dutyOverrideActive ? 'badge-info' : 'badge-neutral') + '">今日學務處值班：' + esc(dutyNames) + (d.dutyOverrideActive ? '（臨時調班）' : '') + '</span>'
-          + (d.activeTerm ? '<span class="badge badge-neutral">' + esc(d.activeTerm) + (d.termIsManual ? '｜手動指定' : '') + '</span>' : '')
+          + (termBadgeText ? '<span class="badge ' + (d.isOffTerm ? 'badge-warning' : 'badge-neutral') + '">' + esc(termBadgeText) + '</span>' : '')
+          + (!d.isOffTerm && d.termType === 'camp' ? '<span class="badge badge-info">寒暑假營隊模式</span>' : '')
           + (isAdmin ? '<button type="button" class="btn btn-sm" style="padding:3px 10px;font-size:12px;" onclick="window._openDutyOverrideModal()">調整今日值班</button>' : '')
           + '</div>';
+
+        var offTermBanner = d.isOffTerm
+          ? '<div class="alert-box alert-info" style="margin-bottom:14px;">'
+            + '<strong>目前為非社團開課期間</strong>'
+            + (d.nextTerm ? ('｜下一期：<strong>' + esc(d.nextTerm.name) + '</strong>（預計 ' + esc(d.nextTerm.start) + ' 開課）') : '｜尚未排定下一期開課日期')
+            + (isAdmin ? '。如需提前編輯下期名冊或檢查名單，請前往「系統管理」分頁選擇對應期別。' : '。今日無須進行常態社團點名。')
+            + '</div>'
+          : '';
+        var noticeHtml = buildNoticeBannerHtml(d.adminNotice);
 
         return ''
           + '<div class="toolbar-row">'
@@ -2721,6 +2752,8 @@
           + '    <button type="button" class="btn btn-sm" onclick="window._manualRefresh()">' + IC.refresh + ' 立即更新</button>'
           + '  </div>'
           + '</div>'
+          + offTermBanner
+          + noticeHtml
           + overviewHtml
           + '<p class="section-heading">當日社團點名進度</p>'
           + '<div class="lights-grid">' + lightsHtml + '</div>'
@@ -2728,6 +2761,41 @@
           + casesHtml
           + leavesHtml;
       }
+
+      function buildNoticeBannerHtml(n) {
+        if (!n || (!n.title && !n.content && !n.contact && !n.introUrl && !n.enrollUrl)) return '';
+        var links = [];
+        if (n.introUrl) links.push('<a href="' + esc(n.introUrl) + '" target="_blank" rel="noopener" style="color:var(--color-accent-solid);font-weight:600;">社團介紹網站</a>');
+        if (n.enrollUrl) links.push('<a href="' + esc(n.enrollUrl) + '" target="_blank" rel="noopener" style="color:var(--color-accent-solid);font-weight:600;">線上報名入口</a>');
+        return '<details class="card" style="margin-bottom:14px;padding:12px 16px;background:var(--color-bg-subtle);border-left:3px solid var(--color-accent-solid);">'
+          + '<summary style="cursor:pointer;font-size:13px;font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">'
+          + '  <span>行政公告｜' + esc(n.title || '本期社團與諮詢窗口') + (n.contact ? ('（' + esc(n.contact) + '）') : '') + '</span>'
+          + '  <span style="font-size:12px;color:var(--color-text-secondary);font-weight:400;">點擊展開詳情</span>'
+          + '</summary>'
+          + '<div style="margin-top:10px;font-size:13px;line-height:1.65;color:var(--color-text-primary);">'
+          + (n.content ? '<div style="white-space:pre-wrap;margin-bottom:8px;">' + esc(n.content) + '</div>' : '')
+          + (n.contact ? '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:6px;">諮詢窗口：<strong>' + esc(n.contact) + '</strong></div>' : '')
+          + (links.length ? '<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:8px;">' + links.join('｜') + '</div>' : '')
+          + '  <button type="button" class="btn btn-sm" onclick="window._copyAdminNotice()">複製窗口與公告資訊</button>'
+          + '</div></details>';
+      }
+
+      window._copyAdminNotice = function () {
+        var n = (state.dutyData && state.dutyData.adminNotice) || (state.clubData && state.clubData.adminNotice) || {};
+        var lines = [];
+        if (n.title) lines.push(n.title);
+        if (n.content) lines.push(n.content);
+        if (n.contact) lines.push('諮詢窗口：' + n.contact);
+        if (n.introUrl) lines.push('社團介紹：' + n.introUrl);
+        if (n.enrollUrl) lines.push('報名網站：' + n.enrollUrl);
+        var txt = lines.join('\n');
+        if (!txt) { showToast('目前沒有可複製的公告內容'); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { showToast('已複製公告與窗口資訊'); });
+        } else {
+          showToast('請手動選取文字複製');
+        }
+      };
 
       function buildTrackingCardHtml(c, idx) {
         var stBadge = c.status === '已結案'
@@ -2769,26 +2837,42 @@
             + (c.status === '正前往社團' ? '<button type="button" class="btn btn-success btn-sm" onclick="window._closeCase(\'' + esc(c.caseId) + '\',\'已進班-找回\')">代按確認已進班</button>' : '')
             + '<button type="button" class="btn btn-sm" onclick="window._openCloseModal(\'' + esc(c.caseId) + '\')">直接結案</button>';
 
+        var isCamp = state.dutyData && state.dutyData.termType === 'camp';
+        var extTag = fam.externalSchool ? ' <span class="badge badge-info" style="font-size:11px;">外校：' + esc(fam.externalSchool) + '</span>' : '';
+
+        var layersHtml = isCamp
+          ? ('  <div class="layer-box layer-priority"><div class="layer-title">' + IC.phone + ' ① 家長與接送聯絡' + (fam.defaultDismiss ? '（接送：' + esc(fam.defaultDismiss) + '）' : '') + '</div>'
+            + '    <div class="contact-row">' + famBtns + '</div>'
+            + (fam.sibling ? '<div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">同校手足：' + esc(fam.sibling) + '</div>' : '')
+            + (fam.specialNote ? '<div style="font-size:12px;color:var(--color-warning-fg);margin-top:4px;">提醒：' + esc(fam.specialNote) + '</div>' : '')
+            + '  </div>'
+            + ((c.destinations && c.destinations.length) ? ('  <div class="layer-box"><div class="layer-title">' + IC.mapPin + ' ② 今日其他校內去向</div>' + destHtml + '</div>') : ''))
+          : ('  <div class="layer-box layer-priority"><div class="layer-title">' + IC.mapPin + ' ① 今日其他校內去向</div>' + destHtml + '</div>'
+            + '  <div class="layer-box"><div class="layer-title">' + IC.users + ' ② 班導師聯絡</div>' + hrHtml + '</div>'
+            + '  <div class="layer-box"><div class="layer-title">' + IC.phone + ' ③ 家長與安親班聯絡' + (fam.defaultDismiss ? '（平常：' + esc(fam.defaultDismiss) + '）' : '') + '</div>'
+            + '    <div class="contact-row">' + famBtns + '</div>'
+            + (fam.sibling ? '<div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">同校手足：' + esc(fam.sibling) + '</div>' : '')
+            + (fam.specialNote ? '<div style="font-size:12px;color:var(--color-warning-fg);margin-top:4px;">提醒：' + esc(fam.specialNote) + '</div>' : '')
+            + '  </div>');
+
+        var checksHtml = isCamp
+          ? ('    <button type="button" class="check-pill ' + (c.checkedAftercare ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedAftercare:' + (!c.checkedAftercare) + '})">' + (c.checkedAftercare ? IC.check : '') + ' 已聯絡安親班／接送</button>')
+          : ('    <button type="button" class="check-pill ' + (c.checkedDest ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedDest:' + (!c.checkedDest) + '})">' + (c.checkedDest ? IC.check : '') + ' 已聯絡校內去向</button>'
+            + '    <button type="button" class="check-pill ' + (c.checkedHomeroom ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedHomeroom:' + (!c.checkedHomeroom) + '})">' + (c.checkedHomeroom ? IC.check : '') + ' 已聯絡班導師</button>'
+            + '    <button type="button" class="check-pill ' + (c.checkedAftercare ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedAftercare:' + (!c.checkedAftercare) + '})">' + (c.checkedAftercare ? IC.check : '') + ' 已聯絡安親班</button>');
+
         return '<article class="trk-card anim-stagger ' + (c.goingOverdue ? 'trk-overdue' : '') + ' ' + (c.status === '已結案' ? 'trk-closed' : '') + '"' + staggerAttr(idx) + '>'
           + '  <div class="trk-head">'
           + '    <button type="button" class="trk-student-btn" onclick="window._openTrajectory(\'' + esc(c.className) + '\',\'' + esc(c.name) + '\')">'
-          + '      <div class="trk-name">' + esc(c.className) + ' ' + esc(c.name) + (c.seat ? ' <span style="font-size:13px;font-weight:500;color:var(--color-text-secondary);">(' + esc(c.seat) + '號)</span>' : '') + '</div>'
+          + '      <div class="trk-name">' + esc(c.className) + ' ' + esc(c.name) + (c.seat ? ' <span style="font-size:13px;font-weight:500;color:var(--color-text-secondary);">(' + esc(c.seat) + '號)</span>' : '') + extTag + '</div>'
           + '      <div class="trk-sub tabular">' + esc(c.clubName) + '｜已等待 ' + esc(c.waitingMins) + ' 分鐘</div>'
           + '    </button>' + stBadge
           + '  </div>'
           + buildStageRailHtml(c.status)
           + (c.historySummary ? '<div class="trk-history-line">' + esc(c.historySummary) + '</div>' : '')
-          + '  <div class="layer-box layer-priority"><div class="layer-title">' + IC.mapPin + ' ① 今日其他校內去向</div>' + destHtml + '</div>'
-          + '  <div class="layer-box"><div class="layer-title">' + IC.users + ' ② 班導師聯絡</div>' + hrHtml + '</div>'
-          + '  <div class="layer-box"><div class="layer-title">' + IC.phone + ' ③ 家長與安親班聯絡' + (fam.defaultDismiss ? '（平常：' + esc(fam.defaultDismiss) + '）' : '') + '</div>'
-          + '    <div class="contact-row">' + famBtns + '</div>'
-          + (fam.sibling ? '<div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">同校手足：' + esc(fam.sibling) + '</div>' : '')
-          + (fam.specialNote ? '<div style="font-size:12px;color:var(--color-warning-fg);margin-top:4px;">提醒：' + esc(fam.specialNote) + '</div>' : '')
-          + '  </div>'
+          + layersHtml
           + '  <div class="check-grid">'
-          + '    <button type="button" class="check-pill ' + (c.checkedDest ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedDest:' + (!c.checkedDest) + '})">' + (c.checkedDest ? IC.check : '') + ' 已聯絡校內去向</button>'
-          + '    <button type="button" class="check-pill ' + (c.checkedHomeroom ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedHomeroom:' + (!c.checkedHomeroom) + '})">' + (c.checkedHomeroom ? IC.check : '') + ' 已聯絡班導師</button>'
-          + '    <button type="button" class="check-pill ' + (c.checkedAftercare ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedAftercare:' + (!c.checkedAftercare) + '})">' + (c.checkedAftercare ? IC.check : '') + ' 已聯絡安親班</button>'
+          + checksHtml
           + '    <div class="parent-seg">'
           + '      <button type="button" class="' + (c.parentStatus === '未聯絡' ? 'active' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{parentStatus:\'未聯絡\'})">家長未聯絡</button>'
           + '      <button type="button" class="' + (c.parentStatus === '已接通' ? 'active' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{parentStatus:\'已接通\'})">已接通</button>'
@@ -3670,41 +3754,68 @@
 
           var termScheds = opts.termSchedules || [];
           var termMode = opts.termMode || 'auto';
+          var allTerms = opts.allTerms || termScheds.map(function (t) { return t.name; });
+          var curEffectiveTerm = opts.effectiveTerm || opts.activeTerm || CFG.TERM_LABEL || '';
           var termSelectOpts = '<option value="auto"' + (termMode === 'auto' ? ' selected' : '') + '>自動依日期切換（預設）</option>'
             + termScheds.map(function (ts) {
               return '<option value="' + esc(ts.name) + '"' + (termMode === ts.name ? ' selected' : '') + '>' + esc(ts.name) + '（手動指定）</option>';
             }).join('');
           var termRowsHtml = termScheds.map(function (ts) {
-            return '<div class="term-row" style="display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;">'
+            var tp = ts.type || (/(寒假|暑假|育樂營|營隊)/.test(ts.name || '') ? 'camp' : 'semester');
+            return '<div class="term-row" style="display:grid;grid-template-columns:1.2fr 0.9fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;">'
               + '<input class="input tm-name" placeholder="期別名稱" value="' + esc(ts.name) + '">'
+              + '<select class="select tm-type"><option value="semester"' + (tp === 'semester' ? ' selected' : '') + '>學期社團</option><option value="camp"' + (tp === 'camp' ? ' selected' : '') + '>寒暑假營隊</option></select>'
               + '<input class="input tm-start tabular" type="date" value="' + esc(ts.start || '') + '">'
               + '<input class="input tm-end tabular" type="date" value="' + esc(ts.end || '') + '">'
               + '<button type="button" class="btn btn-sm btn-danger-outline" onclick="this.parentElement.remove()">刪</button></div>';
           }).join('');
+          var termBadgeNow = opts.isOffTerm
+            ? ('目前非開課期間' + (opts.nextTerm ? ('｜下期：' + opts.nextTerm.name) : ''))
+            : ('目前啟用：' + (opts.activeTerm || CFG.TERM_LABEL || '') + (opts.termIsManual ? '（手動指定）' : '（自動判定）'));
           var termCard = '<div class="card anim-surface" style="margin-bottom:16px;">'
             + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">'
             + '  <div class="layer-title" style="margin:0;">學期與寒暑假期別管理</div>'
-            + '  <span class="badge badge-info">目前啟用：' + esc(opts.activeTerm || CFG.TERM_LABEL || '') + (opts.termIsManual ? '（手動指定）' : '（自動判定）') + '</span>'
+            + '  <span class="badge ' + (opts.isOffTerm ? 'badge-warning' : 'badge-info') + '">' + esc(termBadgeNow) + '</span>'
             + '</div>'
             + '<div class="field" style="max-width:360px;"><label>切換模式</label><select id="admTermMode" class="select">' + termSelectOpts + '</select></div>'
-            + '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px;">期別清單（名稱｜開始日期｜結束日期）：自動模式將依今日日期帶出對應社團與去向名單。</div>'
+            + '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px;">期別清單（名稱｜模式｜開始日期｜結束日期）：自動模式在兩期空窗日會顯示非開課狀態，不誤跳舊學期警示；營隊模式自動將家長電話與接送方式置頂。</div>'
             + '<div id="admTermRows">' + termRowsHtml + '</div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">'
             + '  <button type="button" class="btn btn-sm" onclick="window._addTermRow()">＋ 新增期別</button>'
             + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._saveTermSettings()">儲存期別設定</button>'
             + '</div></div>';
 
+          var admTermOpts = allTerms.map(function (tn) {
+            return '<option value="' + esc(tn) + '"' + (tn === curEffectiveTerm ? ' selected' : '') + '>' + esc(tn) + '</option>';
+          }).join('');
           var enrollCard = '<div class="card anim-surface" style="margin-bottom:16px;">'
             + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">'
-            + '  <div><div class="layer-title" style="margin:0 0 4px;">社團名冊管理（管理員專用）</div>'
-            + '    <div style="font-size:12px;color:var(--color-text-secondary);">直接線上辦理加人（含同星期撞期提醒）、一鍵轉社、退社（保留分析紀錄）、恢復在籍或徹底刪除誤加列。</div></div>'
+            + '  <div><div class="layer-title" style="margin:0 0 4px;">社團名冊管理（可提前預編下期名冊）</div>'
+            + '    <div style="font-size:12px;color:var(--color-text-secondary);">支援選擇任一期別提前檢視與編修（加人含同時段撞期檢查、轉社、退社、復籍或徹底刪除）。</div></div>'
             + '  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'
-            + '    <select id="admEnrollClubSel" class="select" style="width:auto;min-width:180px;">' + (opts.clubs || []).map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '（週' + esc(c.weekday) + '）</option>'; }).join('') + '</select>'
-            + '    <button type="button" class="btn btn-primary btn-sm" onclick="window._openClubEnrollAdmin(document.getElementById(\'admEnrollClubSel\').value)">開啟名冊管理</button>'
+            + '    <select id="admEnrollTermSel" class="select" style="width:auto;min-width:150px;" onchange="window._syncAdminEnrollClubs()">' + admTermOpts + '</select>'
+            + '    <select id="admEnrollClubSel" class="select" style="width:auto;min-width:170px;">' + (opts.clubs || []).map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '（週' + esc(c.weekday) + '）</option>'; }).join('') + '</select>'
+            + '    <button type="button" class="btn btn-primary btn-sm" onclick="window._openClubEnrollAdmin(document.getElementById(\'admEnrollClubSel\').value, document.getElementById(\'admEnrollTermSel\').value)">開啟名冊管理</button>'
             + '  </div>'
             + '</div></div>';
 
-          area.innerHTML = enrollCard + termCard + reviewCard + ''
+          var an = opts.adminNotice || {};
+          var noticeCard = '<div class="card anim-surface" style="margin-bottom:16px;">'
+            + '<div class="layer-title" style="margin:0 0 6px;">本期行政公告與諮詢窗口（同步顯示於社團老師端與值班中控台）</div>'
+            + '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">留空並儲存即可隱藏公告條。方便老師現場回覆家長報名期限、開課日期與分機窗口。</div>'
+            + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">'
+            + '  <input id="admNoticeTitle" class="input" placeholder="公告標題（如 116寒假營與115-2社團資訊）" value="' + esc(an.title || '') + '">'
+            + '  <input id="admNoticeContact" class="input" placeholder="諮詢窗口（如 學務處 02-8686-6589 分機 704 王老師）" value="' + esc(an.contact || '') + '">'
+            + '</div>'
+            + '<textarea id="admNoticeContent" class="input" rows="2" style="width:100%;margin-bottom:8px;resize:vertical;" placeholder="公告重點（如：寒假育樂營 1/25–1/29、下學期 2/15 起開課，開學後不再另外招生）">' + esc(an.content || '') + '</textarea>'
+            + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">'
+            + '  <input id="admNoticeIntroUrl" class="input" placeholder="社團介紹網址（選填）" value="' + esc(an.introUrl || '') + '">'
+            + '  <input id="admNoticeEnrollUrl" class="input" placeholder="線上報名網址（選填）" value="' + esc(an.enrollUrl || '') + '">'
+            + '</div>'
+            + '<button type="button" class="btn btn-primary btn-sm" onclick="window._saveAdminNotice()">儲存行政公告</button>'
+            + '</div>';
+
+          area.innerHTML = enrollCard + termCard + noticeCard + reviewCard + ''
             + '<div class="admin-grid">'
             + '  <div class="card anim-stagger"' + staggerAttr(0) + '><div class="layer-title">停課日設定（不跳逾時警示）</div>'
             + '    <div class="field"><label>選擇日期</label><input id="admSuspDate" class="input" type="date" value="' + esc(todayStr()) + '"></div>'
@@ -3717,7 +3828,8 @@
             + '    <div style="display:flex;gap:8px;"><select id="admSubClub" class="select">' + clubOpts + '</select><button type="button" class="btn btn-sm" onclick="window._makeSubLink()">產生連結</button></div>'
             + '    <div id="admSubOut" style="font-size:12px;color:var(--color-accent-solid);margin-top:6px;word-break:break-all;"></div></div>'
             + '  <div class="card anim-stagger"' + staggerAttr(2) + '><div class="layer-title">名冊維護與檢查</div>'
-            + '    <div style="display:flex;gap:8px;flex-wrap:wrap;">'
+            + '    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+            + '      <select id="admHealthTermSel" class="select" style="width:auto;min-width:140px;">' + admTermOpts + '</select>'
             + '      <button type="button" class="btn btn-primary btn-sm" onclick="window._runHealth()">執行名冊一致性檢查</button>'
             + '      <button type="button" class="btn btn-sm" onclick="window._reloadRoster()">重新讀取最新名冊</button></div>'
             + '    <div id="admHealthOut" style="margin-top:10px;font-size:13px;color:var(--color-text-secondary);"></div></div>'
@@ -3755,12 +3867,41 @@
         });
       };
       window._runHealth = function () {
-        callApi('runRosterHealthCheck', {}).then(function (r) {
+        var termName = (document.getElementById('admHealthTermSel') || {}).value || '';
+        callApi('runRosterHealthCheck', { termName: termName }).then(function (r) {
           var box = document.getElementById('admHealthOut');
           if (!box || !r || !r.ok) return;
+          var extNote = r.externalCount ? ('（另含 ' + r.externalCount + ' 位外校／跨校生，已具聯絡備援）') : '';
           box.innerHTML = r.issueCount === 0
-            ? '檢查完成（' + esc(r.checkedAt) + '）：全校名冊完全對齊，沒有異常項目。'
-            : '發現 ' + r.issueCount + ' 筆待確認：<br>' + r.issues.map(function (i) { return esc(i.sheet) + ' 第 ' + i.row + ' 列：' + esc(i.detail) + '（' + esc(i.reason) + '）'; }).join('<br>');
+            ? '檢查完成（' + esc(r.termName || '本期') + '｜' + esc(r.checkedAt) + '）：全校名冊完全對齊，沒有異常項目。' + esc(extNote)
+            : '發現 ' + r.issueCount + ' 筆待確認' + esc(extNote) + '：<br>' + r.issues.map(function (i) { return esc(i.sheet) + ' 第 ' + i.row + ' 列：' + esc(i.detail) + '（' + esc(i.reason) + '）'; }).join('<br>');
+        });
+      };
+      window._syncAdminEnrollClubs = function () {
+        var termName = (document.getElementById('admEnrollTermSel') || {}).value || '';
+        var sel = document.getElementById('admEnrollClubSel');
+        var all = (state.adminCache && state.adminCache.opts && state.adminCache.opts.allClubs) || [];
+        if (!sel) return;
+        var filtered = all.filter(function (c) { return !termName || !c.term || c.term === termName || c.term === '全部'; });
+        sel.innerHTML = filtered.length
+          ? filtered.map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '（週' + esc(c.weekday) + '）</option>'; }).join('')
+          : '<option value="">此期別尚無社團</option>';
+      };
+      window._saveAdminNotice = function () {
+        callApi('saveAdminNotice', {
+          title: (document.getElementById('admNoticeTitle') || {}).value || '',
+          contact: (document.getElementById('admNoticeContact') || {}).value || '',
+          content: (document.getElementById('admNoticeContent') || {}).value || '',
+          introUrl: (document.getElementById('admNoticeIntroUrl') || {}).value || '',
+          enrollUrl: (document.getElementById('admNoticeEnrollUrl') || {}).value || ''
+        }).then(function (r) {
+          if (r && r.ok) {
+            showToast('已更新本期行政公告與窗口資訊');
+            state.adminCache = null;
+            loadDutyView(false);
+          } else {
+            showToast((r && r.message) || '儲存失敗');
+          }
         });
       };
       window._reloadRoster = function () { callApi('clearSystemCache', {}).then(function (r) { state.adminCache = null; state.rosterData = null; state.analyticsData = null; state.reviewData = null; showToast((r && r.message) || '已重新讀取最新名冊'); if (state.dutyTab === 'admin') loadAdminPanel(true); loadDutyView(true); }); };
@@ -3811,8 +3952,9 @@
         if (!box) return;
         var row = document.createElement('div');
         row.className = 'term-row';
-        row.style.cssText = 'display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;';
-        row.innerHTML = '<input class="input tm-name" placeholder="期別名稱（如 116寒假）">'
+        row.style.cssText = 'display:grid;grid-template-columns:1.2fr 0.9fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;';
+        row.innerHTML = '<input class="input tm-name" placeholder="期別名稱（如 116寒假育樂營）">'
+          + '<select class="select tm-type"><option value="semester">學期社團</option><option value="camp">寒暑假營隊</option></select>'
           + '<input class="input tm-start tabular" type="date">'
           + '<input class="input tm-end tabular" type="date">'
           + '<button type="button" class="btn btn-sm btn-danger-outline" onclick="this.parentElement.remove()">刪</button>';
@@ -3823,6 +3965,7 @@
         var list = Array.prototype.slice.call(document.querySelectorAll('#admTermRows .term-row')).map(function (el) {
           return {
             name: (el.querySelector('.tm-name').value || '').trim(),
+            type: (el.querySelector('.tm-type') || {}).value || 'semester',
             start: el.querySelector('.tm-start').value || '',
             end: el.querySelector('.tm-end').value || ''
           };
@@ -3842,14 +3985,16 @@
       };
 
       // ===== 管理員專用：社團名冊管理彈窗（加人／退社／轉社／復籍／徹底刪除列） =====
-      window._openClubEnrollAdmin = function (clubId) {
-        state.enrollAdmin = { clubId: clubId || '', data: null, pickedStu: null, searchResults: [] };
+      window._openClubEnrollAdmin = function (clubId, termName) {
+        var tn = termName || (state.enrollAdmin && state.enrollAdmin.termName) || '';
+        state.enrollAdmin = { clubId: clubId || '', termName: tn, data: null, pickedStu: null, searchResults: [] };
         document.getElementById('drawerRoot').innerHTML = ''
           + '<div class="modal-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
           + '  <div class="modal" style="max-width:780px;width:95vw;max-height:88vh;overflow-y:auto;"><div class="empty-state">讀取社團名冊中...</div></div></div>';
-        callApi('getClubEnrollmentAdmin', { clubId: clubId || '' }).then(function (res) {
+        callApi('getClubEnrollmentAdmin', { clubId: clubId || '', termName: tn }).then(function (res) {
           if (!res || !res.ok) { showToast((res && res.message) || '讀取社團名冊失敗'); window._closeDrawer(); return; }
-          state.enrollAdmin.clubId = res.club.clubId;
+          state.enrollAdmin.clubId = (res.club && res.club.clubId) || '';
+          state.enrollAdmin.termName = res.activeTerm || tn;
           state.enrollAdmin.data = res;
           renderClubEnrollAdmin();
         });
@@ -3860,6 +4005,9 @@
         if (!ea || !ea.data) return;
         var res = ea.data;
         var cl = res.club || {};
+        var termOpts = (res.allTerms || [res.activeTerm]).filter(Boolean).map(function (tn) {
+          return '<option value="' + esc(tn) + '"' + (tn === res.activeTerm ? ' selected' : '') + '>' + esc(tn) + '</option>';
+        }).join('');
         var clubOpts = (res.clubs || []).map(function (c) {
           return '<option value="' + esc(c.clubId) + '"' + (c.clubId === cl.clubId ? ' selected' : '') + '>' + esc(c.name) + '（週' + esc(c.weekday) + '）</option>';
         }).join('');
@@ -3897,8 +4045,9 @@
           + '    <div class="modal-head">'
           + '      <div><h3 style="margin:0 0 4px;">社團名冊管理</h3>'
           + '        <div style="font-size:12px;color:var(--color-text-secondary);">目前在籍 ' + (res.active || []).length + ' 人｜已退社 ' + (res.withdrawn || []).length + ' 人（異動會即時同步並留下稽核紀錄）</div></div>'
-          + '      <div style="display:flex;gap:6px;align-items:center;">'
-          + '        <select class="select" style="width:auto;min-width:165px;" onchange="window._openClubEnrollAdmin(this.value)">' + clubOpts + '</select>'
+          + '      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">'
+          + '        <select class="select" style="width:auto;min-width:140px;" onchange="window._openClubEnrollAdmin(\'\', this.value)">' + termOpts + '</select>'
+          + '        <select class="select" style="width:auto;min-width:165px;" onchange="window._openClubEnrollAdmin(this.value, \'' + esc(res.activeTerm || '') + '\')">' + (clubOpts || '<option value="">此期別尚無社團</option>') + '</select>'
           + '        <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button>'
           + '      </div>'
           + '    </div>'
