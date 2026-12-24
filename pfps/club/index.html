@@ -1024,6 +1024,7 @@
       z-index: 60;
       animation: backdrop-in var(--dur-sm) var(--ease-enter) both;
     }
+    #modalRoot .modal-backdrop { z-index: 80; }
     .modal-backdrop.is-closing { animation: backdrop-out var(--dur-panel-exit) var(--ease-exit) both; }
     .modal {
       background: var(--card-bg-hover);
@@ -1208,8 +1209,8 @@
   </header>
 
   <main id="appRoot"></main>
-  <div id="modalRoot"></div>
   <div id="drawerRoot"></div>
+  <div id="modalRoot"></div>
   <div id="toastEl" class="toast hidden"></div>
 
   <script>
