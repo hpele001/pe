@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>體育教學模組認證｜收件即時動態查閱</title>
-  <meta name="description" content="新北市國小健康與體育輔導團專任輔導員專用：即時查詢教師送件、審核進度與一鍵複製回覆訊息。">
+  <title>體育教學模組認證｜收件動態與成效儀表板</title>
+  <meta name="description" content="新北市國小健康與體育輔導團專用：即時查閱教師送件動態，並以圖表、KPI 與數據重點摘要掌握全縣推動成效。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="體育教學模組認證｜收件即時動態查閱">
-  <meta property="og:description" content="專任輔導員手機即開即查：姓名學校快搜、學年度切換、狀態篩選與一鍵複製 LINE 回覆。">
+  <meta property="og:title" content="體育教學模組認證｜收件動態與成效儀表板">
+  <meta property="og:description" content="整合專任輔導員收件查閱與推動成效數據儀表板，即時掌握全縣參與校數、通過率、七大模組分布與審查進度。">
   <meta property="og:locale" content="zh_TW">
   <meta name="theme-color" content="#0B3D91">
 
@@ -18,6 +18,8 @@
       --p-navy-800: #092F70;
       --p-navy-700: #0B3D91;
       --p-navy-600: #1558B0;
+      --p-navy-200: #BFDBFE;
+      --p-navy-100: #DBEAFE;
       --p-navy-50: #EEF4FF;
 
       --p-teal-700: #155E75;
@@ -57,6 +59,7 @@
       --color-brand-solid: var(--p-navy-700);
       --color-brand-hover: var(--p-navy-800);
       --color-brand-accent: var(--p-navy-600);
+      --color-brand-tint: var(--p-navy-100);
       --color-brand-soft: var(--p-navy-50);
 
       --color-bg-page: var(--p-page-bg);
@@ -97,7 +100,7 @@
 
       --radius-sm: 10px;
       --radius-md: 16px;
-      --radius-lg: 24px;
+      --radius-lg: 22px;
 
       --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
       --shadow-md: 0 4px 14px rgba(11, 61, 145, 0.10);
@@ -115,23 +118,29 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* 頂部品牌列 */
     .top-header {
       background: var(--color-bg-surface);
       border-bottom: 1px solid var(--color-border-subtle);
-      padding: 14px 18px;
+      padding: 12px 18px;
       position: sticky;
       top: 0;
       z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .top-header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      box-shadow: var(--shadow-sm);
     }
 
     .header-brand { display: flex; flex-direction: column; }
     .header-tag { font-size: 12px; font-weight: 700; color: var(--color-brand-solid); letter-spacing: 0.4px; margin-bottom: 2px; }
-    .header-title { font-size: 18px; font-weight: 800; color: var(--color-text-primary); display: flex; align-items: center; gap: 6px; }
+    .header-title { font-size: 18px; font-weight: 800; color: var(--color-text-primary); }
 
     .status-pill-live {
       display: inline-flex;
@@ -151,8 +160,102 @@
     .pulse-dot { width: 7px; height: 7px; background: var(--color-status-live-dot); border-radius: 50%; animation: pulse-ring 1.8s infinite ease-out; }
     @keyframes pulse-ring { 0% { transform: scale(0.9); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.5; } 100% { transform: scale(0.9); opacity: 1; } }
 
-    .mobile-container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    /* 主容器（收件動態 600px，成效儀表板桌機自動展寬至 1120px） */
+    .page-container {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 16px;
+      transition: max-width 0.22s ease;
+    }
 
+    .page-container.wide-mode {
+      max-width: 1120px;
+    }
+
+    /* 頂部雙分頁切換列 ＋ 共用學年度切換 */
+    .mode-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tab-switcher {
+      display: inline-flex;
+      background: var(--color-bg-surface);
+      border: 1.5px solid var(--color-border-card);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: var(--shadow-sm);
+      flex: 1 1 260px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      height: 40px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-text-muted);
+      font-size: 14.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { color: var(--color-brand-solid); }
+    .tab-btn.active {
+      background: var(--color-brand-solid);
+      color: var(--color-text-on-brand);
+      box-shadow: 0 2px 8px rgba(11, 61, 145, 0.22);
+    }
+
+    .global-year-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--color-bg-surface);
+      border: 1.5px solid var(--color-border-card);
+      border-radius: 14px;
+      padding: 5px 12px;
+      box-shadow: var(--shadow-sm);
+      flex: 0 1 auto;
+    }
+
+    .global-year-box label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--color-text-secondary);
+      white-space: nowrap;
+    }
+
+    .year-select {
+      height: 36px;
+      padding: 4px 10px;
+      font-size: 14.5px;
+      font-weight: 800;
+      font-family: inherit;
+      color: var(--color-brand-solid);
+      background: var(--color-bg-subtle);
+      border: 1.5px solid var(--color-border-control);
+      border-radius: 9px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .year-select:focus { border-color: var(--color-brand-accent); background: var(--color-bg-surface); }
+
+    /* 更新表單卡片 */
     .hero-sync-card {
       background: linear-gradient(135deg, var(--color-brand-solid) 0%, var(--color-brand-accent) 100%);
       border-radius: var(--radius-md);
@@ -180,7 +283,7 @@
 
     .sync-btn-large {
       width: 100%;
-      height: 52px;
+      height: 50px;
       background: var(--color-bg-surface);
       color: var(--color-brand-solid);
       border: none;
@@ -204,6 +307,12 @@
     @keyframes spin { 100% { transform: rotate(360deg); } }
 
     .sync-hint-text { text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.92); margin-top: 8px; font-weight: 500; }
+
+    /* =================================================================
+       分頁一：收件動態查閱（輔導員日常快查）
+       ================================================================= */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
     .kpi-grid-mobile { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
     .kpi-card-touch {
@@ -230,23 +339,6 @@
     .kpi-revision .kpi-number { color: var(--color-status-warn-solid); }
 
     .search-section { background: var(--color-bg-surface); border: 1.5px solid var(--color-border-card); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
-    .year-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-    .year-row label { font-size: 13px; font-weight: 700; color: var(--color-text-secondary); white-space: nowrap; }
-    .year-select {
-      flex: 1;
-      height: 40px;
-      padding: 6px 12px;
-      font-size: 15px;
-      font-weight: 700;
-      font-family: inherit;
-      color: var(--color-text-primary);
-      background: var(--color-bg-subtle);
-      border: 1.5px solid var(--color-border-control);
-      border-radius: 10px;
-      outline: none;
-    }
-    .year-select:focus { border-color: var(--color-brand-accent); background: var(--color-bg-surface); }
-
     .search-box-mobile { position: relative; margin-bottom: 10px; }
     .search-box-mobile input {
       width: 100%;
@@ -301,7 +393,7 @@
     .count-indicator-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 10px; font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
 
     .cards-flow { display: flex; flex-direction: column; gap: 12px; }
-    .teacher-touch-card { background: var(--color-bg-surface); border: 1.5px solid var(--color-border-card); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow-sm); transition: all 0.2s ease; }
+    .teacher-touch-card { background: var(--color-bg-surface); border: 1.5px solid var(--color-border-card); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow-sm); }
     .card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px; }
     .card-name-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
     .t-name { font-size: 19px; font-weight: 800; color: var(--color-text-primary); }
@@ -343,6 +435,337 @@
     }
     .btn-line-reply:active { transform: scale(0.97); background: var(--color-border-subtle); }
 
+    /* =================================================================
+       分頁二：成效儀表板（6 大 KPI ＋ 確定性數據重點摘要 ＋ 5 張原生圖表）
+       ================================================================= */
+    .exec-banner {
+      background: linear-gradient(135deg, var(--color-brand-solid) 0%, var(--color-brand-accent) 100%);
+      color: var(--color-text-on-brand);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .exec-banner h2 {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .exec-banner-sub {
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.92);
+      margin-top: 4px;
+    }
+
+    .exec-meta-badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* 6 大 KPI 數據看板 */
+    .exec-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .exec-kpi-card {
+      background: var(--color-bg-surface);
+      border: 1.5px solid var(--color-border-card);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .exec-kpi-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--color-text-muted);
+    }
+
+    .exec-kpi-val {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.1;
+      font-feature-settings: "tnum";
+      color: var(--color-brand-solid);
+    }
+
+    .exec-kpi-val.pass { color: var(--color-status-pass-solid); }
+    .exec-kpi-val.info { color: var(--color-status-info-solid); }
+    .exec-kpi-val.warn { color: var(--color-status-warn-solid); }
+
+    .exec-kpi-unit {
+      font-size: 14px;
+      font-weight: 700;
+      margin-left: 3px;
+      color: var(--color-text-muted);
+    }
+
+    .exec-kpi-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+    }
+
+    .kpi-meter {
+      width: 100%;
+      height: 7px;
+      background: var(--color-bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .kpi-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--color-brand-solid);
+      transition: width 0.35s ease;
+    }
+    .kpi-meter-fill.pass { background: var(--color-status-pass-solid); }
+    .kpi-meter-fill.info { background: var(--color-status-info-solid); }
+    .kpi-meter-fill.warn { background: var(--color-status-warn-solid); }
+
+    /* 數據重點摘要卡（100% 規則運算，零虛構） */
+    .insights-card {
+      background: var(--color-bg-surface);
+      border: 1.5px solid var(--color-brand-solid);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .panel-card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--color-brand-solid);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .panel-card-note {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+    }
+
+    .insights-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .insight-item {
+      background: var(--color-bg-subtle);
+      border: 1px solid var(--color-border-subtle);
+      border-left: 4px solid var(--color-brand-solid);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--color-text-secondary);
+    }
+
+    .insight-item.pass { border-left-color: var(--color-status-pass-solid); }
+    .insight-item.info { border-left-color: var(--color-status-info-solid); }
+    .insight-item.warn { border-left-color: var(--color-status-warn-solid); }
+
+    .insight-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--color-brand-solid);
+      margin-bottom: 4px;
+    }
+    .insight-item.pass .insight-tag { color: var(--color-status-pass-text); }
+    .insight-item.info .insight-tag { color: var(--color-status-info-text); }
+    .insight-item.warn .insight-tag { color: var(--color-status-warn-text); }
+
+    .insight-item strong {
+      color: var(--color-text-primary);
+      font-weight: 800;
+    }
+
+    /* 5 張圖表雙欄響應式網格 */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .chart-card {
+      background: var(--color-bg-surface);
+      border: 1.5px solid var(--color-border-card);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chart-card.full-span {
+      grid-column: 1 / -1;
+    }
+
+    /* 圖表 1：審查進度漏斗 */
+    .funnel-list { display: flex; flex-direction: column; gap: 12px; }
+    .funnel-row { display: flex; flex-direction: column; gap: 5px; }
+    .funnel-label-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; }
+    .funnel-stage-name { font-weight: 800; color: var(--color-text-primary); }
+    .funnel-stage-num { font-weight: 800; color: var(--color-text-secondary); font-feature-settings: "tnum"; }
+    .funnel-track { width: 100%; height: 26px; background: var(--color-bg-muted); border-radius: 8px; overflow: hidden; }
+    .funnel-bar {
+      height: 100%;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--color-text-on-brand);
+      min-width: 0;
+      transition: width 0.35s ease;
+    }
+
+    /* 圖表 2：七大模組橫條圖 */
+    .module-bars { display: flex; flex-direction: column; gap: 11px; }
+    .mod-bar-row { display: flex; flex-direction: column; gap: 4px; }
+    .mod-bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13.5px; }
+    .mod-bar-name { font-weight: 700; color: var(--color-text-primary); }
+    .mod-bar-name.zero { color: var(--color-text-muted); }
+    .mod-bar-stat { font-size: 12.5px; font-weight: 700; color: var(--color-text-muted); font-feature-settings: "tnum"; white-space: nowrap; }
+    .mod-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background: var(--color-bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mod-track.zero {
+      background: transparent;
+      border: 1.5px dashed var(--color-border-card);
+    }
+    .mod-fill-total {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: var(--color-brand-tint);
+      border-radius: 999px;
+    }
+    .mod-fill-pass {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: var(--color-brand-solid);
+      border-radius: 999px;
+    }
+    .mod-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-text-muted);
+      margin-bottom: 10px;
+    }
+    .legend-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+
+    /* 圖表 3：授課年段甜甜圈圓環 */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding: 6px 0;
+    }
+    .donut-legend { display: flex; flex-direction: column; gap: 10px; min-width: 180px; flex: 1; }
+    .donut-legend-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; padding: 6px 10px; background: var(--color-bg-subtle); border-radius: 8px; }
+    .donut-legend-left { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--color-text-primary); }
+    .donut-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+    .donut-legend-val { font-weight: 800; color: var(--color-text-secondary); font-feature-settings: "tnum"; }
+
+    /* 圖表 4：送件月份成長趨勢 */
+    .trend-svg-wrap { width: 100%; overflow-x: auto; }
+
+    /* 圖表 5：各校參與與通過排行表（零教師姓名、點擊帶入收件動態） */
+    .school-table-wrap { width: 100%; overflow-x: auto; }
+    .school-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .school-table th {
+      text-align: left;
+      padding: 10px 10px;
+      background: var(--color-bg-subtle);
+      color: var(--color-text-secondary);
+      font-weight: 800;
+      border-bottom: 1.5px solid var(--color-border-card);
+      white-space: nowrap;
+    }
+    .school-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--color-border-subtle);
+      vertical-align: middle;
+    }
+    .school-table tr:last-child td { border-bottom: none; }
+    .school-rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--color-bg-muted);
+      color: var(--color-text-secondary);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .school-rank.top { background: var(--color-brand-soft); color: var(--color-brand-solid); }
+    .school-name-cell { font-weight: 800; color: var(--color-text-primary); }
+    .school-mini-track { width: 120px; max-width: 100%; height: 10px; background: var(--color-bg-muted); border-radius: 999px; overflow: hidden; }
+    .school-mini-fill { height: 100%; background: var(--color-status-pass-solid); border-radius: 999px; }
+    .school-drill-btn {
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--color-border-control);
+      background: var(--color-bg-surface);
+      color: var(--color-brand-solid);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .school-drill-btn:hover { background: var(--color-brand-soft); border-color: var(--color-brand-solid); }
+
+    /* 骨架屏與空狀態 */
     .skeleton-box { background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); padding: 18px; margin-bottom: 12px; animation: pulse-card 1.5s infinite ease-in-out; }
     .sk-bar { height: 16px; background: var(--color-border-subtle); border-radius: 6px; margin-bottom: 10px; }
     @keyframes pulse-card { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
@@ -374,117 +797,232 @@
       text-overflow: ellipsis;
     }
     .floating-toast.visible { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 820px) {
+      .exec-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .insights-list { grid-template-columns: 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .header-title { font-size: 16px; }
+      .exec-kpi-val { font-size: 25px; }
+      .school-mini-track { width: 70px; }
+    }
   </style>
 </head>
 <body>
 
   <header class="top-header">
-    <div class="header-brand">
-      <span class="header-tag">新北市國小體育教學模組</span>
-      <h1 class="header-title">體育教學模組認證｜收件即時動態查閱</h1>
-    </div>
-    <div class="status-pill-live">
-      <div class="pulse-dot"></div>
-      <span>已連線</span>
+    <div class="top-header-inner">
+      <div class="header-brand">
+        <span class="header-tag">新北市國小體育教學模組</span>
+        <h1 class="header-title">體育教學模組認證｜收件動態與成效儀表板</h1>
+      </div>
+      <div class="status-pill-live">
+        <div class="pulse-dot"></div>
+        <span>已連線</span>
+      </div>
     </div>
   </header>
 
-  <main class="mobile-container">
+  <main id="pageContainer" class="page-container">
 
-    <section class="hero-sync-card">
-      <div class="sync-card-info">
-        <span id="autoSyncStatusText">收件名單已與表單連線</span>
-        <span id="lastUpdatedLabel">最後更新：--:--</span>
+    <!-- 雙分頁切換 ＋ 共用學年度切換 -->
+    <div class="mode-toolbar">
+      <div class="tab-switcher" role="tablist" aria-label="功能分頁切換">
+        <button type="button" id="tabBtnInbox" class="tab-btn active" role="tab" aria-selected="true" onclick="switchMainTab('inbox')">
+          📋 收件動態
+        </button>
+        <button type="button" id="tabBtnDashboard" class="tab-btn" role="tab" aria-selected="false" onclick="switchMainTab('dashboard')">
+          📊 成效儀表板
+        </button>
       </div>
-      <button type="button" class="sync-btn-large" id="mainSyncBtn" onclick="triggerManualSync()">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-        </svg>
-        <span id="mainSyncBtnLabel">🔄 取得最新表單送件</span>
-      </button>
-      <div class="sync-hint-text">💡 開啟畫面會立即顯示收件名單，若有老師剛送出表單可按上方按鈕立即更新</div>
-    </section>
 
-    <section class="kpi-grid-mobile">
-      <button type="button" class="kpi-card-touch kpi-total active" onclick="applyStatusFilter('ALL')">
-        <div class="kpi-title"><span>總收件數</span><span>📋</span></div>
-        <div class="kpi-number" id="kpiTotal">--</div>
-      </button>
-
-      <button type="button" class="kpi-card-touch kpi-pass" onclick="applyStatusFilter('通過')">
-        <div class="kpi-title"><span>審查通過</span><span>🟢</span></div>
-        <div class="kpi-number" id="kpiPass">--</div>
-      </button>
-
-      <button type="button" class="kpi-card-touch kpi-review" onclick="applyStatusFilter('進行中')">
-        <div class="kpi-title"><span>審查／待審中</span><span>🔵</span></div>
-        <div class="kpi-number" id="kpiReview">--</div>
-      </button>
-
-      <button type="button" class="kpi-card-touch kpi-revision" onclick="applyStatusFilter('補件')">
-        <div class="kpi-title"><span>需補件修正</span><span>🟠</span></div>
-        <div class="kpi-number" id="kpiRevision">--</div>
-      </button>
-    </section>
-
-    <section class="search-section">
-      <div class="year-row">
-        <label for="yearFilterSelect">📅 顯示學年度</label>
+      <div class="global-year-box">
+        <label for="yearFilterSelect">📅 學年度</label>
         <select id="yearFilterSelect" class="year-select" onchange="handleYearChange()">
           <option value="ALL">全部學年度</option>
         </select>
       </div>
+    </div>
 
-      <div class="search-box-mobile">
-        <svg class="search-ico" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+    <!-- ===========================================================
+         分頁一：收件動態（專任輔導員日常電話秒查）
+         =========================================================== -->
+    <div id="panelInbox" class="tab-panel active">
+
+      <section class="hero-sync-card">
+        <div class="sync-card-info">
+          <span id="autoSyncStatusText">收件名單已與表單連線</span>
+          <span id="lastUpdatedLabel">最後更新：--:--</span>
+        </div>
+        <button type="button" class="sync-btn-large" id="mainSyncBtn" onclick="triggerManualSync()">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+          </svg>
+          <span id="mainSyncBtnLabel">🔄 取得最新表單送件</span>
+        </button>
+        <div class="sync-hint-text">💡 開啟畫面會立即顯示收件名單，若有老師剛送出表單可按上方按鈕立即更新</div>
+      </section>
+
+      <section class="kpi-grid-mobile">
+        <button type="button" class="kpi-card-touch kpi-total active" onclick="applyStatusFilter('ALL')">
+          <div class="kpi-title"><span>總收件數</span><span>📋</span></div>
+          <div class="kpi-number" id="kpiTotal">--</div>
+        </button>
+
+        <button type="button" class="kpi-card-touch kpi-pass" onclick="applyStatusFilter('通過')">
+          <div class="kpi-title"><span>審查通過</span><span>🟢</span></div>
+          <div class="kpi-number" id="kpiPass">--</div>
+        </button>
+
+        <button type="button" class="kpi-card-touch kpi-review" onclick="applyStatusFilter('進行中')">
+          <div class="kpi-title"><span>審查／待審中</span><span>🔵</span></div>
+          <div class="kpi-number" id="kpiReview">--</div>
+        </button>
+
+        <button type="button" class="kpi-card-touch kpi-revision" onclick="applyStatusFilter('補件')">
+          <div class="kpi-title"><span>需補件修正</span><span>🟠</span></div>
+          <div class="kpi-number" id="kpiRevision">--</div>
+        </button>
+      </section>
+
+      <section class="search-section">
+        <div class="search-box-mobile">
+          <svg class="search-ico" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          <input
+            type="text"
+            id="mobileSearchInput"
+            placeholder="搜尋教師姓名、學校或模組（例：王大明、板橋國小）"
+            autocomplete="off"
+            oninput="handleSearchChange()"
+          >
+          <button type="button" id="clearBtnMobile" class="clear-search-btn" onclick="clearSearchMobile()" aria-label="清除搜尋">✕</button>
+        </div>
+
+        <div class="filter-pills-scroll">
+          <button type="button" class="pill-touch active" data-filter="ALL" onclick="applyStatusFilter('ALL')">全部名冊</button>
+          <button type="button" class="pill-touch" data-filter="通過" onclick="applyStatusFilter('通過')">🟢 審查通過</button>
+          <button type="button" class="pill-touch" data-filter="進行中" onclick="applyStatusFilter('進行中')">🔵 審查／待審</button>
+          <button type="button" class="pill-touch" data-filter="待初審" onclick="applyStatusFilter('待初審')">⚪ 待初審</button>
+          <button type="button" class="pill-touch" data-filter="補件" onclick="applyStatusFilter('補件')">🟠 需補件</button>
+          <button type="button" class="pill-touch" data-filter="未通過" onclick="applyStatusFilter('未通過')">🔴 未通過</button>
+        </div>
+      </section>
+
+      <div class="count-indicator-bar">
+        <span id="filteredCountText">正在載入名單...</span>
+        <span id="activeFilterBadge">篩選：全部</span>
+      </div>
+
+      <div id="skeletonMobile">
+        <div class="skeleton-box">
+          <div class="sk-bar" style="width: 45%;"></div>
+          <div class="sk-bar" style="width: 75%;"></div>
+          <div class="sk-bar" style="width: 100%;"></div>
+        </div>
+        <div class="skeleton-box">
+          <div class="sk-bar" style="width: 50%;"></div>
+          <div class="sk-bar" style="width: 70%;"></div>
+          <div class="sk-bar" style="width: 95%;"></div>
+        </div>
+      </div>
+
+      <div id="cardsFlowContainer" class="cards-flow" style="display: none;"></div>
+
+      <div id="emptyViewMobile" class="empty-prompt" style="display: none;">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
         </svg>
-        <input
-          type="text"
-          id="mobileSearchInput"
-          placeholder="搜尋教師姓名、學校或模組（例：王大明、板橋國小）"
-          autocomplete="off"
-          oninput="handleSearchChange()"
-        >
-        <button type="button" id="clearBtnMobile" class="clear-search-btn" onclick="clearSearchMobile()" aria-label="清除搜尋">✕</button>
+        <div style="font-size: 16px; font-weight: 800; color: var(--color-text-primary); margin-bottom: 4px;">查無符合的送件資料</div>
+        <p style="font-size: 13.5px;">請確認姓名、學校、學年度或上方狀態篩選條件。</p>
       </div>
 
-      <div class="filter-pills-scroll">
-        <button type="button" class="pill-touch active" data-filter="ALL" onclick="applyStatusFilter('ALL')">全部名冊</button>
-        <button type="button" class="pill-touch" data-filter="通過" onclick="applyStatusFilter('通過')">🟢 審查通過</button>
-        <button type="button" class="pill-touch" data-filter="進行中" onclick="applyStatusFilter('進行中')">🔵 審查／待審</button>
-        <button type="button" class="pill-touch" data-filter="待初審" onclick="applyStatusFilter('待初審')">⚪ 待初審</button>
-        <button type="button" class="pill-touch" data-filter="補件" onclick="applyStatusFilter('補件')">🟠 需補件</button>
-        <button type="button" class="pill-touch" data-filter="未通過" onclick="applyStatusFilter('未通過')">🔴 未通過</button>
-      </div>
-    </section>
-
-    <div class="count-indicator-bar">
-      <span id="filteredCountText">正在載入名單...</span>
-      <span id="activeFilterBadge">篩選：全部</span>
     </div>
 
-    <div id="skeletonMobile">
-      <div class="skeleton-box">
-        <div class="sk-bar" style="width: 45%;"></div>
-        <div class="sk-bar" style="width: 75%;"></div>
-        <div class="sk-bar" style="width: 100%;"></div>
-      </div>
-      <div class="skeleton-box">
-        <div class="sk-bar" style="width: 50%;"></div>
-        <div class="sk-bar" style="width: 70%;"></div>
-        <div class="sk-bar" style="width: 95%;"></div>
-      </div>
-    </div>
+    <!-- ===========================================================
+         分頁二：成效儀表板（6 大 KPI ＋ 數據重點摘要 ＋ 5 張圖表）
+         =========================================================== -->
+    <div id="panelDashboard" class="tab-panel">
 
-    <div id="cardsFlowContainer" class="cards-flow" style="display: none;"></div>
+      <section class="exec-banner">
+        <div>
+          <h2 id="execBannerTitle">新北市體育教學模組認證｜推動成效數據看板</h2>
+          <div class="exec-banner-sub" id="execBannerSub">所有數據、圖表與重點摘要均直接依最新收件統計即時呈現</div>
+        </div>
+        <div class="exec-meta-badge" id="execUpdatedBadge">統計時間：載入中...</div>
+      </section>
 
-    <div id="emptyViewMobile" class="empty-prompt" style="display: none;">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-      </svg>
-      <div style="font-size: 16px; font-weight: 800; color: var(--color-text-primary); margin-bottom: 4px;">查無符合的送件資料</div>
-      <p style="font-size: 13.5px;">請確認姓名、學校、學年度或上方狀態篩選條件。</p>
+      <!-- 6 大核心 KPI 數據看板 -->
+      <section id="execKpiGrid" class="exec-kpi-grid"></section>
+
+      <!-- 確定性數據重點摘要（純數據運算，無任何虛構推論） -->
+      <section class="insights-card">
+        <div class="panel-card-header">
+          <div class="panel-card-title">📌 數據重點摘要</div>
+          <div class="panel-card-note" id="insightsScopeNote">完全依上方統計數據即時彙整</div>
+        </div>
+        <div id="execInsightsList" class="insights-list"></div>
+      </section>
+
+      <!-- 5 大圖表區 -->
+      <section class="charts-grid">
+
+        <!-- 圖表 1：審查進度漏斗圖 -->
+        <div class="chart-card">
+          <div class="panel-card-header">
+            <div class="panel-card-title">🔽 審查與發證流程漏斗</div>
+            <div class="panel-card-note">掌握各階段推進與卡關情形</div>
+          </div>
+          <div id="chartFunnel" class="funnel-list"></div>
+        </div>
+
+        <!-- 圖表 3：授課年段分布圖 -->
+        <div class="chart-card">
+          <div class="panel-card-header">
+            <div class="panel-card-title">🎯 實作授課年段分布</div>
+            <div class="panel-card-note">國小低、中、高年級實作比例</div>
+          </div>
+          <div id="chartTarget" class="donut-wrap"></div>
+        </div>
+
+        <!-- 圖表 2：七大教學模組分布圖 -->
+        <div class="chart-card">
+          <div class="panel-card-header">
+            <div class="panel-card-title">🏅 七大教學模組送件與通過分布</div>
+            <div class="panel-card-note">含尚未有送件之空白模組標記</div>
+          </div>
+          <div class="mod-legend">
+            <span><span class="legend-swatch" style="background: var(--color-brand-solid);"></span>已審查通過</span>
+            <span><span class="legend-swatch" style="background: var(--color-brand-tint);"></span>送件總數</span>
+            <span><span class="legend-swatch" style="border: 1.5px dashed var(--color-border-card); background: transparent;"></span>尚無送件</span>
+          </div>
+          <div id="chartModules" class="module-bars"></div>
+        </div>
+
+        <!-- 圖表 4：送件月份成長趨勢圖 -->
+        <div class="chart-card">
+          <div class="panel-card-header">
+            <div class="panel-card-title">📈 送件月份成長趨勢</div>
+            <div class="panel-card-note">柱狀為單月新增・折線為累計件數</div>
+          </div>
+          <div id="chartTrend" class="trend-svg-wrap"></div>
+        </div>
+
+        <!-- 圖表 5：各校參與與通過排行表（零教師個資暴露） -->
+        <div class="chart-card full-span">
+          <div class="panel-card-header">
+            <div class="panel-card-title">🏫 各校參與與通過統計排行</div>
+            <div class="panel-card-note" id="schoolTableNote">僅呈現校級彙總統計；點選右側「查看名單」可切回查閱該校明細</div>
+          </div>
+          <div id="chartSchools" class="school-table-wrap"></div>
+        </div>
+
+      </section>
+
     </div>
 
   </main>
@@ -495,11 +1033,22 @@
 
   <script>
     const GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby5uEGKArm-QLPNt3KOeWQ5pk_QMJwSlUPPPOncW5-tphd6sXwQuzCHBzJ4DVB-5b6O/exec';
+    const OFFICIAL_MODULES = [
+      '球類教學模組',
+      '田徑教學模組',
+      '動作教育教學模組',
+      '舞蹈教學模組',
+      '體操教學模組',
+      '民俗性運動教學模組',
+      '防衛性運動教學模組'
+    ];
 
     let dataset = [];
+    let activeTab = 'inbox';
     let activeFilter = 'ALL';
     let selectedYear = 'ALL';
     let searchKeyword = '';
+    let lastSyncDisplay = '--:--';
     let isSyncing = false;
     let toastTimer = null;
 
@@ -514,8 +1063,32 @@
     }
 
     window.addEventListener('DOMContentLoaded', function() {
+      // 支援 ?tab=dashboard 或 #dashboard 直接進入成效儀表板
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = (params.get('tab') || window.location.hash.replace('#', '')).toLowerCase();
+      if (tabParam === 'dashboard' || tabParam === 'report' || tabParam === 'kpi') {
+        switchMainTab('dashboard');
+      }
       loadFastThenBackgroundCheck();
     });
+
+    function switchMainTab(tabName) {
+      activeTab = (tabName === 'dashboard') ? 'dashboard' : 'inbox';
+      const isDash = activeTab === 'dashboard';
+
+      document.getElementById('tabBtnInbox').classList.toggle('active', !isDash);
+      document.getElementById('tabBtnInbox').setAttribute('aria-selected', String(!isDash));
+      document.getElementById('tabBtnDashboard').classList.toggle('active', isDash);
+      document.getElementById('tabBtnDashboard').setAttribute('aria-selected', String(isDash));
+
+      document.getElementById('panelInbox').classList.toggle('active', !isDash);
+      document.getElementById('panelDashboard').classList.toggle('active', isDash);
+      document.getElementById('pageContainer').classList.toggle('wide-mode', isDash);
+
+      if (isDash) {
+        renderExecutiveDashboard();
+      }
+    }
 
     async function loadFastThenBackgroundCheck() {
       const autoText = document.getElementById('autoSyncStatusText');
@@ -545,9 +1118,7 @@
       try {
         const res = await callBackend('getMentorDashboardData', { forceSync: true, isBackgroundAuto: true });
         if (res && res.success) {
-          if (res.lastSyncTime) {
-            document.getElementById('lastUpdatedLabel').innerText = '最後更新：' + res.lastSyncTime;
-          }
+          if (res.lastSyncTime) updateLastSyncLabels(res.lastSyncTime);
           if (res.changed && Array.isArray(res.records)) {
             applyServerPayload(res, false);
             if (res.syncMessage) triggerToast('✅ ' + res.syncMessage);
@@ -599,15 +1170,21 @@
       }
     }
 
+    function updateLastSyncLabels(timeStr) {
+      lastSyncDisplay = timeStr || '--:--';
+      document.getElementById('lastUpdatedLabel').innerText = '最後更新：' + lastSyncDisplay;
+      document.getElementById('execUpdatedBadge').innerText = '統計時間：' + lastSyncDisplay;
+    }
+
     function applyServerPayload(res, isFirstLoad) {
       dataset = res.records || [];
       populateYearSelector(res.availableYears || [], res.currentAcademicYear, isFirstLoad);
-      if (res.lastSyncTime) {
-        document.getElementById('lastUpdatedLabel').innerText = '最後更新：' + res.lastSyncTime;
-      }
+      if (res.lastSyncTime) updateLastSyncLabels(res.lastSyncTime);
+
       document.getElementById('skeletonMobile').style.display = 'none';
       document.getElementById('cardsFlowContainer').style.display = 'flex';
       renderMobileCards();
+      renderExecutiveDashboard();
     }
 
     function populateYearSelector(years, currentYear, isFirstLoad) {
@@ -631,11 +1208,21 @@
       sel.value = selectedYear;
     }
 
+    function getYearScopedRecords() {
+      return selectedYear === 'ALL'
+        ? dataset
+        : dataset.filter(function(item) { return item.academicYear === selectedYear; });
+    }
+
     function handleYearChange() {
       selectedYear = document.getElementById('yearFilterSelect').value;
       renderMobileCards();
+      renderExecutiveDashboard();
     }
 
+    /* =================================================================
+       分頁一：收件動態邏輯
+       ================================================================= */
     function handleSearchChange() {
       const input = document.getElementById('mobileSearchInput');
       const clearBtn = document.getElementById('clearBtnMobile');
@@ -649,6 +1236,16 @@
       document.getElementById('clearBtnMobile').style.display = 'none';
       searchKeyword = '';
       renderMobileCards();
+    }
+
+    function drillDownToSchool(schoolName) {
+      switchMainTab('inbox');
+      applyStatusFilter('ALL');
+      const input = document.getElementById('mobileSearchInput');
+      input.value = schoolName;
+      handleSearchChange();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      triggerToast('🔍 已切換至「' + schoolName + '」送件明細');
     }
 
     function applyStatusFilter(status) {
@@ -681,9 +1278,7 @@
       const emptyView = document.getElementById('emptyViewMobile');
       const countLabel = document.getElementById('filteredCountText');
 
-      const yearScoped = selectedYear === 'ALL'
-        ? dataset
-        : dataset.filter(function(item) { return item.academicYear === selectedYear; });
+      const yearScoped = getYearScopedRecords();
 
       let cntPass = 0, cntReview = 0, cntRevision = 0;
       yearScoped.forEach(function(item) {
@@ -788,6 +1383,537 @@
 
       container.innerHTML = cardsHtml;
       window.currentRenderedRecords = filtered;
+    }
+
+    /* =================================================================
+       分頁二：成效儀表板（100% 確定性統計運算 ＋ 零虛構重點摘要 ＋ 5 大圖表）
+       ================================================================= */
+    function formatPct(num, denom) {
+      if (!denom) return '0.0%';
+      return (Math.round((num / denom) * 1000) / 10).toFixed(1) + '%';
+    }
+
+    function pctNum(num, denom) {
+      if (!denom) return 0;
+      return Math.min(100, Math.max(0, Math.round((num / denom) * 1000) / 10));
+    }
+
+    function computeExecutiveStats(records) {
+      const total = records.length;
+      let approved = 0;
+      let adminPassed = 0;
+      let unreviewed = 0;
+      let inReview = 0;
+      let revision = 0;
+      let failed = 0;
+      let videoIssue = 0;
+      let certInProgress = 0;
+      let certDoneOrDelivered = 0;
+      let certDelivered = 0;
+
+      const schoolMap = {};
+      const moduleMap = {};
+      OFFICIAL_MODULES.forEach(function(m) {
+        moduleMap[m] = { name: m, total: 0, passed: 0, isOfficial: true };
+      });
+      const targetMap = { '國小低年級': 0, '國小中年級': 0, '國小高年級': 0, '未填寫年段': 0 };
+      const monthMap = {};
+      const sessionSet = {};
+
+      records.forEach(function(r) {
+        const st = r.certificationStatus || '';
+        const adm = r.adminReviewStatus || '';
+        const vid = r.videoAccessStatus || '';
+        const certSt = r.certificateStatus || '';
+        const delivSt = r.deliveryStatus || '';
+
+        const isPassed = (st === '審查通過');
+        if (isPassed) approved++;
+        else if (st === '需補件') revision++;
+        else if (st === '未通過') failed++;
+        else if (st === '待初審') unreviewed++;
+        else inReview++;
+
+        if (isPassed || adm === '初審通過') adminPassed++;
+        if (vid.indexOf('權限不足') !== -1 || vid.indexOf('連結錯誤') !== -1 || vid.indexOf('無法開啟') !== -1 || vid.indexOf('問題') !== -1) {
+          videoIssue++;
+        }
+
+        if (certSt === '製作中') certInProgress++;
+        const isDeliv = (delivSt === '已配送' || delivSt === '已領取');
+        if (isDeliv) certDelivered++;
+        if (certSt === '已完成' || isDeliv) certDoneOrDelivered++;
+
+        if (r.sessionName) sessionSet[r.sessionName] = true;
+
+        // 學校統計
+        const scName = (r.school || '未填寫學校').trim();
+        if (!schoolMap[scName]) schoolMap[scName] = { school: scName, total: 0, passed: 0, pending: 0, revision: 0 };
+        schoolMap[scName].total++;
+        if (isPassed) schoolMap[scName].passed++;
+        else if (st === '需補件') schoolMap[scName].revision++;
+        else if (st === '待初審' || st === '審查中') schoolMap[scName].pending++;
+
+        // 七大模組統計
+        const modName = (r.moduleName || '').trim() || '未指定模組';
+        if (!moduleMap[modName]) {
+          moduleMap[modName] = { name: modName, total: 0, passed: 0, isOfficial: false };
+        }
+        moduleMap[modName].total++;
+        if (isPassed) moduleMap[modName].passed++;
+
+        // 年段統計
+        const tgt = (r.teachingTarget || '').trim();
+        if (tgt in targetMap) targetMap[tgt]++;
+        else targetMap['未填寫年段']++;
+
+        // 月份趨勢統計（優先取 timeValue，退回解析 timestampDisplay）
+        let ymKey = '';
+        if (r.timeValue && r.timeValue > 0) {
+          const d = new Date(r.timeValue);
+          if (!isNaN(d.getTime())) {
+            ymKey = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0');
+          }
+        }
+        if (!ymKey && r.timestampDisplay) {
+          const m = String(r.timestampDisplay).match(/(\d{4})[\/\-](\d{1,2})/);
+          if (m) ymKey = m[1] + '/' + String(m[2]).padStart(2, '0');
+        }
+        if (ymKey) {
+          monthMap[ymKey] = (monthMap[ymKey] || 0) + 1;
+        }
+      });
+
+      const schools = Object.keys(schoolMap).map(function(k) { return schoolMap[k]; }).sort(function(a, b) {
+        if (b.total !== a.total) return b.total - a.total;
+        if (b.passed !== a.passed) return b.passed - a.passed;
+        return a.school.localeCompare(b.school, 'zh-Hant');
+      });
+
+      const passedSchoolCount = schools.filter(function(s) { return s.passed > 0; }).length;
+
+      const modules = Object.keys(moduleMap).map(function(k) { return moduleMap[k]; }).filter(function(m) {
+        return m.isOfficial || m.total > 0;
+      }).sort(function(a, b) {
+        if (b.total !== a.total) return b.total - a.total;
+        if (b.passed !== a.passed) return b.passed - a.passed;
+        return OFFICIAL_MODULES.indexOf(a.name) - OFFICIAL_MODULES.indexOf(b.name);
+      });
+
+      const emptyOfficialModules = OFFICIAL_MODULES.filter(function(name) {
+        return !moduleMap[name] || moduleMap[name].total === 0;
+      });
+
+      const trendMonths = Object.keys(monthMap).sort();
+      let runningSum = 0;
+      const trendSeries = trendMonths.map(function(ym) {
+        const count = monthMap[ym];
+        runningSum += count;
+        return { ym: ym, count: count, cumulative: runningSum };
+      });
+
+      return {
+        total: total,
+        approved: approved,
+        adminPassed: adminPassed,
+        unreviewed: unreviewed,
+        inReview: inReview,
+        revision: revision,
+        failed: failed,
+        actionNeeded: unreviewed + revision,
+        videoIssue: videoIssue,
+        certInProgress: certInProgress,
+        certDoneOrDelivered: certDoneOrDelivered,
+        certDelivered: certDelivered,
+        schoolCount: schools.length,
+        passedSchoolCount: passedSchoolCount,
+        sessionCount: Object.keys(sessionSet).length,
+        schools: schools,
+        modules: modules,
+        emptyOfficialModules: emptyOfficialModules,
+        targetMap: targetMap,
+        trendSeries: trendSeries
+      };
+    }
+
+    /**
+     * 100% 規則運算數據重點摘要：每個數字、百分比與名稱皆直接來自真實統計，零虛構
+     */
+    function buildExecutiveInsights(st, scopeLabel) {
+      if (st.total === 0) {
+        return [{
+          tone: 'info',
+          tag: '目前尚無資料',
+          html: escapeHtml(scopeLabel) + '目前尚無有效的認證送件紀錄；收到表單後將自動計算各項指標與摘要。'
+        }];
+      }
+
+      const items = [];
+
+      // 1. 整體推動成效
+      items.push({
+        tone: 'pass',
+        tag: '① 整體推動成效',
+        html:
+          escapeHtml(scopeLabel) + '共受理 <strong>' + st.total + ' 件</strong>認證送件，涵蓋 <strong>' + st.schoolCount + ' 所</strong>學校；' +
+          '目前認證通過 <strong>' + st.approved + ' 件</strong>（通過率 <strong>' + formatPct(st.approved, st.total) + '</strong>），' +
+          '已有 <strong>' + st.passedSchoolCount + ' 所</strong>學校達成認證通過紀錄。'
+      });
+
+      // 2. 模組與授課年段結構
+      const activeMods = st.modules.filter(function(m) { return m.total > 0; });
+      let modText = '';
+      if (activeMods.length > 0) {
+        const top1 = activeMods[0];
+        modText = '送件最踴躍為 <strong>' + escapeHtml(top1.name) + '</strong>（<strong>' + top1.total + ' 件，佔 ' + formatPct(top1.total, st.total) + '</strong>）';
+        if (activeMods.length >= 2) {
+          const top2 = activeMods[1];
+          modText += '，其次為 <strong>' + escapeHtml(top2.name) + '</strong>（<strong>' + top2.total + ' 件，佔 ' + formatPct(top2.total, st.total) + '</strong>）';
+        }
+        modText += '。';
+      }
+      if (st.emptyOfficialModules.length > 0) {
+        const shortNames = st.emptyOfficialModules.map(function(n) { return n.replace('教學模組', ''); });
+        modText += '尚無送件之模組為 <strong>' + escapeHtml(shortNames.join('、')) + '</strong>（共 ' + st.emptyOfficialModules.length + ' 項）。';
+      } else {
+        modText += '官方七大教學模組<strong>全數皆已有教師送件</strong>。';
+      }
+
+      const targetRank = ['國小低年級', '國小中年級', '國小高年級'].map(function(k) {
+        return { name: k, count: st.targetMap[k] || 0 };
+      }).sort(function(a, b) { return b.count - a.count; });
+      if (targetRank[0].count > 0) {
+        modText += ' 授課實作以 <strong>' + targetRank[0].name + '</strong> 最多（' + targetRank[0].count + ' 件，佔 ' + formatPct(targetRank[0].count, st.total) + '）。';
+      }
+
+      items.push({
+        tone: 'info',
+        tag: '② 模組與年段結構',
+        html: modText
+      });
+
+      // 3. 審查瓶頸與待辦關注
+      let reviewHtml = '';
+      if (st.actionNeeded === 0 && st.inReview === 0) {
+        reviewHtml = '本階段已受理之 <strong>' + st.total + ' 件</strong>均已完成審查，目前無待初審或待補件案件。';
+      } else {
+        const parts = [];
+        if (st.unreviewed > 0) parts.push('<strong>' + st.unreviewed + ' 件</strong>待行政初審');
+        if (st.inReview > 0) parts.push('<strong>' + st.inReview + ' 件</strong>進行專業審查中');
+        if (st.revision > 0) {
+          const vidNote = st.videoIssue > 0 ? '（含影片檢核異常 ' + st.videoIssue + ' 件）' : '';
+          parts.push('<strong>' + st.revision + ' 件</strong>需補件追蹤' + vidNote);
+        }
+        reviewHtml = '目前尚有 ' + parts.join('、') + '；初審完成率為 <strong>' + formatPct(st.adminPassed, st.total) + '</strong>。';
+      }
+      if (st.failed > 0) {
+        reviewHtml += ' 另有 <strong>' + st.failed + ' 件</strong>未通過認證。';
+      }
+
+      items.push({
+        tone: st.actionNeeded > 0 ? 'warn' : 'pass',
+        tag: '③ 審查進度與待辦關注',
+        html: reviewHtml
+      });
+
+      // 4. 證書製作與發放進度
+      let certHtml = '';
+      if (st.approved === 0) {
+        certHtml = '目前尚無認證通過案件，待審查通過後即進入證書製作與配送階段。';
+      } else if (st.certDoneOrDelivered === 0 && st.certInProgress === 0) {
+        certHtml = '已通過認證之 <strong>' + st.approved + ' 件</strong>目前均尚未開始印製證書（已完成／配送 <strong>0 件</strong>），可依期程統一造冊送製。';
+      } else {
+        certHtml =
+          '已通過之 <strong>' + st.approved + ' 件</strong>中，證書製作中 <strong>' + st.certInProgress + ' 件</strong>、' +
+          '已完成或已配送 <strong>' + st.certDoneOrDelivered + ' 件</strong>（完成率 <strong>' + formatPct(st.certDoneOrDelivered, st.approved) + '</strong>，' +
+          '其中已配送／領取 <strong>' + st.certDelivered + ' 件</strong>）。';
+      }
+
+      items.push({
+        tone: st.certDoneOrDelivered > 0 ? 'pass' : 'info',
+        tag: '④ 證書核發與配送現況',
+        html: certHtml
+      });
+
+      return items;
+    }
+
+    function renderExecutiveDashboard() {
+      const records = getYearScopedRecords();
+      const scopeLabel = selectedYear === 'ALL' ? '歷年累計' : (selectedYear + ' 學年度');
+      const st = computeExecutiveStats(records);
+
+      document.getElementById('execBannerTitle').textContent = '新北市體育教學模組認證｜' + scopeLabel + '推動成效看板';
+      document.getElementById('insightsScopeNote').textContent = '依據「' + scopeLabel + '」共 ' + st.total + ' 筆真實收件自動計算';
+
+      // 1. 渲染 6 大 KPI 看板
+      const passRate = pctNum(st.approved, st.total);
+      const adminRate = pctNum(st.adminPassed, st.total);
+      const certRate = pctNum(st.certDoneOrDelivered, st.approved);
+      const kpiHtml =
+        '<div class="exec-kpi-card">' +
+          '<div class="exec-kpi-head"><span>總受理送件</span><span>📥</span></div>' +
+          '<div class="exec-kpi-val">' + st.total + '<span class="exec-kpi-unit">件</span></div>' +
+          '<div class="exec-kpi-sub">涵蓋 ' + st.sessionCount + ' 個研習梯次</div>' +
+        '</div>' +
+
+        '<div class="exec-kpi-card">' +
+          '<div class="exec-kpi-head"><span>參與學校數</span><span>🏫</span></div>' +
+          '<div class="exec-kpi-val">' + st.schoolCount + '<span class="exec-kpi-unit">校</span></div>' +
+          '<div class="exec-kpi-sub">已有 ' + st.passedSchoolCount + ' 所學校達成通過</div>' +
+        '</div>' +
+
+        '<div class="exec-kpi-card">' +
+          '<div class="exec-kpi-head"><span>認證通過率</span><span>🏆</span></div>' +
+          '<div class="exec-kpi-val pass">' + (st.total ? formatPct(st.approved, st.total) : '—') + '</div>' +
+          '<div class="kpi-meter"><div class="kpi-meter-fill pass" style="width:' + passRate + '%;"></div></div>' +
+          '<div class="exec-kpi-sub">通過 ' + st.approved + ' / 受理 ' + st.total + ' 件</div>' +
+        '</div>' +
+
+        '<div class="exec-kpi-card">' +
+          '<div class="exec-kpi-head"><span>行政初審完成率</span><span>✅</span></div>' +
+          '<div class="exec-kpi-val info">' + (st.total ? formatPct(st.adminPassed, st.total) : '—') + '</div>' +
+          '<div class="kpi-meter"><div class="kpi-meter-fill info" style="width:' + adminRate + '%;"></div></div>' +
+          '<div class="exec-kpi-sub">已初審 ' + st.adminPassed + ' 件・待初審 ' + st.unreviewed + ' 件</div>' +
+        '</div>' +
+
+        '<div class="exec-kpi-card">' +
+          '<div class="exec-kpi-head"><span>待處理與補件</span><span>⏳</span></div>' +
+          '<div class="exec-kpi-val ' + (st.actionNeeded > 0 ? 'warn' : 'pass') + '">' + st.actionNeeded + '<span class="exec-kpi-unit">件</span></div>' +
+          '<div class="exec-kpi-sub">' + (st.actionNeeded > 0 ? ('待初審 ' + st.unreviewed + ' 件・需補件 ' + st.revision + ' 件') : '目前無待辦案件 ✓') + '</div>' +
+        '</div>' +
+
+        '<div class="exec-kpi-card">' +
+          '<div class="exec-kpi-head"><span>證書完成／配送</span><span>🎓</span></div>' +
+          '<div class="exec-kpi-val ' + (st.certDoneOrDelivered > 0 ? 'pass' : 'info') + '">' + st.certDoneOrDelivered + '<span class="exec-kpi-unit">/ ' + st.approved + ' 件</span></div>' +
+          '<div class="kpi-meter"><div class="kpi-meter-fill ' + (st.certDoneOrDelivered > 0 ? 'pass' : 'info') + '" style="width:' + certRate + '%;"></div></div>' +
+          '<div class="exec-kpi-sub">' + (st.approved > 0 ? ('達成率 ' + formatPct(st.certDoneOrDelivered, st.approved) + '（製作中 ' + st.certInProgress + ' 件）') : '尚無待製證書') + '</div>' +
+        '</div>';
+
+      document.getElementById('execKpiGrid').innerHTML = kpiHtml;
+
+      // 2. 渲染 4 項確定性重點摘要
+      const insights = buildExecutiveInsights(st, scopeLabel);
+      document.getElementById('execInsightsList').innerHTML = insights.map(function(ins) {
+        return (
+          '<div class="insight-item ' + ins.tone + '">' +
+            '<div class="insight-tag">' + escapeHtml(ins.tag) + '</div>' +
+            '<div>' + ins.html + '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      // 3. 渲染五大圖表
+      renderFunnelChart(st);
+      renderTargetDonut(st);
+      renderModulesChart(st);
+      renderTrendSvg(st);
+      renderSchoolsTable(st);
+    }
+
+    function renderFunnelChart(st) {
+      const el = document.getElementById('chartFunnel');
+      if (st.total === 0) {
+        el.innerHTML = '<div class="panel-card-note">尚無送件資料可繪製漏斗圖。</div>';
+        return;
+      }
+      const stages = [
+        { name: '① 總受理送件', count: st.total, color: '#0B3D91' },
+        { name: '② 行政初審通過', count: st.adminPassed, color: '#0E7490' },
+        { name: '③ 認證審查通過', count: st.approved, color: '#047857' },
+        { name: '④ 證書完成／已配送', count: st.certDoneOrDelivered, color: '#B45309' }
+      ];
+
+      el.innerHTML = stages.map(function(s) {
+        const w = pctNum(s.count, st.total);
+        const pctStr = formatPct(s.count, st.total);
+        const barLabel = w >= 22 ? pctStr : '';
+        return (
+          '<div class="funnel-row">' +
+            '<div class="funnel-label-row">' +
+              '<span class="funnel-stage-name">' + s.name + '</span>' +
+              '<span class="funnel-stage-num">' + s.count + ' 件（' + pctStr + '）</span>' +
+            '</div>' +
+            '<div class="funnel-track">' +
+              '<div class="funnel-bar" style="width:' + (s.count > 0 ? Math.max(w, 4) : 0) + '%; background:' + s.color + ';">' + barLabel + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function renderTargetDonut(st) {
+      const el = document.getElementById('chartTarget');
+      if (st.total === 0) {
+        el.innerHTML = '<div class="panel-card-note">尚無年段資料可繪製圖表。</div>';
+        return;
+      }
+
+      const slices = [
+        { name: '國小低年級', count: st.targetMap['國小低年級'] || 0, color: '#0E7490' },
+        { name: '國小中年級', count: st.targetMap['國小中年級'] || 0, color: '#0B3D91' },
+        { name: '國小高年級', count: st.targetMap['國小高年級'] || 0, color: '#047857' }
+      ];
+      if ((st.targetMap['未填寫年段'] || 0) > 0) {
+        slices.push({ name: '未填寫年段', count: st.targetMap['未填寫年段'], color: '#64748B' });
+      }
+
+      const r = 54;
+      const cx = 75, cy = 75;
+      const circumference = 2 * Math.PI * r;
+      let offset = 0;
+      let svgCircles = '';
+
+      slices.forEach(function(sl) {
+        if (sl.count <= 0) return;
+        const frac = sl.count / st.total;
+        const dash = frac * circumference;
+        svgCircles +=
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + sl.color + '" stroke-width="24" ' +
+          'stroke-dasharray="' + Math.max(0, dash - 1.5).toFixed(2) + ' ' + circumference.toFixed(2) + '" ' +
+          'stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')" />';
+        offset += dash;
+      });
+
+      const svgHtml =
+        '<svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="實作授課年段分布圓環圖">' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#E2E8F0" stroke-width="24" />' +
+          svgCircles +
+          '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">' + st.total + '</text>' +
+          '<text x="' + cx + '" y="' + (cy + 15) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">總送件數</text>' +
+        '</svg>';
+
+      const legendHtml = '<div class="donut-legend">' + slices.map(function(sl) {
+        return (
+          '<div class="donut-legend-row">' +
+            '<div class="donut-legend-left"><span class="donut-dot" style="background:' + sl.color + ';"></span><span>' + sl.name + '</span></div>' +
+            '<div class="donut-legend-val">' + sl.count + ' 件（' + formatPct(sl.count, st.total) + '）</div>' +
+          '</div>'
+        );
+      }).join('') + '</div>';
+
+      el.innerHTML = svgHtml + legendHtml;
+    }
+
+    function renderModulesChart(st) {
+      const el = document.getElementById('chartModules');
+      const maxMod = st.modules.reduce(function(m, x) { return Math.max(m, x.total); }, 1);
+
+      el.innerHTML = st.modules.map(function(m) {
+        const isZero = m.total === 0;
+        const wTot = isZero ? 0 : Math.max(6, Math.round((m.total / maxMod) * 100));
+        const wPass = isZero ? 0 : (m.passed > 0 ? Math.max(4, Math.round((m.passed / maxMod) * 100)) : 0);
+        const statText = isZero
+          ? '尚無送件'
+          : (m.total + ' 件（通過 ' + m.passed + '・' + formatPct(m.total, st.total) + '）');
+        return (
+          '<div class="mod-bar-row">' +
+            '<div class="mod-bar-top">' +
+              '<span class="mod-bar-name' + (isZero ? ' zero' : '') + '">' + escapeHtml(m.name) + '</span>' +
+              '<span class="mod-bar-stat">' + statText + '</span>' +
+            '</div>' +
+            '<div class="mod-track' + (isZero ? ' zero' : '') + '">' +
+              (isZero ? '' : ('<div class="mod-fill-total" style="width:' + wTot + '%;"></div><div class="mod-fill-pass" style="width:' + wPass + '%;"></div>')) +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function renderTrendSvg(st) {
+      const el = document.getElementById('chartTrend');
+      const series = st.trendSeries;
+      if (!series || series.length === 0) {
+        el.innerHTML = '<div class="panel-card-note">尚無日期資料可繪製趨勢圖。</div>';
+        return;
+      }
+
+      const W = 480, H = 220;
+      const padL = 34, padR = 24, padT = 30, padB = 36;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxCum = Math.max(series[series.length - 1].cumulative, 1);
+      const stepX = plotW / series.length;
+      const barW = Math.min(38, Math.max(16, stepX * 0.42));
+
+      let gridHtml = '';
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g / 4);
+        const val = Math.round(maxCum * (1 - g / 4));
+        gridHtml += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#E2E8F0" stroke-width="1" />';
+        gridHtml += '<text x="' + (padL - 6) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#475569">' + val + '</text>';
+      }
+
+      let barsHtml = '';
+      let linePoints = [];
+      let dotsHtml = '';
+
+      series.forEach(function(pt, i) {
+        const cx = padL + stepX * (i + 0.5);
+        const barH = (pt.count / maxCum) * plotH;
+        const barY = padT + plotH - barH;
+        const lineY = padT + plotH - ((pt.cumulative / maxCum) * plotH);
+        linePoints.push(cx.toFixed(1) + ',' + lineY.toFixed(1));
+
+        barsHtml += '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + barY.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(2, barH).toFixed(1) + '" rx="5" fill="#93C5FD" />';
+        barsHtml += '<text x="' + cx.toFixed(1) + '" y="' + Math.min(padT + plotH - 4, barY + 14).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#0B3D91">+' + pt.count + '</text>';
+        barsHtml += '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">' + escapeHtml(pt.ym) + '</text>';
+
+        dotsHtml += '<circle cx="' + cx.toFixed(1) + '" cy="' + lineY.toFixed(1) + '" r="4.5" fill="#FFFFFF" stroke="#047857" stroke-width="2.6" />';
+        dotsHtml += '<text x="' + cx.toFixed(1) + '" y="' + (lineY - 9).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">' + pt.cumulative + '</text>';
+      });
+
+      const polyHtml = linePoints.length > 1
+        ? '<polyline fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="' + linePoints.join(' ') + '" />'
+        : '';
+
+      el.innerHTML =
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%; height:auto; display:block;" role="img" aria-label="送件月份成長趨勢圖">' +
+          gridHtml + barsHtml + polyHtml + dotsHtml +
+        '</svg>';
+    }
+
+    function renderSchoolsTable(st) {
+      const el = document.getElementById('chartSchools');
+      if (st.schools.length === 0) {
+        el.innerHTML = '<div class="panel-card-note">尚無各校參與統計資料。</div>';
+        return;
+      }
+
+      let rowsHtml = '';
+      st.schools.forEach(function(sc, idx) {
+        const rate = pctNum(sc.passed, sc.total);
+        const rankCls = idx < 3 ? 'school-rank top' : 'school-rank';
+        rowsHtml +=
+          '<tr>' +
+            '<td><span class="' + rankCls + '">' + (idx + 1) + '</span></td>' +
+            '<td class="school-name-cell">' + escapeHtml(sc.school) + '</td>' +
+            '<td style="font-weight:800; font-feature-settings:\'tnum\';">' + sc.total + ' 件</td>' +
+            '<td style="font-weight:800; color: var(--color-status-pass-text); font-feature-settings:\'tnum\';">' + sc.passed + ' 件</td>' +
+            '<td>' +
+              '<div style="display:flex; align-items:center; gap:8px;">' +
+                '<div class="school-mini-track"><div class="school-mini-fill" style="width:' + rate + '%;"></div></div>' +
+                '<span style="font-size:12px; font-weight:700; color:var(--color-text-muted); min-width:42px;">' + formatPct(sc.passed, sc.total) + '</span>' +
+              '</div>' +
+            '</td>' +
+            '<td style="text-align:right;">' +
+              '<button type="button" class="school-drill-btn" data-school="' + escapeHtml(sc.school) + '" onclick="drillDownToSchool(this.getAttribute(\'data-school\'))">查看名單 →</button>' +
+            '</td>' +
+          '</tr>';
+      });
+
+      el.innerHTML =
+        '<table class="school-table">' +
+          '<thead><tr>' +
+            '<th style="width:46px;">排名</th>' +
+            '<th>服務學校</th>' +
+            '<th>總送件</th>' +
+            '<th>已通過</th>' +
+            '<th>通過比例</th>' +
+            '<th style="text-align:right;">明細查閱</th>' +
+          '</tr></thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>';
     }
 
     function copyReplyLine(idx) {
