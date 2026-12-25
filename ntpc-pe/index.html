@@ -49,7 +49,7 @@
       --p-slate-200: #E2E8F0;
       --p-slate-100: #F1F5F9;
       --p-slate-50: #F8FAFC;
-      --p-page-bg: #F6F8FC;
+      --p-page-bg: #F5F7FB;
       --p-white: #FFFFFF;
 
       /* 2. Semantic 語意層 */
@@ -93,22 +93,43 @@
       --color-status-fail-dot: var(--p-red-700);
       --color-status-fail-border: var(--p-red-200);
 
+      /* 3. Emil 動效曲線與雙層質感陰影（CU-14） */
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --shadow-hero: 0 2px 6px rgba(11, 61, 145, 0.14), 0 18px 38px rgba(11, 61, 145, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
       --radius: 18px;
     }
 
     * { box-sizing: border-box; }
 
+    /* RB-23 極淡印刷紙紋背景（去 AI 死白感，純內聯零外部請求） */
     body {
       margin: 0;
       font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-      background:
-        radial-gradient(circle at top left, rgba(21, 88, 176, 0.12), transparent 32%),
-        linear-gradient(135deg, var(--color-bg-subtle) 0%, var(--color-brand-soft) 100%);
+      background-color: var(--color-bg-page);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(21, 88, 176, 0.08), transparent 40%),
+        linear-gradient(180deg, #F8FAFD 0%, #EEF2F9 100%);
       color: var(--color-text-primary);
       min-height: 100vh;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
     .page {
+      position: relative;
+      z-index: 1;
       width: 100%;
       min-height: 100vh;
       padding: 32px 16px;
@@ -119,57 +140,55 @@
 
     .container { width: 100%; max-width: 920px; }
 
+    /* Hero：移除 AI 制式透明大圓，改以細緻建築刻線＋雙層光影邊框 */
     .hero {
-      background: linear-gradient(135deg, var(--color-brand-solid), var(--color-brand-accent));
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(135deg, var(--color-brand-solid) 0%, var(--color-brand-accent) 100%);
+      background-size: 28px 28px, 28px 28px, 100% 100%;
       color: var(--color-text-on-brand);
-      padding: 32px;
-      border-radius: 28px;
-      box-shadow: 0 20px 45px rgba(11, 61, 145, 0.24);
+      padding: 30px 32px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: var(--shadow-hero);
       position: relative;
       overflow: hidden;
-    }
-
-    .hero::after {
-      content: "";
-      position: absolute;
-      right: -80px;
-      bottom: -90px;
-      width: 260px;
-      height: 260px;
-      border-radius: 50%;
-      border: 36px solid rgba(255, 255, 255, 0.12);
-      pointer-events: none;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 7px 12px;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.26);
       border-radius: 999px;
-      font-size: 14px;
-      margin-bottom: 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 14px;
     }
 
-    h1 { margin: 0; font-size: 30px; line-height: 1.35; letter-spacing: 0.02em; }
+    h1 { margin: 0; font-size: 29px; line-height: 1.35; letter-spacing: 0.015em; }
 
     .hero p {
-      max-width: 700px;
-      margin: 14px 0 0;
+      max-width: 66ch;
+      margin: 12px 0 0;
       line-height: 1.8;
       color: rgba(255, 255, 255, 0.94);
       font-size: 15px;
     }
 
+    /* CU-14 雙層精品細框資訊卡 */
     .card {
       background: var(--color-bg-surface);
       border-radius: var(--radius);
-      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.09);
+      border: 1px solid var(--color-border-card);
+      outline: 3px solid rgba(255, 255, 255, 0.65);
+      outline-offset: -4px;
+      box-shadow: var(--shadow-card);
       margin-top: 20px;
       padding: 28px;
-      border: 1px solid var(--color-border-subtle);
     }
 
     .section-title {
@@ -181,7 +200,7 @@
       margin-bottom: 18px;
     }
 
-    .section-title h2 { margin: 0; font-size: 20px; color: var(--color-brand-solid); }
+    .section-title h2 { margin: 0; font-size: 20px; color: var(--color-brand-solid); letter-spacing: 0.01em; }
     .hint { color: var(--color-text-muted); font-size: 14px; line-height: 1.7; }
 
     .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
@@ -191,18 +210,18 @@
     input, select {
       width: 100%;
       border: 1.5px solid var(--color-border-control);
-      border-radius: 14px;
+      border-radius: 13px;
       padding: 13px 14px;
       font-size: 16px;
       color: var(--color-text-primary);
       outline: none;
       background: var(--color-bg-surface);
-      transition: 0.18s ease;
+      transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
     }
 
     input:focus, select:focus {
-      border-color: var(--color-brand-accent);
-      box-shadow: 0 0 0 4px rgba(21, 88, 176, 0.16);
+      border-color: var(--color-brand-solid);
+      box-shadow: 0 0 0 3.5px rgba(11, 61, 145, 0.14);
     }
 
     .actions { display: flex; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
@@ -214,24 +233,38 @@
       font-size: 16px;
       font-weight: 800;
       cursor: pointer;
-      transition: 0.18s ease;
       font-family: inherit;
+      transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
     }
 
     .btn-primary {
       background: var(--color-brand-solid);
       color: var(--color-text-on-brand);
-      box-shadow: 0 10px 22px rgba(11, 61, 145, 0.22);
+      box-shadow: 0 4px 14px rgba(11, 61, 145, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
-    .btn-primary:hover { transform: translateY(-1px); background: var(--color-brand-hover); }
 
     .btn-secondary {
       background: var(--color-bg-muted);
       color: var(--color-text-secondary);
       border: 1px solid var(--color-border-card);
     }
-    .btn-secondary:hover { background: var(--color-border-subtle); }
-    button:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+    button:disabled { opacity: 0.68; cursor: not-allowed; }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-primary:hover:not(:disabled) {
+        transform: translateY(-1px);
+        background: var(--color-brand-hover);
+        box-shadow: 0 8px 20px rgba(11, 61, 145, 0.26);
+      }
+      .btn-secondary:hover:not(:disabled) {
+        background: var(--color-border-subtle);
+      }
+    }
 
     .message {
       margin-top: 18px;
@@ -248,16 +281,65 @@
       background: var(--color-status-fail-bg);
       color: var(--color-status-fail-text);
       border: 1px solid var(--color-status-fail-border);
+      animation: panelReveal 200ms var(--ease-out) both;
     }
     .message.info {
       display: block;
       background: var(--color-brand-soft);
       color: var(--color-brand-solid);
       border: 1px solid var(--color-border-card);
+      animation: panelReveal 180ms var(--ease-out) both;
     }
 
+    /* LB-09 水平流光掃描骨架預載（純 GPU transform 掃光） */
+    .query-skeleton {
+      display: none;
+      margin-top: 20px;
+    }
+    .query-skeleton.show {
+      display: block;
+      animation: panelReveal 180ms var(--ease-out) both;
+    }
+    .sk-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .sk-block {
+      position: relative;
+      overflow: hidden;
+      background: #E8EEF6;
+      border-radius: 12px;
+    }
+    .sk-block::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.65) 50%, transparent 100%);
+      animation: skShimmer 1.35s var(--ease-in-out) infinite;
+    }
+    @keyframes skShimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    /* MP-23 查詢結果微距柔焦交錯進場 */
     .result { display: none; margin-top: 20px; }
-    .result.show { display: block; }
+    .result.show {
+      display: block;
+      animation: panelReveal 240ms var(--ease-out) both;
+    }
+
+    @keyframes panelReveal {
+      from { opacity: 0; transform: translateY(7px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .stagger-in {
+      animation: itemCascade 240ms var(--ease-out) both;
+      animation-delay: var(--d, 0ms);
+    }
+
+    @keyframes itemCascade {
+      from { opacity: 0; transform: translateY(6px) scale(0.988); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
 
     .video-help-box {
       display: none;
@@ -276,7 +358,13 @@
     .video-help-steps li { margin-bottom: 4px; }
 
     .status-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-    .status-card { padding: 16px; border-radius: 18px; background: var(--color-bg-subtle); border: 1px solid var(--color-border-card); }
+    .status-card {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--color-bg-subtle);
+      border: 1px solid var(--color-border-card);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
     .status-card .label { font-size: 13px; font-weight: 700; color: var(--color-text-muted); margin-bottom: 8px; }
     .status-card .value { font-size: 18px; font-weight: 900; color: var(--color-brand-solid); line-height: 1.4; }
 
@@ -284,7 +372,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 11px;
+      padding: 6px 12px;
       border-radius: 999px;
       font-size: 14px;
       font-weight: 800;
@@ -296,6 +384,34 @@
     .pill.pending { background: var(--color-status-info-bg); color: var(--color-status-info-text); border-color: var(--color-status-info-border); }
     .pill.warning { background: var(--color-status-warn-bg); color: var(--color-status-warn-text); border-color: var(--color-status-warn-border); }
     .pill.fail { background: var(--color-status-fail-bg); color: var(--color-status-fail-text); border-color: var(--color-status-fail-border); }
+
+    /* LB-04 + RB-04 認證「已通過」專屬榮譽拉絲金屬微光徽章（低調克制、僅 GPU transform） */
+    .pill.honor-shimmer {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #E3F6EC 0%, #D1F2E2 55%, #E8F8F0 100%);
+      border: 1.5px solid #34D399;
+      box-shadow: 0 2px 10px rgba(4, 120, 87, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      color: #064E3B;
+    }
+
+    .pill.honor-shimmer::after {
+      content: "";
+      position: absolute;
+      top: -20%;
+      bottom: -20%;
+      left: -60%;
+      width: 55%;
+      background: linear-gradient(105deg, transparent 15%, rgba(255, 255, 255, 0.78) 50%, transparent 85%);
+      transform: translateX(-100%) skewX(-18deg);
+      animation: honorGleam 4.2s var(--ease-in-out) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes honorGleam {
+      0%, 62% { transform: translateX(-100%) skewX(-18deg); }
+      100% { transform: translateX(420%) skewX(-18deg); }
+    }
 
     .detail-table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-border-card); }
     .detail-table th, .detail-table td { padding: 14px 16px; border-bottom: 1px solid var(--color-border-subtle); text-align: left; vertical-align: top; line-height: 1.65; }
@@ -314,9 +430,12 @@
       font-size: 14px;
       font-weight: 700;
       text-decoration: none;
-      transition: background 0.18s ease;
+      transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out);
     }
-    .cert-link-btn:hover { background: var(--color-brand-hover); }
+    .cert-link-btn:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) {
+      .cert-link-btn:hover { background: var(--color-brand-hover); transform: translateY(-1px); }
+    }
 
     .notice {
       margin-top: 18px;
@@ -345,13 +464,16 @@
       border-radius: 14px;
       padding: 12px 14px;
       cursor: pointer;
-      transition: all 0.16s ease;
       font-family: inherit;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      transition: transform 150ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
     }
-    .module-tile:hover { border-color: var(--color-brand-accent); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(21, 88, 176, 0.12); }
+    .module-tile:active { transform: scale(0.98); }
+    @media (hover: hover) and (pointer: fine) {
+      .module-tile:hover { border-color: var(--color-brand-accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(21, 88, 176, 0.12); }
+    }
     .module-tile.active { border: 2px solid var(--color-brand-solid); background: var(--color-brand-soft); box-shadow: 0 4px 12px rgba(11, 61, 145, 0.14); }
     .module-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .module-tile-name { display: flex; align-items: flex-start; gap: 7px; font-size: 15px; font-weight: 700; color: var(--color-text-primary); line-height: 1.35; }
@@ -364,14 +486,28 @@
     .module-target-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--color-bg-muted); color: var(--color-text-secondary); font-size: 12px; font-weight: 700; }
     .module-tile.active .module-target-chip { background: var(--color-bg-surface); color: var(--color-brand-solid); }
 
+    /* 無障礙減少動態支援：保留淡入與色彩、停止位移與掃光 */
+    @media (prefers-reduced-motion: reduce) {
+      .result.show, .stagger-in, .message.error, .message.info, .query-skeleton.show {
+        animation: none !important;
+      }
+      .pill.honor-shimmer::after, .sk-block::after {
+        animation: none !important;
+        display: none;
+      }
+      button:active:not(:disabled), .module-tile:active {
+        transform: none;
+      }
+    }
+
     @media (max-width: 760px) {
       .page { padding: 18px 12px; }
-      .hero { padding: 24px; border-radius: 22px; }
+      .hero { padding: 24px; border-radius: 20px; }
       h1 { font-size: 24px; }
       .card { padding: 20px; }
       .form-grid { grid-template-columns: 1fr; }
       .module-tile-grid { grid-template-columns: 1fr; }
-      .status-summary { grid-template-columns: 1fr 1fr; }
+      .status-summary, .sk-grid-4 { grid-template-columns: 1fr 1fr; }
       .detail-table th, .detail-table td { display: block; width: 100%; }
       .detail-table th { border-bottom: none; padding-bottom: 4px; }
       .detail-table td { padding-top: 4px; }
@@ -424,6 +560,20 @@
         <div id="message" class="message" role="status" aria-live="polite"></div>
       </section>
 
+      <!-- LB-09 水平流光預載骨架屏 -->
+      <section id="querySkeleton" class="card query-skeleton" aria-hidden="true">
+        <div class="sk-block" style="height:22px; width:140px; margin-bottom:18px;"></div>
+        <div class="sk-grid-4">
+          <div class="sk-block" style="height:78px;"></div>
+          <div class="sk-block" style="height:78px;"></div>
+          <div class="sk-block" style="height:78px;"></div>
+          <div class="sk-block" style="height:78px;"></div>
+        </div>
+        <div class="sk-block" style="height:44px; margin-bottom:10px;"></div>
+        <div class="sk-block" style="height:44px; margin-bottom:10px;"></div>
+        <div class="sk-block" style="height:44px; width:82%;"></div>
+      </section>
+
       <section id="result" class="card result" aria-live="polite">
         <div class="section-title">
           <h2>查詢結果</h2>
@@ -449,25 +599,25 @@
         </div>
 
         <div class="status-summary">
-          <div class="status-card">
+          <div class="status-card stagger-in" style="--d:0ms;">
             <div class="label">資料提交狀態</div>
             <div class="value" id="dataStatus"></div>
           </div>
-          <div class="status-card">
+          <div class="status-card stagger-in" style="--d:40ms;">
             <div class="label">行政初審</div>
             <div class="value" id="adminReviewStatus"></div>
           </div>
-          <div class="status-card">
+          <div class="status-card stagger-in" style="--d:80ms;">
             <div class="label">專業審核</div>
             <div class="value" id="professionalReviewStatus"></div>
           </div>
-          <div class="status-card">
+          <div class="status-card stagger-in" style="--d:120ms;">
             <div class="label">認證結果</div>
             <div class="value" id="certificationStatus"></div>
           </div>
         </div>
 
-        <table class="detail-table">
+        <table class="detail-table stagger-in" style="--d:150ms;">
           <tbody>
             <tr><th>姓名</th><td id="teacherNameResult"></td></tr>
             <tr><th>服務學校</th><td id="schoolResult"></td></tr>
@@ -491,7 +641,7 @@
           </tbody>
         </table>
 
-        <div class="notice">
+        <div class="notice stagger-in" style="--d:180ms;">
           若查詢結果與您實際提交的資料有出入，或影片權限已開放但畫面尚未更新，請稍候承辦單位重新檢核。實際進度以承辦單位審核紀錄為準。
         </div>
       </section>
@@ -510,6 +660,7 @@
     const yearSelect = document.getElementById('academicYear');
     const message = document.getElementById('message');
     const result = document.getElementById('result');
+    const querySkeleton = document.getElementById('querySkeleton');
     const submitButton = document.getElementById('submitButton');
     const moduleSwitcherWrap = document.getElementById('moduleSwitcherWrap');
     const moduleSwitcherTitle = document.getElementById('moduleSwitcherTitle');
@@ -546,7 +697,6 @@
       return await resp.json();
     }
 
-    // 開頁先秒填學年度，背景靜默向系統確認設定值（無白屏等待）
     buildYearOptions(estimateRocAcademicYear());
     yearSelect.addEventListener('change', function() { userTouchedYear = true; });
     callBackend('getConfig').then(function(cfg) {
@@ -589,12 +739,14 @@
       submitButton.disabled = true;
       submitButton.textContent = '查詢中...';
       result.classList.remove('show');
-      showMessage('正在為您查詢進度，請稍候...', 'info');
+      message.style.display = 'none';
+      querySkeleton.classList.add('show');
 
       try {
         const response = await callBackend('queryTeacherProgress', { formData: formData });
         submitButton.disabled = false;
         submitButton.textContent = '查詢進度';
+        querySkeleton.classList.remove('show');
 
         if (!response || !response.success) {
           showMessage(response && response.message ? response.message : '目前無法完成查詢，請稍後再試一次。', 'error');
@@ -606,6 +758,7 @@
       } catch (err) {
         submitButton.disabled = false;
         submitButton.textContent = '查詢進度';
+        querySkeleton.classList.remove('show');
         showMessage('目前查詢人數較多或網路稍慢，請稍後再試一次。', 'error');
       }
     });
@@ -622,15 +775,9 @@
       const profRev = safeText(item.professionalReviewStatus);
       const vid = safeText(item.videoAccessStatus);
 
-      if (cert.includes('未通過') || cert.includes('不通過') || profRev.includes('未通過') || profRev.includes('不通過')) {
-        return '未通過';
-      }
-      if (cert !== '已通過' && (adminRev.includes('補件') || profRev.includes('補件') || isVideoProblem_(vid))) {
-        return '需補件';
-      }
-      if (cert === '未完成' && (profRev === '審核通過' || profRev === '審核中')) {
-        return profRev;
-      }
+      if (cert.includes('未通過') || cert.includes('不通過') || profRev.includes('未通過') || profRev.includes('不通過')) return '未通過';
+      if (cert !== '已通過' && (adminRev.includes('補件') || profRev.includes('補件') || isVideoProblem_(vid))) return '需補件';
+      if (cert === '未完成' && (profRev === '審核通過' || profRev === '審核中')) return profRev;
       return cert;
     }
 
@@ -701,6 +848,8 @@
       renderModuleSwitcher_(items);
       renderSingleDetail_(items[0]);
 
+      result.classList.remove('show');
+      void result.offsetWidth;
       result.classList.add('show');
       result.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -720,10 +869,11 @@
         videoHelpBox.classList.remove('show');
       }
 
-      document.getElementById('dataStatus').innerHTML = statusPill(data.dataStatus);
-      document.getElementById('adminReviewStatus').innerHTML = statusPill(data.adminReviewStatus);
-      document.getElementById('professionalReviewStatus').innerHTML = statusPill(data.professionalReviewStatus);
-      document.getElementById('certificationStatus').innerHTML = statusPill(data.certificationStatus);
+      document.getElementById('dataStatus').innerHTML = statusPill(data.dataStatus, false);
+      document.getElementById('adminReviewStatus').innerHTML = statusPill(data.adminReviewStatus, false);
+      document.getElementById('professionalReviewStatus').innerHTML = statusPill(data.professionalReviewStatus, false);
+      // LB-04 認證結果為已通過時啟用專屬低調金屬榮譽微光徽章
+      document.getElementById('certificationStatus').innerHTML = statusPill(data.certificationStatus, true);
 
       document.getElementById('teacherNameResult').textContent = safeText(data.teacherName);
       document.getElementById('schoolResult').textContent = safeText(data.school);
@@ -732,9 +882,9 @@
       document.getElementById('sessionNameResult').textContent = safeText(data.sessionName);
       document.getElementById('trainingDateResult').textContent = safeText(data.trainingDate);
       document.getElementById('sourceTimestampResult').textContent = safeText(data.sourceTimestamp);
-      document.getElementById('videoAccessStatusResult').innerHTML = statusPill(data.videoAccessStatus);
-      document.getElementById('certificateStatusResult').innerHTML = statusPill(data.certificateStatus);
-      document.getElementById('deliveryStatusResult').innerHTML = statusPill(data.deliveryStatus);
+      document.getElementById('videoAccessStatusResult').innerHTML = statusPill(data.videoAccessStatus, false);
+      document.getElementById('certificateStatusResult').innerHTML = statusPill(data.certificateStatus, false);
+      document.getElementById('deliveryStatusResult').innerHTML = statusPill(data.deliveryStatus, false);
       document.getElementById('noteToTeacherResult').textContent = safeText(data.noteToTeacher);
 
       const certFileRow = document.getElementById('certFileRow');
@@ -776,9 +926,13 @@
       return 'pending';
     }
 
-    function statusPill(value) {
+    function statusPill(value, allowHonorGleam) {
       const text = safeText(value);
-      return '<span class="pill ' + getPillType_(text) + '">' + escapeHtml(text || '尚無資料') + '</span>';
+      const type = getPillType_(text);
+      const isHonor = allowHonorGleam && type === 'pass' && text.includes('通過');
+      const honorCls = isHonor ? ' honor-shimmer' : '';
+      const iconPrefix = isHonor ? '✦ ' : '';
+      return '<span class="pill ' + type + honorCls + '">' + iconPrefix + escapeHtml(text || '尚無資料') + '</span>';
     }
 
     function safeText(value) {
@@ -802,6 +956,7 @@
       moduleSwitcherWrap.classList.remove('show');
       moduleTileGrid.innerHTML = '';
       videoHelpBox.classList.remove('show');
+      querySkeleton.classList.remove('show');
       result.classList.remove('show');
       message.style.display = 'none';
       document.getElementById('teacherName').focus();
