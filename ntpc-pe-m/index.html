@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>體育教學模組認證｜收件即時動態查閱</title>
+  <meta name="description" content="新北市國小健康與體育輔導團專任輔導員專用：即時查詢教師送件、審核進度與一鍵複製回覆訊息。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="體育教學模組認證｜收件即時動態查閱">
+  <meta property="og:description" content="專任輔導員手機即開即查：姓名學校快搜、學年度切換、狀態篩選與一鍵複製 LINE 回覆。">
+  <meta property="og:locale" content="zh_TW">
+  <meta name="theme-color" content="#0B3D91">
+
+  <style>
+    :root {
+      /* 1. Primitive 原語層 */
+      --p-navy-800: #092F70;
+      --p-navy-700: #0B3D91;
+      --p-navy-600: #1558B0;
+      --p-navy-50: #EEF4FF;
+
+      --p-teal-700: #155E75;
+      --p-teal-600: #0E7490;
+      --p-teal-50: #ECFEFF;
+      --p-teal-200: #A5F3FC;
+
+      --p-emerald-800: #065F46;
+      --p-emerald-700: #047857;
+      --p-emerald-500: #10B981;
+      --p-emerald-50: #E6F4EA;
+      --p-emerald-200: #A7F3D0;
+
+      --p-amber-800: #92400E;
+      --p-amber-700: #B45309;
+      --p-amber-50: #FEF3C7;
+      --p-amber-200: #FDE68A;
+
+      --p-red-800: #991B1B;
+      --p-red-700: #B91C1C;
+      --p-red-50: #FEE2E2;
+      --p-red-200: #FECACA;
+
+      --p-slate-900: #0F172A;
+      --p-slate-700: #334155;
+      --p-slate-600: #475569;
+      --p-slate-500: #64748B;
+      --p-slate-400: #7B8AA0;
+      --p-slate-300: #CBD5E1;
+      --p-slate-200: #E2E8F0;
+      --p-slate-100: #F1F5F9;
+      --p-slate-50: #F8FAFC;
+      --p-page-bg: #F6F8FC;
+      --p-white: #FFFFFF;
+
+      /* 2. Semantic 語意層 */
+      --color-brand-solid: var(--p-navy-700);
+      --color-brand-hover: var(--p-navy-800);
+      --color-brand-accent: var(--p-navy-600);
+      --color-brand-soft: var(--p-navy-50);
+
+      --color-bg-page: var(--p-page-bg);
+      --color-bg-surface: var(--p-white);
+      --color-bg-subtle: var(--p-slate-50);
+      --color-bg-muted: var(--p-slate-100);
+
+      --color-border-subtle: var(--p-slate-200);
+      --color-border-card: var(--p-slate-300);
+      --color-border-control: var(--p-slate-400);
+
+      --color-text-primary: var(--p-slate-900);
+      --color-text-secondary: var(--p-slate-700);
+      --color-text-muted: var(--p-slate-600);
+      --color-icon-muted: var(--p-slate-500);
+      --color-text-on-brand: var(--p-white);
+
+      --color-status-pass-solid: var(--p-emerald-700);
+      --color-status-pass-bg: var(--p-emerald-50);
+      --color-status-pass-text: var(--p-emerald-800);
+      --color-status-pass-border: var(--p-emerald-200);
+      --color-status-live-dot: var(--p-emerald-500);
+
+      --color-status-info-solid: var(--p-teal-600);
+      --color-status-info-bg: var(--p-teal-50);
+      --color-status-info-text: var(--p-teal-700);
+      --color-status-info-border: var(--p-teal-200);
+
+      --color-status-warn-solid: var(--p-amber-700);
+      --color-status-warn-bg: var(--p-amber-50);
+      --color-status-warn-text: var(--p-amber-800);
+      --color-status-warn-border: var(--p-amber-200);
+
+      --color-status-fail-solid: var(--p-red-700);
+      --color-status-fail-bg: var(--p-red-50);
+      --color-status-fail-text: var(--p-red-800);
+      --color-status-fail-border: var(--p-red-200);
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(11, 61, 145, 0.10);
+      --shadow-lg: 0 10px 30px rgba(11, 61, 145, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--color-bg-page);
+      color: var(--color-text-primary);
+      line-height: 1.5;
+      padding-bottom: 80px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-header {
+      background: var(--color-bg-surface);
+      border-bottom: 1px solid var(--color-border-subtle);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-brand { display: flex; flex-direction: column; }
+    .header-tag { font-size: 12px; font-weight: 700; color: var(--color-brand-solid); letter-spacing: 0.4px; margin-bottom: 2px; }
+    .header-title { font-size: 18px; font-weight: 800; color: var(--color-text-primary); display: flex; align-items: center; gap: 6px; }
+
+    .status-pill-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--color-status-pass-bg);
+      color: var(--color-status-pass-text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--color-status-pass-border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pulse-dot { width: 7px; height: 7px; background: var(--color-status-live-dot); border-radius: 50%; animation: pulse-ring 1.8s infinite ease-out; }
+    @keyframes pulse-ring { 0% { transform: scale(0.9); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.5; } 100% { transform: scale(0.9); opacity: 1; } }
+
+    .mobile-container { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+    .hero-sync-card {
+      background: linear-gradient(135deg, var(--color-brand-solid) 0%, var(--color-brand-accent) 100%);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      color: var(--color-text-on-brand);
+      box-shadow: var(--shadow-md);
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-sync-card::after {
+      content: '';
+      position: absolute;
+      top: -20px;
+      right: -20px;
+      width: 90px;
+      height: 90px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .sync-card-info { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; font-size: 12.5px; color: rgba(255, 255, 255, 0.95); }
+
+    .sync-btn-large {
+      width: 100%;
+      height: 52px;
+      background: var(--color-bg-surface);
+      color: var(--color-brand-solid);
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      -webkit-appearance: none;
+    }
+    .sync-btn-large:active { transform: scale(0.97); background: var(--color-bg-muted); }
+    .sync-btn-large:disabled { opacity: 0.82; cursor: wait; }
+    .sync-btn-large svg { width: 20px; height: 20px; transition: transform 0.6s linear; }
+    .sync-btn-large.spinning svg { animation: spin 0.8s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    .sync-hint-text { text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.92); margin-top: 8px; font-weight: 500; }
+
+    .kpi-grid-mobile { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi-card-touch {
+      background: var(--color-bg-surface);
+      border: 1.5px solid var(--color-border-card);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      font-family: inherit;
+    }
+    .kpi-card-touch:active { transform: scale(0.97); background: var(--color-bg-subtle); }
+    .kpi-card-touch.active { border-color: var(--color-brand-solid); background: var(--color-brand-soft); }
+    .kpi-title { font-size: 13px; font-weight: 700; color: var(--color-text-muted); display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .kpi-number { font-size: 28px; font-weight: 800; line-height: 1.1; font-feature-settings: "tnum"; }
+    .kpi-total .kpi-number { color: var(--color-brand-solid); }
+    .kpi-pass .kpi-number { color: var(--color-status-pass-solid); }
+    .kpi-review .kpi-number { color: var(--color-status-info-solid); }
+    .kpi-revision .kpi-number { color: var(--color-status-warn-solid); }
+
+    .search-section { background: var(--color-bg-surface); border: 1.5px solid var(--color-border-card); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+    .year-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .year-row label { font-size: 13px; font-weight: 700; color: var(--color-text-secondary); white-space: nowrap; }
+    .year-select {
+      flex: 1;
+      height: 40px;
+      padding: 6px 12px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--color-text-primary);
+      background: var(--color-bg-subtle);
+      border: 1.5px solid var(--color-border-control);
+      border-radius: 10px;
+      outline: none;
+    }
+    .year-select:focus { border-color: var(--color-brand-accent); background: var(--color-bg-surface); }
+
+    .search-box-mobile { position: relative; margin-bottom: 10px; }
+    .search-box-mobile input {
+      width: 100%;
+      height: 48px;
+      padding: 12px 42px 12px 42px;
+      font-size: 16px;
+      font-family: inherit;
+      border: 1.5px solid var(--color-border-control);
+      border-radius: 12px;
+      background: var(--color-bg-subtle);
+      color: var(--color-text-primary);
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .search-box-mobile input:focus { border-color: var(--color-brand-accent); background: var(--color-bg-surface); box-shadow: 0 0 0 3px rgba(21, 88, 176, 0.16); }
+    .search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--color-icon-muted); pointer-events: none; }
+    .clear-search-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      background: var(--color-border-subtle);
+      border: none;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+    }
+
+    .filter-pills-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .filter-pills-scroll::-webkit-scrollbar { display: none; }
+    .pill-touch {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      background: var(--color-bg-muted);
+      color: var(--color-text-muted);
+      border: 1px solid var(--color-border-subtle);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-touch.active { background: var(--color-brand-solid); color: var(--color-text-on-brand); border-color: var(--color-brand-solid); }
+
+    .count-indicator-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 10px; font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
+
+    .cards-flow { display: flex; flex-direction: column; gap: 12px; }
+    .teacher-touch-card { background: var(--color-bg-surface); border: 1.5px solid var(--color-border-card); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow-sm); transition: all 0.2s ease; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px; }
+    .card-name-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .t-name { font-size: 19px; font-weight: 800; color: var(--color-text-primary); }
+    .t-school { font-size: 13px; font-weight: 700; color: var(--color-brand-solid); background: var(--color-brand-soft); padding: 3px 8px; border-radius: 6px; }
+    .badge-status-chip { font-size: 12.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+    .chip-pass { background: var(--color-status-pass-bg); color: var(--color-status-pass-text); border: 1px solid var(--color-status-pass-border); }
+    .chip-review { background: var(--color-status-info-bg); color: var(--color-status-info-text); border: 1px solid var(--color-status-info-border); }
+    .chip-revision { background: var(--color-status-warn-bg); color: var(--color-status-warn-text); border: 1.5px solid var(--color-status-warn-border); }
+    .chip-fail { background: var(--color-status-fail-bg); color: var(--color-status-fail-text); border: 1.5px solid var(--color-status-fail-border); }
+    .chip-pending { background: var(--color-bg-muted); color: var(--color-text-muted); border: 1px solid var(--color-border-card); }
+
+    .card-subinfo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--color-text-muted); margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--color-border-card); }
+    .info-line { display: flex; align-items: center; gap: 4px; }
+
+    .note-callout { border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; line-height: 1.55; }
+    .note-callout.revision { background: var(--color-status-warn-bg); border: 1.5px solid var(--color-status-warn-border); color: var(--color-status-warn-text); }
+    .note-callout.fail { background: var(--color-status-fail-bg); border: 1.5px solid var(--color-status-fail-border); color: var(--color-status-fail-text); }
+    .note-callout.pass { background: var(--color-status-pass-bg); border: 1px solid var(--color-status-pass-border); color: var(--color-status-pass-text); }
+    .note-callout.normal { background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); color: var(--color-text-secondary); }
+    .callout-title { font-weight: 800; font-size: 12.5px; display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+
+    .btn-line-reply {
+      width: 100%;
+      height: 44px;
+      background: var(--color-bg-subtle);
+      border: 1.5px solid var(--color-border-control);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--color-text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      -webkit-appearance: none;
+    }
+    .btn-line-reply:active { transform: scale(0.97); background: var(--color-border-subtle); }
+
+    .skeleton-box { background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); padding: 18px; margin-bottom: 12px; animation: pulse-card 1.5s infinite ease-in-out; }
+    .sk-bar { height: 16px; background: var(--color-border-subtle); border-radius: 6px; margin-bottom: 10px; }
+    @keyframes pulse-card { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+    .empty-prompt { text-align: center; padding: 40px 16px; color: var(--color-text-muted); }
+    .empty-prompt svg { width: 48px; height: 48px; color: var(--color-icon-muted); margin-bottom: 8px; }
+
+    .floating-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: rgba(15, 23, 42, 0.94);
+      color: var(--color-text-on-brand);
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 100;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .floating-toast.visible { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <div class="header-brand">
+      <span class="header-tag">新北市國小體育教學模組</span>
+      <h1 class="header-title">體育教學模組認證｜收件即時動態查閱</h1>
+    </div>
+    <div class="status-pill-live">
+      <div class="pulse-dot"></div>
+      <span>已連線</span>
+    </div>
+  </header>
+
+  <main class="mobile-container">
+
+    <section class="hero-sync-card">
+      <div class="sync-card-info">
+        <span id="autoSyncStatusText">收件名單已與表單連線</span>
+        <span id="lastUpdatedLabel">最後更新：--:--</span>
+      </div>
+      <button type="button" class="sync-btn-large" id="mainSyncBtn" onclick="triggerManualSync()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+        <span id="mainSyncBtnLabel">🔄 取得最新表單送件</span>
+      </button>
+      <div class="sync-hint-text">💡 開啟畫面會立即顯示收件名單，若有老師剛送出表單可按上方按鈕立即更新</div>
+    </section>
+
+    <section class="kpi-grid-mobile">
+      <button type="button" class="kpi-card-touch kpi-total active" onclick="applyStatusFilter('ALL')">
+        <div class="kpi-title"><span>總收件數</span><span>📋</span></div>
+        <div class="kpi-number" id="kpiTotal">--</div>
+      </button>
+
+      <button type="button" class="kpi-card-touch kpi-pass" onclick="applyStatusFilter('通過')">
+        <div class="kpi-title"><span>審查通過</span><span>🟢</span></div>
+        <div class="kpi-number" id="kpiPass">--</div>
+      </button>
+
+      <button type="button" class="kpi-card-touch kpi-review" onclick="applyStatusFilter('進行中')">
+        <div class="kpi-title"><span>審查／待審中</span><span>🔵</span></div>
+        <div class="kpi-number" id="kpiReview">--</div>
+      </button>
+
+      <button type="button" class="kpi-card-touch kpi-revision" onclick="applyStatusFilter('補件')">
+        <div class="kpi-title"><span>需補件修正</span><span>🟠</span></div>
+        <div class="kpi-number" id="kpiRevision">--</div>
+      </button>
+    </section>
+
+    <section class="search-section">
+      <div class="year-row">
+        <label for="yearFilterSelect">📅 顯示學年度</label>
+        <select id="yearFilterSelect" class="year-select" onchange="handleYearChange()">
+          <option value="ALL">全部學年度</option>
+        </select>
+      </div>
+
+      <div class="search-box-mobile">
+        <svg class="search-ico" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+        <input
+          type="text"
+          id="mobileSearchInput"
+          placeholder="搜尋教師姓名、學校或模組（例：王大明、板橋國小）"
+          autocomplete="off"
+          oninput="handleSearchChange()"
+        >
+        <button type="button" id="clearBtnMobile" class="clear-search-btn" onclick="clearSearchMobile()" aria-label="清除搜尋">✕</button>
+      </div>
+
+      <div class="filter-pills-scroll">
+        <button type="button" class="pill-touch active" data-filter="ALL" onclick="applyStatusFilter('ALL')">全部名冊</button>
+        <button type="button" class="pill-touch" data-filter="通過" onclick="applyStatusFilter('通過')">🟢 審查通過</button>
+        <button type="button" class="pill-touch" data-filter="進行中" onclick="applyStatusFilter('進行中')">🔵 審查／待審</button>
+        <button type="button" class="pill-touch" data-filter="待初審" onclick="applyStatusFilter('待初審')">⚪ 待初審</button>
+        <button type="button" class="pill-touch" data-filter="補件" onclick="applyStatusFilter('補件')">🟠 需補件</button>
+        <button type="button" class="pill-touch" data-filter="未通過" onclick="applyStatusFilter('未通過')">🔴 未通過</button>
+      </div>
+    </section>
+
+    <div class="count-indicator-bar">
+      <span id="filteredCountText">正在載入名單...</span>
+      <span id="activeFilterBadge">篩選：全部</span>
+    </div>
+
+    <div id="skeletonMobile">
+      <div class="skeleton-box">
+        <div class="sk-bar" style="width: 45%;"></div>
+        <div class="sk-bar" style="width: 75%;"></div>
+        <div class="sk-bar" style="width: 100%;"></div>
+      </div>
+      <div class="skeleton-box">
+        <div class="sk-bar" style="width: 50%;"></div>
+        <div class="sk-bar" style="width: 70%;"></div>
+        <div class="sk-bar" style="width: 95%;"></div>
+      </div>
+    </div>
+
+    <div id="cardsFlowContainer" class="cards-flow" style="display: none;"></div>
+
+    <div id="emptyViewMobile" class="empty-prompt" style="display: none;">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <div style="font-size: 16px; font-weight: 800; color: var(--color-text-primary); margin-bottom: 4px;">查無符合的送件資料</div>
+      <p style="font-size: 13.5px;">請確認姓名、學校、學年度或上方狀態篩選條件。</p>
+    </div>
+
+  </main>
+
+  <div id="mobileToast" class="floating-toast" role="status" aria-live="polite">
+    <span id="mobileToastText">已完成</span>
+  </div>
+
+  <script>
+    const GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby5uEGKArm-QLPNt3KOeWQ5pk_QMJwSlUPPPOncW5-tphd6sXwQuzCHBzJ4DVB-5b6O/exec';
+
+    let dataset = [];
+    let activeFilter = 'ALL';
+    let selectedYear = 'ALL';
+    let searchKeyword = '';
+    let isSyncing = false;
+    let toastTimer = null;
+
+    async function callBackend(action, payload) {
+      const resp = await fetch(GAS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+      });
+      if (!resp.ok) throw new Error('NETWORK');
+      return await resp.json();
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      loadFastThenBackgroundCheck();
+    });
+
+    async function loadFastThenBackgroundCheck() {
+      const autoText = document.getElementById('autoSyncStatusText');
+      autoText.innerText = '正在載入收件名單...';
+
+      try {
+        const res = await callBackend('getMentorDashboardData', { forceSync: false, isBackgroundAuto: false });
+        if (!res || !res.success) {
+          autoText.innerText = '⚠️ 目前無法讀取名單，請按按鈕重試';
+          triggerToast('❌ ' + (res && res.message ? res.message : '目前無法讀取名單，請稍後再試'));
+          document.getElementById('skeletonMobile').style.display = 'none';
+          return;
+        }
+        applyServerPayload(res, true);
+        runBackgroundQuietSync();
+      } catch (err) {
+        autoText.innerText = '⚠️ 目前網路稍慢，請按上方按鈕重試';
+        triggerToast('❌ 網路連線稍慢，請再點一次更新');
+        document.getElementById('skeletonMobile').style.display = 'none';
+      }
+    }
+
+    async function runBackgroundQuietSync() {
+      const autoText = document.getElementById('autoSyncStatusText');
+      autoText.innerText = '正在確認有無最新送件...';
+
+      try {
+        const res = await callBackend('getMentorDashboardData', { forceSync: true, isBackgroundAuto: true });
+        if (res && res.success) {
+          if (res.lastSyncTime) {
+            document.getElementById('lastUpdatedLabel').innerText = '最後更新：' + res.lastSyncTime;
+          }
+          if (res.changed && Array.isArray(res.records)) {
+            applyServerPayload(res, false);
+            if (res.syncMessage) triggerToast('✅ ' + res.syncMessage);
+          }
+          autoText.innerText = '🟢 收件名單已與表單連線';
+        } else {
+          autoText.innerText = '收件名單已與表單連線';
+        }
+      } catch (err) {
+        autoText.innerText = '收件名單已與表單連線';
+      }
+    }
+
+    async function triggerManualSync() {
+      if (isSyncing) return;
+      isSyncing = true;
+
+      const syncBtn = document.getElementById('mainSyncBtn');
+      const syncLabel = document.getElementById('mainSyncBtnLabel');
+      const autoText = document.getElementById('autoSyncStatusText');
+
+      syncBtn.disabled = true;
+      syncBtn.classList.add('spinning');
+      syncLabel.innerText = '正在取得最新表單送件...';
+      autoText.innerText = '⏳ 正在向表單確認最新送件...';
+
+      try {
+        const res = await callBackend('getMentorDashboardData', { forceSync: true, isBackgroundAuto: false });
+        isSyncing = false;
+        syncBtn.disabled = false;
+        syncBtn.classList.remove('spinning');
+        syncLabel.innerText = '🔄 取得最新表單送件';
+        autoText.innerText = '🟢 收件名單已與表單連線';
+
+        if (!res || !res.success) {
+          triggerToast('❌ ' + (res && res.message ? res.message : '更新失敗，請稍後再試'));
+          return;
+        }
+
+        applyServerPayload(res, false);
+        triggerToast('✅ ' + (res.syncMessage || '目前已是最新收件資料'));
+      } catch (err) {
+        isSyncing = false;
+        syncBtn.disabled = false;
+        syncBtn.classList.remove('spinning');
+        syncLabel.innerText = '🔄 取得最新表單送件';
+        autoText.innerText = '⚠️ 目前網路稍慢，請再點一次更新';
+        triggerToast('❌ 網路連線稍慢，請稍後再試一次');
+      }
+    }
+
+    function applyServerPayload(res, isFirstLoad) {
+      dataset = res.records || [];
+      populateYearSelector(res.availableYears || [], res.currentAcademicYear, isFirstLoad);
+      if (res.lastSyncTime) {
+        document.getElementById('lastUpdatedLabel').innerText = '最後更新：' + res.lastSyncTime;
+      }
+      document.getElementById('skeletonMobile').style.display = 'none';
+      document.getElementById('cardsFlowContainer').style.display = 'flex';
+      renderMobileCards();
+    }
+
+    function populateYearSelector(years, currentYear, isFirstLoad) {
+      const sel = document.getElementById('yearFilterSelect');
+      const prevVal = isFirstLoad ? (currentYear || 'ALL') : sel.value;
+
+      let html = '<option value="ALL">全部學年度</option>';
+      years.forEach(function(y) {
+        html += '<option value="' + escapeHtml(y) + '">' + escapeHtml(y) + ' 學年度</option>';
+      });
+      sel.innerHTML = html;
+
+      if (isFirstLoad && prevVal !== 'ALL') {
+        const hasCurrent = dataset.some(function(r) { return r.academicYear === prevVal; });
+        selectedYear = hasCurrent ? prevVal : 'ALL';
+      } else if (prevVal === 'ALL' || years.indexOf(prevVal) !== -1) {
+        selectedYear = prevVal;
+      } else {
+        selectedYear = 'ALL';
+      }
+      sel.value = selectedYear;
+    }
+
+    function handleYearChange() {
+      selectedYear = document.getElementById('yearFilterSelect').value;
+      renderMobileCards();
+    }
+
+    function handleSearchChange() {
+      const input = document.getElementById('mobileSearchInput');
+      const clearBtn = document.getElementById('clearBtnMobile');
+      searchKeyword = input.value.trim().toLowerCase();
+      clearBtn.style.display = searchKeyword.length > 0 ? 'flex' : 'none';
+      renderMobileCards();
+    }
+
+    function clearSearchMobile() {
+      document.getElementById('mobileSearchInput').value = '';
+      document.getElementById('clearBtnMobile').style.display = 'none';
+      searchKeyword = '';
+      renderMobileCards();
+    }
+
+    function applyStatusFilter(status) {
+      activeFilter = status;
+
+      document.querySelectorAll('.pill-touch').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-filter') === status);
+      });
+
+      document.querySelectorAll('.kpi-card-touch').forEach(function(card) { card.classList.remove('active'); });
+      if (status === 'ALL') document.querySelector('.kpi-total').classList.add('active');
+      if (status === '通過') document.querySelector('.kpi-pass').classList.add('active');
+      if (status === '進行中' || status === '待初審') document.querySelector('.kpi-review').classList.add('active');
+      if (status === '補件') document.querySelector('.kpi-revision').classList.add('active');
+
+      const labelMap = {
+        ALL: '全部',
+        '通過': '審查通過',
+        '進行中': '審查／待審中',
+        '待初審': '待初審',
+        '補件': '需補件',
+        '未通過': '未通過'
+      };
+      document.getElementById('activeFilterBadge').innerText = '篩選：' + (labelMap[status] || status);
+      renderMobileCards();
+    }
+
+    function renderMobileCards() {
+      const container = document.getElementById('cardsFlowContainer');
+      const emptyView = document.getElementById('emptyViewMobile');
+      const countLabel = document.getElementById('filteredCountText');
+
+      const yearScoped = selectedYear === 'ALL'
+        ? dataset
+        : dataset.filter(function(item) { return item.academicYear === selectedYear; });
+
+      let cntPass = 0, cntReview = 0, cntRevision = 0;
+      yearScoped.forEach(function(item) {
+        const st = item.certificationStatus;
+        if (st === '審查通過') cntPass++;
+        else if (st === '需補件') cntRevision++;
+        else if (st === '審查中' || st === '待初審') cntReview++;
+      });
+
+      document.getElementById('kpiTotal').innerText = yearScoped.length;
+      document.getElementById('kpiPass').innerText = cntPass;
+      document.getElementById('kpiReview').innerText = cntReview;
+      document.getElementById('kpiRevision').innerText = cntRevision;
+
+      const filtered = yearScoped.filter(function(item) {
+        const st = item.certificationStatus;
+        let matchStatus = true;
+        if (activeFilter === '通過') matchStatus = (st === '審查通過');
+        else if (activeFilter === '進行中') matchStatus = (st === '審查中' || st === '待初審');
+        else if (activeFilter === '待初審') matchStatus = (st === '待初審');
+        else if (activeFilter === '補件') matchStatus = (st === '需補件');
+        else if (activeFilter === '未通過') matchStatus = (st === '未通過');
+
+        if (!matchStatus) return false;
+
+        if (searchKeyword) {
+          return (
+            (item.teacherName || '').toLowerCase().indexOf(searchKeyword) !== -1 ||
+            (item.school || '').toLowerCase().indexOf(searchKeyword) !== -1 ||
+            (item.sessionName || '').toLowerCase().indexOf(searchKeyword) !== -1 ||
+            (item.moduleName || '').toLowerCase().indexOf(searchKeyword) !== -1 ||
+            (item.teachingTarget || '').toLowerCase().indexOf(searchKeyword) !== -1
+          );
+        }
+        return true;
+      });
+
+      const scopeLabel = selectedYear === 'ALL' ? '全部學年' : (selectedYear + ' 學年');
+      countLabel.innerText = '顯示 ' + filtered.length + ' / ' + scopeLabel + '共 ' + yearScoped.length + ' 筆';
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyView.style.display = 'block';
+        return;
+      }
+
+      emptyView.style.display = 'none';
+
+      let cardsHtml = '';
+      filtered.forEach(function(r, idx) {
+        let chipClass = 'chip-pending';
+        let chipText = r.certificationStatus;
+        if (r.certificationStatus === '審查通過') { chipClass = 'chip-pass'; chipText = '🟢 審查通過'; }
+        else if (r.certificationStatus === '未通過') { chipClass = 'chip-fail'; chipText = '🔴 未通過'; }
+        else if (r.certificationStatus === '需補件') { chipClass = 'chip-revision'; chipText = '🟠 需補件'; }
+        else if (r.certificationStatus === '待初審') { chipClass = 'chip-pending'; chipText = '⚪ 待初審'; }
+        else { chipClass = 'chip-review'; chipText = '🔵 審查中'; }
+
+        let noteHtml = '';
+        if (r.noteToTeacher && r.noteToTeacher.trim().length > 0) {
+          let calloutType = 'normal';
+          let icon = '📝';
+          if (r.certificationStatus === '需補件') { calloutType = 'revision'; icon = '⚠️'; }
+          else if (r.certificationStatus === '未通過') { calloutType = 'fail'; icon = '❗'; }
+          else if (r.certificationStatus === '審查通過') { calloutType = 'pass'; icon = '🎉'; }
+          noteHtml =
+            '<div class="note-callout ' + calloutType + '">' +
+              '<div class="callout-title">' + icon + ' 審查回饋與說明：</div>' +
+              '<div>' + escapeHtml(r.noteToTeacher) + '</div>' +
+            '</div>';
+        } else {
+          noteHtml =
+            '<div class="note-callout normal">' +
+              '<div class="callout-title">📝 審查說明：</div>' +
+              '<div>目前進度正常，尚無特別補件備註。</div>' +
+            '</div>';
+        }
+
+        cardsHtml +=
+          '<div class="teacher-touch-card">' +
+            '<div class="card-head">' +
+              '<div class="card-name-row">' +
+                '<span class="t-name">' + escapeHtml(r.teacherName) + ' 老師</span>' +
+                '<span class="t-school">' + escapeHtml(r.school) + '</span>' +
+              '</div>' +
+              '<span class="badge-status-chip ' + chipClass + '">' + escapeHtml(chipText) + '</span>' +
+            '</div>' +
+            '<div class="card-subinfo">' +
+              '<div class="info-line"><span>🎯 認證模組：<b>' + escapeHtml(r.moduleName || '未指定模組') + '</b>' + (r.teachingTarget ? '（' + escapeHtml(r.teachingTarget) + '）' : '') + '</span></div>' +
+              '<div class="info-line"><span>🕒 送件時間：<b>' + escapeHtml(r.timestampDisplay) + '</b></span></div>' +
+              '<div class="info-line"><span>📚 研習梯次：' + escapeHtml(r.sessionName) + '（' + escapeHtml(r.academicYear) + '學年）</span></div>' +
+            '</div>' +
+            noteHtml +
+            '<button type="button" class="btn-line-reply" onclick="copyReplyLine(' + idx + ')">' +
+              '<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">' +
+                '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>' +
+              '</svg>' +
+              '一鍵複製 LINE 回覆訊息' +
+            '</button>' +
+          '</div>';
+      });
+
+      container.innerHTML = cardsHtml;
+      window.currentRenderedRecords = filtered;
+    }
+
+    function copyReplyLine(idx) {
+      const item = window.currentRenderedRecords[idx];
+      if (!item) return;
+
+      const modText = item.moduleName
+        ? item.moduleName + (item.teachingTarget ? '（' + item.teachingTarget + '）' : '')
+        : '體育教學模組';
+      let reply =
+        '【新北市體育教學模組認證收件回覆】\n' +
+        item.teacherName + ' 老師（' + item.school + '）您好：\n' +
+        '已確認收到您的教學模組送件資料！\n' +
+        '• 認證模組：' + modText + '\n' +
+        '• 送件時間：' + item.timestampDisplay + '\n' +
+        '• 目前狀態：' + item.certificationStatus + '\n';
+
+      if (item.noteToTeacher && item.noteToTeacher.trim().length > 0) {
+        reply += '• 審查說明：' + item.noteToTeacher + '\n';
+      } else {
+        reply += '• 審查說明：資料已進入審查流程，請安心靜候結果通知。\n';
+      }
+      reply += '謝謝老師的辛勞！';
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(reply).then(function() {
+          triggerToast('📋 已複製回覆訊息，可直接貼到 LINE 傳給老師');
+        }).catch(function() {
+          fallbackCopyText(reply);
+        });
+      } else {
+        fallbackCopyText(reply);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      triggerToast('📋 已複製回覆訊息');
+    }
+
+    function triggerToast(msg) {
+      const toast = document.getElementById('mobileToast');
+      const toastText = document.getElementById('mobileToastText');
+      toastText.innerText = msg;
+      toast.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        toast.classList.remove('visible');
+      }, 2800);
+    }
+
+    function escapeHtml(s) {
+      if (!s) return '';
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
