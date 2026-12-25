@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新北市體育教學模組｜教師認證進度查詢</title>
+  <meta name="description" content="輸入學年度、姓名與 3 位數查詢驗證碼，快速查看新北市體育教學模組增能研習收件、影片檢核、審查與證書進度。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="新北市體育教學模組｜教師認證進度查詢">
+  <meta property="og:description" content="輸入學年度、姓名與查詢驗證碼，立即查詢體育教學模組認證審查與證書進度。">
+  <meta property="og:locale" content="zh_TW">
+  <meta name="theme-color" content="#0B3D91">
+
+  <style>
+    :root {
+      /* 1. Primitive 原語層 */
+      --p-navy-800: #092F70;
+      --p-navy-700: #0B3D91;
+      --p-navy-600: #1558B0;
+      --p-navy-50: #EEF4FF;
+
+      --p-teal-700: #155E75;
+      --p-teal-600: #0E7490;
+      --p-teal-50: #ECFEFF;
+      --p-teal-200: #A5F3FC;
+
+      --p-emerald-800: #065F46;
+      --p-emerald-700: #047857;
+      --p-emerald-50: #E6F4EA;
+      --p-emerald-200: #A7F3D0;
+
+      --p-amber-800: #92400E;
+      --p-amber-700: #B45309;
+      --p-amber-50: #FEF3C7;
+      --p-amber-200: #FDE68A;
+      --p-amber-tint: #FFFBEB;
+
+      --p-red-800: #991B1B;
+      --p-red-700: #B91C1C;
+      --p-red-50: #FEE2E2;
+      --p-red-200: #FECACA;
+
+      --p-slate-900: #0F172A;
+      --p-slate-700: #334155;
+      --p-slate-600: #475569;
+      --p-slate-500: #64748B;
+      --p-slate-400: #7B8AA0;
+      --p-slate-300: #CBD5E1;
+      --p-slate-200: #E2E8F0;
+      --p-slate-100: #F1F5F9;
+      --p-slate-50: #F8FAFC;
+      --p-page-bg: #F6F8FC;
+      --p-white: #FFFFFF;
+
+      /* 2. Semantic 語意層 */
+      --color-brand-solid: var(--p-navy-700);
+      --color-brand-hover: var(--p-navy-800);
+      --color-brand-accent: var(--p-navy-600);
+      --color-brand-soft: var(--p-navy-50);
+
+      --color-bg-page: var(--p-page-bg);
+      --color-bg-surface: var(--p-white);
+      --color-bg-subtle: var(--p-slate-50);
+      --color-bg-muted: var(--p-slate-100);
+
+      --color-text-primary: var(--p-slate-900);
+      --color-text-secondary: var(--p-slate-700);
+      --color-text-muted: var(--p-slate-600);
+      --color-text-on-brand: var(--p-white);
+
+      --color-border-subtle: var(--p-slate-200);
+      --color-border-card: var(--p-slate-300);
+      --color-border-control: var(--p-slate-400);
+
+      --color-status-pass-bg: var(--p-emerald-50);
+      --color-status-pass-text: var(--p-emerald-800);
+      --color-status-pass-dot: var(--p-emerald-700);
+      --color-status-pass-border: var(--p-emerald-200);
+
+      --color-status-info-bg: var(--p-teal-50);
+      --color-status-info-text: var(--p-teal-700);
+      --color-status-info-dot: var(--p-teal-600);
+      --color-status-info-border: var(--p-teal-200);
+
+      --color-status-warn-bg: var(--p-amber-50);
+      --color-status-warn-text: var(--p-amber-800);
+      --color-status-warn-dot: var(--p-amber-700);
+      --color-status-warn-border: var(--p-amber-200);
+      --color-notice-bg: var(--p-amber-tint);
+
+      --color-status-fail-bg: var(--p-red-50);
+      --color-status-fail-text: var(--p-red-800);
+      --color-status-fail-dot: var(--p-red-700);
+      --color-status-fail-border: var(--p-red-200);
+
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(21, 88, 176, 0.12), transparent 32%),
+        linear-gradient(135deg, var(--color-bg-subtle) 0%, var(--color-brand-soft) 100%);
+      color: var(--color-text-primary);
+      min-height: 100vh;
+    }
+
+    .page {
+      width: 100%;
+      min-height: 100vh;
+      padding: 32px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .container { width: 100%; max-width: 920px; }
+
+    .hero {
+      background: linear-gradient(135deg, var(--color-brand-solid), var(--color-brand-accent));
+      color: var(--color-text-on-brand);
+      padding: 32px;
+      border-radius: 28px;
+      box-shadow: 0 20px 45px rgba(11, 61, 145, 0.24);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -80px;
+      bottom: -90px;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      border: 36px solid rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    h1 { margin: 0; font-size: 30px; line-height: 1.35; letter-spacing: 0.02em; }
+
+    .hero p {
+      max-width: 700px;
+      margin: 14px 0 0;
+      line-height: 1.8;
+      color: rgba(255, 255, 255, 0.94);
+      font-size: 15px;
+    }
+
+    .card {
+      background: var(--color-bg-surface);
+      border-radius: var(--radius);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.09);
+      margin-top: 20px;
+      padding: 28px;
+      border: 1px solid var(--color-border-subtle);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-title h2 { margin: 0; font-size: 20px; color: var(--color-brand-solid); }
+    .hint { color: var(--color-text-muted); font-size: 14px; line-height: 1.7; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    label { font-weight: 700; color: var(--color-text-secondary); font-size: 14px; }
+
+    input, select {
+      width: 100%;
+      border: 1.5px solid var(--color-border-control);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 16px;
+      color: var(--color-text-primary);
+      outline: none;
+      background: var(--color-bg-surface);
+      transition: 0.18s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--color-brand-accent);
+      box-shadow: 0 0 0 4px rgba(21, 88, 176, 0.16);
+    }
+
+    .actions { display: flex; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 13px 24px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.18s ease;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--color-brand-solid);
+      color: var(--color-text-on-brand);
+      box-shadow: 0 10px 22px rgba(11, 61, 145, 0.22);
+    }
+    .btn-primary:hover { transform: translateY(-1px); background: var(--color-brand-hover); }
+
+    .btn-secondary {
+      background: var(--color-bg-muted);
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-border-card);
+    }
+    .btn-secondary:hover { background: var(--color-border-subtle); }
+    button:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+    .message {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      line-height: 1.65;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .message.error {
+      display: block;
+      background: var(--color-status-fail-bg);
+      color: var(--color-status-fail-text);
+      border: 1px solid var(--color-status-fail-border);
+    }
+    .message.info {
+      display: block;
+      background: var(--color-brand-soft);
+      color: var(--color-brand-solid);
+      border: 1px solid var(--color-border-card);
+    }
+
+    .result { display: none; margin-top: 20px; }
+    .result.show { display: block; }
+
+    .video-help-box {
+      display: none;
+      margin-bottom: 18px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: var(--color-status-warn-bg);
+      border: 1.5px solid var(--color-status-warn-border);
+      color: var(--color-status-warn-text);
+      line-height: 1.75;
+      font-size: 14px;
+    }
+    .video-help-box.show { display: block; }
+    .video-help-title { font-size: 16px; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .video-help-steps { margin: 6px 0 0; padding-left: 20px; }
+    .video-help-steps li { margin-bottom: 4px; }
+
+    .status-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .status-card { padding: 16px; border-radius: 18px; background: var(--color-bg-subtle); border: 1px solid var(--color-border-card); }
+    .status-card .label { font-size: 13px; font-weight: 700; color: var(--color-text-muted); margin-bottom: 8px; }
+    .status-card .value { font-size: 18px; font-weight: 900; color: var(--color-brand-solid); line-height: 1.4; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      background: var(--color-status-info-bg);
+      color: var(--color-status-info-text);
+      border: 1px solid var(--color-status-info-border);
+    }
+    .pill.pass { background: var(--color-status-pass-bg); color: var(--color-status-pass-text); border-color: var(--color-status-pass-border); }
+    .pill.pending { background: var(--color-status-info-bg); color: var(--color-status-info-text); border-color: var(--color-status-info-border); }
+    .pill.warning { background: var(--color-status-warn-bg); color: var(--color-status-warn-text); border-color: var(--color-status-warn-border); }
+    .pill.fail { background: var(--color-status-fail-bg); color: var(--color-status-fail-text); border-color: var(--color-status-fail-border); }
+
+    .detail-table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-border-card); }
+    .detail-table th, .detail-table td { padding: 14px 16px; border-bottom: 1px solid var(--color-border-subtle); text-align: left; vertical-align: top; line-height: 1.65; }
+    .detail-table th { width: 190px; background: var(--color-bg-subtle); color: var(--color-text-secondary); font-weight: 800; }
+    .detail-table tr:last-child th, .detail-table tr:last-child td { border-bottom: none; }
+    .detail-row-hidden { display: none; }
+
+    .cert-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--color-brand-solid);
+      color: var(--color-text-on-brand);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.18s ease;
+    }
+    .cert-link-btn:hover { background: var(--color-brand-hover); }
+
+    .notice {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--color-notice-bg);
+      border: 1px solid var(--color-status-warn-border);
+      color: var(--color-status-warn-text);
+      line-height: 1.8;
+      font-size: 14px;
+    }
+
+    .footer { text-align: center; color: var(--color-text-muted); font-size: 13px; margin-top: 18px; line-height: 1.7; }
+
+    .module-switcher { display: none; margin-bottom: 20px; padding: 16px; background: var(--color-bg-subtle); border: 1px solid var(--color-border-card); border-radius: 16px; }
+    .module-switcher.show { display: block; }
+    .module-switcher-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .module-switcher-title { font-size: 14px; font-weight: 800; color: var(--color-brand-solid); }
+    .module-switcher-sub { font-size: 13px; color: var(--color-text-muted); }
+    .module-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .module-tile {
+      width: 100%;
+      text-align: left;
+      background: var(--color-bg-surface);
+      border: 1.5px solid var(--color-border-card);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .module-tile:hover { border-color: var(--color-brand-accent); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(21, 88, 176, 0.12); }
+    .module-tile.active { border: 2px solid var(--color-brand-solid); background: var(--color-brand-soft); box-shadow: 0 4px 12px rgba(11, 61, 145, 0.14); }
+    .module-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .module-tile-name { display: flex; align-items: flex-start; gap: 7px; font-size: 15px; font-weight: 700; color: var(--color-text-primary); line-height: 1.35; }
+    .module-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; background: var(--color-status-info-dot); }
+    .module-dot.pass { background: var(--color-status-pass-dot); }
+    .module-dot.warning { background: var(--color-status-warn-dot); }
+    .module-dot.fail { background: var(--color-status-fail-dot); }
+    .module-dot.pending { background: var(--color-status-info-dot); }
+    .module-tile-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--color-text-muted); }
+    .module-target-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--color-bg-muted); color: var(--color-text-secondary); font-size: 12px; font-weight: 700; }
+    .module-tile.active .module-target-chip { background: var(--color-bg-surface); color: var(--color-brand-solid); }
+
+    @media (max-width: 760px) {
+      .page { padding: 18px 12px; }
+      .hero { padding: 24px; border-radius: 22px; }
+      h1 { font-size: 24px; }
+      .card { padding: 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .module-tile-grid { grid-template-columns: 1fr; }
+      .status-summary { grid-template-columns: 1fr 1fr; }
+      .detail-table th, .detail-table td { display: block; width: 100%; }
+      .detail-table th { border-bottom: none; padding-bottom: 4px; }
+      .detail-table td { padding-top: 4px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <div class="container">
+
+      <section class="hero">
+        <div class="badge">🏃 教師認證進度查詢</div>
+        <h1 id="pageMainTitle">新北市體育教學模組｜教師認證進度查詢</h1>
+        <p>
+          請輸入您填寫表單時使用的姓名與 3 位數查詢驗證碼，即可查看收件確認、影片檢核、審查與證書進度。
+        </p>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <h2>查詢資料</h2>
+          <div class="hint">查詢驗證碼為填表時設定的 3 位數字（若未另外設定，請輸入手機末三碼）。</div>
+        </div>
+
+        <form id="queryForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="academicYear">學年度</label>
+              <select id="academicYear" name="academicYear" required></select>
+            </div>
+
+            <div class="field">
+              <label for="teacherName">姓名</label>
+              <input id="teacherName" name="teacherName" type="text" placeholder="請輸入姓名" autocomplete="name" required>
+            </div>
+
+            <div class="field">
+              <label for="phoneLast3">查詢驗證碼</label>
+              <input id="phoneLast3" name="phoneLast3" type="text" inputmode="numeric" maxlength="3" placeholder="例如：678" required>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn-primary" id="submitButton" type="submit">查詢進度</button>
+            <button class="btn-secondary" type="button" onclick="resetPage()">重新填寫</button>
+          </div>
+        </form>
+
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+      </section>
+
+      <section id="result" class="card result" aria-live="polite">
+        <div class="section-title">
+          <h2>查詢結果</h2>
+          <div class="hint" id="submissionInfo"></div>
+        </div>
+
+        <div id="videoHelpBox" class="video-help-box" role="alert">
+          <div class="video-help-title">⚠️ 您的教學影片目前無法開啟，請協助確認設定</div>
+          <div id="videoHelpDesc"></div>
+          <ol class="video-help-steps">
+            <li>開啟您上傳影片的 Google 雲端硬碟，在影片檔案上按右鍵並點選「共用」。</li>
+            <li>將「一般存取權」從「限制」改為<strong>「知道連結的使用者」</strong>，右側權限維持<strong>「檢視者」</strong>。</li>
+            <li>點選「完成」後不需重傳檔案；若原連結有誤，請重新填寫表單補交正確連結。</li>
+          </ol>
+        </div>
+
+        <div id="moduleSwitcherWrap" class="module-switcher">
+          <div class="module-switcher-header">
+            <div id="moduleSwitcherTitle" class="module-switcher-title"></div>
+            <div class="module-switcher-sub">點選下方模組卡片即可切換檢視詳細進度（各模組皆以最新送件為準）</div>
+          </div>
+          <div id="moduleTileGrid" class="module-tile-grid"></div>
+        </div>
+
+        <div class="status-summary">
+          <div class="status-card">
+            <div class="label">資料提交狀態</div>
+            <div class="value" id="dataStatus"></div>
+          </div>
+          <div class="status-card">
+            <div class="label">行政初審</div>
+            <div class="value" id="adminReviewStatus"></div>
+          </div>
+          <div class="status-card">
+            <div class="label">專業審核</div>
+            <div class="value" id="professionalReviewStatus"></div>
+          </div>
+          <div class="status-card">
+            <div class="label">認證結果</div>
+            <div class="value" id="certificationStatus"></div>
+          </div>
+        </div>
+
+        <table class="detail-table">
+          <tbody>
+            <tr><th>姓名</th><td id="teacherNameResult"></td></tr>
+            <tr><th>服務學校</th><td id="schoolResult"></td></tr>
+            <tr><th>認證教學模組</th><td id="moduleNameResult"></td></tr>
+            <tr><th>實作授課對象</th><td id="teachingTargetResult"></td></tr>
+            <tr><th>研習場次／項目</th><td id="sessionNameResult"></td></tr>
+            <tr><th>研習日期</th><td id="trainingDateResult"></td></tr>
+            <tr><th>提交時間</th><td id="sourceTimestampResult"></td></tr>
+            <tr><th>影片連結狀態</th><td id="videoAccessStatusResult"></td></tr>
+            <tr><th>證書製作狀態</th><td id="certificateStatusResult"></td></tr>
+            <tr id="certFileRow" class="detail-row-hidden">
+              <th>電子證書連結</th>
+              <td id="certificateFileUrlResult"></td>
+            </tr>
+            <tr><th>證書配送狀態</th><td id="deliveryStatusResult"></td></tr>
+            <tr id="deliveryDetailRow" class="detail-row-hidden">
+              <th>配送方式與日期</th>
+              <td id="deliveryDetailResult"></td>
+            </tr>
+            <tr><th>承辦單位備註</th><td id="noteToTeacherResult"></td></tr>
+          </tbody>
+        </table>
+
+        <div class="notice">
+          若查詢結果與您實際提交的資料有出入，或影片權限已開放但畫面尚未更新，請稍候承辦單位重新檢核。實際進度以承辦單位審核紀錄為準。
+        </div>
+      </section>
+
+      <div class="footer">
+        本查詢頁面僅顯示認證處理進度，不會顯示您的電話、電子信箱與內部審核紀錄。
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby5uEGKArm-QLPNt3KOeWQ5pk_QMJwSlUPPPOncW5-tphd6sXwQuzCHBzJ4DVB-5b6O/exec';
+
+    const form = document.getElementById('queryForm');
+    const yearSelect = document.getElementById('academicYear');
+    const message = document.getElementById('message');
+    const result = document.getElementById('result');
+    const submitButton = document.getElementById('submitButton');
+    const moduleSwitcherWrap = document.getElementById('moduleSwitcherWrap');
+    const moduleSwitcherTitle = document.getElementById('moduleSwitcherTitle');
+    const moduleTileGrid = document.getElementById('moduleTileGrid');
+    const videoHelpBox = document.getElementById('videoHelpBox');
+    const videoHelpDesc = document.getElementById('videoHelpDesc');
+
+    let currentQueryItems = [];
+    let activeModuleIndex = 0;
+    let userTouchedYear = false;
+
+    function estimateRocAcademicYear() {
+      const now = new Date();
+      let roc = now.getFullYear() - 1911;
+      if (now.getMonth() + 1 < 8) roc -= 1;
+      return roc;
+    }
+
+    function buildYearOptions(defaultYear) {
+      const curr = Number(defaultYear) || estimateRocAcademicYear();
+      const years = [curr - 3, curr - 2, curr - 1, curr, curr + 1, curr + 2];
+      yearSelect.innerHTML = years.map(function(y) {
+        return '<option value="' + y + '"' + (y === curr ? ' selected' : '') + '>' + y + ' 學年度</option>';
+      }).join('');
+    }
+
+    async function callBackend(action, payload) {
+      const resp = await fetch(GAS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+      });
+      if (!resp.ok) throw new Error('NETWORK');
+      return await resp.json();
+    }
+
+    // 開頁先秒填學年度，背景靜默向系統確認設定值（無白屏等待）
+    buildYearOptions(estimateRocAcademicYear());
+    yearSelect.addEventListener('change', function() { userTouchedYear = true; });
+    callBackend('getConfig').then(function(cfg) {
+      if (!cfg || !cfg.success) return;
+      if (cfg.systemTitle) {
+        document.title = cfg.systemTitle;
+        document.getElementById('pageMainTitle').textContent = cfg.systemTitle;
+      }
+      if (cfg.currentAcademicYear && !userTouchedYear) {
+        buildYearOptions(cfg.currentAcademicYear);
+      }
+    }).catch(function() {});
+
+    moduleTileGrid.addEventListener('click', function(event) {
+      const btn = event.target.closest('.module-tile');
+      if (!btn) return;
+      const idx = Number(btn.getAttribute('data-idx'));
+      if (!isNaN(idx)) selectModule(idx);
+    });
+
+    form.addEventListener('submit', async function(event) {
+      event.preventDefault();
+
+      const formData = {
+        academicYear: yearSelect.value.trim(),
+        teacherName: document.getElementById('teacherName').value.trim(),
+        phoneLast3: document.getElementById('phoneLast3').value.trim()
+      };
+
+      if (!formData.academicYear || !formData.teacherName || !formData.phoneLast3) {
+        showMessage('請完整填寫學年度、姓名與 3 位數查詢驗證碼。', 'error');
+        return;
+      }
+
+      if (!/^\d{3}$/.test(formData.phoneLast3)) {
+        showMessage('查詢驗證碼請輸入 3 位數字，例如 678。', 'error');
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = '查詢中...';
+      result.classList.remove('show');
+      showMessage('正在為您查詢進度，請稍候...', 'info');
+
+      try {
+        const response = await callBackend('queryTeacherProgress', { formData: formData });
+        submitButton.disabled = false;
+        submitButton.textContent = '查詢進度';
+
+        if (!response || !response.success) {
+          showMessage(response && response.message ? response.message : '目前無法完成查詢，請稍後再試一次。', 'error');
+          return;
+        }
+
+        message.style.display = 'none';
+        renderResult(response);
+      } catch (err) {
+        submitButton.disabled = false;
+        submitButton.textContent = '查詢進度';
+        showMessage('目前查詢人數較多或網路稍慢，請稍後再試一次。', 'error');
+      }
+    });
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = 'message ' + type;
+      message.style.display = 'block';
+    }
+
+    function getDisplayBadgeText_(item) {
+      const cert = safeText(item.certificationStatus);
+      const adminRev = safeText(item.adminReviewStatus);
+      const profRev = safeText(item.professionalReviewStatus);
+      const vid = safeText(item.videoAccessStatus);
+
+      if (cert.includes('未通過') || cert.includes('不通過') || profRev.includes('未通過') || profRev.includes('不通過')) {
+        return '未通過';
+      }
+      if (cert !== '已通過' && (adminRev.includes('補件') || profRev.includes('補件') || isVideoProblem_(vid))) {
+        return '需補件';
+      }
+      if (cert === '未完成' && (profRev === '審核通過' || profRev === '審核中')) {
+        return profRev;
+      }
+      return cert;
+    }
+
+    function isVideoProblem_(text) {
+      const s = safeText(text);
+      return s.includes('權限不足') || s.includes('連結錯誤') || s.includes('無法開啟');
+    }
+
+    function renderModuleSwitcher_(items) {
+      if (!items || items.length <= 1) {
+        moduleSwitcherWrap.classList.remove('show');
+        moduleSwitcherTitle.textContent = '';
+        moduleTileGrid.innerHTML = '';
+        return;
+      }
+
+      moduleSwitcherWrap.classList.add('show');
+      moduleSwitcherTitle.textContent = '共查到 ' + items.length + ' 項認證模組';
+
+      moduleTileGrid.innerHTML = items.map(function(item, idx) {
+        const badgeText = getDisplayBadgeText_(item);
+        const type = getPillType_(badgeText);
+        const targetChip = item.teachingTarget
+          ? '<span class="module-target-chip">' + escapeHtml(item.teachingTarget) + '</span>'
+          : '';
+        const activeCls = idx === activeModuleIndex ? ' active' : '';
+        return (
+          '<button type="button" class="module-tile' + activeCls + '" data-idx="' + idx + '">' +
+            '<div class="module-tile-top">' +
+              '<div class="module-tile-name">' +
+                '<span class="module-dot ' + type + '"></span>' +
+                '<span>' + escapeHtml(safeText(item.moduleName)) + '</span>' +
+              '</div>' +
+              '<span class="pill ' + type + '">' + escapeHtml(badgeText) + '</span>' +
+            '</div>' +
+            '<div class="module-tile-meta">' +
+              '<span>' + targetChip + '</span>' +
+              '<span>' + escapeHtml(safeText(item.sourceTimestamp)) + '</span>' +
+            '</div>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function selectModule(idx) {
+      if (!currentQueryItems || idx < 0 || idx >= currentQueryItems.length) return;
+      activeModuleIndex = idx;
+      const tiles = moduleTileGrid.querySelectorAll('.module-tile');
+      for (let i = 0; i < tiles.length; i++) {
+        tiles[i].classList.toggle('active', i === idx);
+      }
+      renderSingleDetail_(currentQueryItems[idx]);
+    }
+
+    function renderResult(payload) {
+      let items = [];
+      if (payload && Array.isArray(payload.items) && payload.items.length > 0) items = payload.items;
+      else if (payload && payload.data) items = [payload.data];
+      else if (payload && payload.submissionId) items = [payload];
+
+      if (items.length === 0) {
+        showMessage('目前查無可顯示的進度內容，請聯繫承辦單位確認。', 'error');
+        return;
+      }
+
+      currentQueryItems = items;
+      activeModuleIndex = 0;
+      renderModuleSwitcher_(items);
+      renderSingleDetail_(items[0]);
+
+      result.classList.add('show');
+      result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderSingleDetail_(data) {
+      const modDisplay = safeText(data.moduleName) +
+        (data.teachingTarget ? '（' + safeText(data.teachingTarget) + '）' : '');
+      const prefix = currentQueryItems.length > 1
+        ? '目前檢視：' + modDisplay + ' ｜ 案件編號：'
+        : '案件編號：';
+      document.getElementById('submissionInfo').textContent = prefix + safeText(data.submissionId);
+
+      if (isVideoProblem_(data.videoAccessStatus)) {
+        videoHelpDesc.textContent = '目前檢核狀態為「' + safeText(data.videoAccessStatus) + '」，請依下列步驟調整權限，完成後即可進入後續審查：';
+        videoHelpBox.classList.add('show');
+      } else {
+        videoHelpBox.classList.remove('show');
+      }
+
+      document.getElementById('dataStatus').innerHTML = statusPill(data.dataStatus);
+      document.getElementById('adminReviewStatus').innerHTML = statusPill(data.adminReviewStatus);
+      document.getElementById('professionalReviewStatus').innerHTML = statusPill(data.professionalReviewStatus);
+      document.getElementById('certificationStatus').innerHTML = statusPill(data.certificationStatus);
+
+      document.getElementById('teacherNameResult').textContent = safeText(data.teacherName);
+      document.getElementById('schoolResult').textContent = safeText(data.school);
+      document.getElementById('moduleNameResult').textContent = safeText(data.moduleName);
+      document.getElementById('teachingTargetResult').textContent = safeText(data.teachingTarget);
+      document.getElementById('sessionNameResult').textContent = safeText(data.sessionName);
+      document.getElementById('trainingDateResult').textContent = safeText(data.trainingDate);
+      document.getElementById('sourceTimestampResult').textContent = safeText(data.sourceTimestamp);
+      document.getElementById('videoAccessStatusResult').innerHTML = statusPill(data.videoAccessStatus);
+      document.getElementById('certificateStatusResult').innerHTML = statusPill(data.certificateStatus);
+      document.getElementById('deliveryStatusResult').innerHTML = statusPill(data.deliveryStatus);
+      document.getElementById('noteToTeacherResult').textContent = safeText(data.noteToTeacher);
+
+      const certFileRow = document.getElementById('certFileRow');
+      const certFileCell = document.getElementById('certificateFileUrlResult');
+      const safeUrl = data.certificateFileUrl && /^https?:\/\/\S+/i.test(data.certificateFileUrl)
+        ? data.certificateFileUrl
+        : '';
+      if (safeUrl) {
+        certFileCell.innerHTML =
+          '<a class="cert-link-btn" href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer">📄 開啟電子證書</a>';
+        certFileRow.classList.remove('detail-row-hidden');
+      } else {
+        certFileCell.innerHTML = '';
+        certFileRow.classList.add('detail-row-hidden');
+      }
+
+      const deliveryRow = document.getElementById('deliveryDetailRow');
+      const deliveryParts = [];
+      if (data.deliveryMethod && data.deliveryStatus && data.deliveryStatus !== '尚未配送') {
+        deliveryParts.push('方式：' + data.deliveryMethod);
+      }
+      if (data.deliveryDate) deliveryParts.push('日期：' + data.deliveryDate);
+      if (data.deliveryNote) deliveryParts.push(data.deliveryNote);
+
+      if (deliveryParts.length > 0) {
+        document.getElementById('deliveryDetailResult').textContent = deliveryParts.join(' ｜ ');
+        deliveryRow.classList.remove('detail-row-hidden');
+      } else {
+        document.getElementById('deliveryDetailResult').textContent = '';
+        deliveryRow.classList.add('detail-row-hidden');
+      }
+    }
+
+    function getPillType_(text) {
+      const s = safeText(text);
+      if (s.includes('未通過') || s.includes('不通過') || s.includes('不存在') || s.includes('作廢')) return 'fail';
+      if (s.includes('補件') || s.includes('權限不足') || s.includes('連結錯誤') || s.includes('無法開啟') || s.includes('問題') || s.includes('修正') || s.includes('缺')) return 'warning';
+      if (s.includes('通過') || s.includes('已完成') || s.includes('可觀看') || s.includes('已配送') || s.includes('已領取')) return 'pass';
+      return 'pending';
+    }
+
+    function statusPill(value) {
+      const text = safeText(value);
+      return '<span class="pill ' + getPillType_(text) + '">' + escapeHtml(text || '尚無資料') + '</span>';
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === '') return '尚無資料';
+      return String(value);
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function resetPage() {
+      form.reset();
+      currentQueryItems = [];
+      activeModuleIndex = 0;
+      moduleSwitcherWrap.classList.remove('show');
+      moduleTileGrid.innerHTML = '';
+      videoHelpBox.classList.remove('show');
+      result.classList.remove('show');
+      message.style.display = 'none';
+      document.getElementById('teacherName').focus();
+    }
+  </script>
+</body>
+</html>
