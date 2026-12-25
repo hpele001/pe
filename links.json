@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22 11:30:21",
+  "updated_at": "2026-12-25 23:50:22",
   "links": {
     "pfps/cert": {
       "short_url": "https://hpele001.github.io/pe/pfps/cert/",
@@ -81,6 +81,26 @@
       "image": "",
       "created_at": "2026-12-22 11:30:21",
       "updated_at": "2026-12-22 11:30:21"
+    },
+    "ntpc-pe": {
+      "short_url": "https://hpele001.github.io/pe/ntpc-pe/",
+      "title": "新北市體育教學模組｜教師認證進度查詢",
+      "description": "輸入學年度、姓名與 3 位數查詢驗證碼，快速查看收件、影片檢核、審查與證書進度（零提示條極速版）。",
+      "url": "https://script.google.com/macros/s/AKfycby5uEGKArm-QLPNt3KOeWQ5pk_QMJwSlUPPPOncW5-tphd6sXwQuzCHBzJ4DVB-5b6O/exec",
+      "mode": "standalone_frontend",
+      "image": "",
+      "created_at": "2026-12-25 23:50:22",
+      "updated_at": "2026-12-25 23:50:22"
+    },
+    "ntpc-pe-m": {
+      "short_url": "https://hpele001.github.io/pe/ntpc-pe-m/",
+      "title": "新北市體育教學模組｜專任輔導員收件即時查閱",
+      "description": "專任輔導員專用：手機即開即查、學年度切換、狀態篩選與一鍵複製 LINE 回覆訊息（零提示條極速版）。",
+      "url": "https://script.google.com/macros/s/AKfycby5uEGKArm-QLPNt3KOeWQ5pk_QMJwSlUPPPOncW5-tphd6sXwQuzCHBzJ4DVB-5b6O/exec?view=mentor",
+      "mode": "standalone_frontend",
+      "image": "",
+      "created_at": "2026-12-25 23:50:22",
+      "updated_at": "2026-12-25 23:50:22"
     }
   }
 }
