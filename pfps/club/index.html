@@ -1597,6 +1597,8 @@
         clubData: null,
         clubPickedAbsent: {},
         clubPickedLeave: {},
+        clubSubmitting: false,
+        proxySubmitting: false,
         clubViewMode: 'grid',
         clubStatusFilter: 'all',
         dutyTab: 'console',
@@ -2469,12 +2471,22 @@
         return false;
       }
 
+      function pruneStaleClubPicks(roster) {
+        (roster || []).forEach(function (s) {
+          if (s.isLeave || s.isAbsent || s.isArriving || s.caseStatus === '已結案') {
+            delete state.clubPickedAbsent[s.studentId];
+            delete state.clubPickedLeave[s.studentId];
+          }
+        });
+      }
+
       // ===== 2. 社團老師端（手機極簡防呆 + 人數視覺比例條） =====
       function loadClubView(clubId) {
         stopPolling();
         callApi('getClubSession', { clubId: clubId || '' }).then(function (res) {
           if (!res || !res.ok) { showToast((res && res.message) || '讀取社團名單失敗'); return; }
           state.clubData = res;
+          pruneStaleClubPicks(res.roster);
           state.lastClubSig = JSON.stringify({ st: res.attendanceStatus, sum: res.summary, r: res.roster });
           render();
           state.pollTimer = setInterval(function () {
@@ -2486,6 +2498,7 @@
               var sig = JSON.stringify({ st: r2.attendanceStatus, sum: r2.summary, r: r2.roster });
               if (sig === state.lastClubSig) return;
               state.clubData = r2;
+              pruneStaleClubPicks(r2.roster);
               state.lastClubSig = sig;
               if (isUserEditingOrModalOpen()) return;
               renderClub(true);
@@ -2517,7 +2530,6 @@
         var club = d.activeClub;
         var pickedCount = Object.keys(state.clubPickedAbsent).length;
         var leavePickedCount = Object.keys(state.clubPickedLeave).length;
-        var totalPickedCount = pickedCount + leavePickedCount;
 
         var cLeave = 0, cAbsent = 0, cArriving = 0, cPresent = 0;
         var spotlights = [];
@@ -2629,11 +2641,13 @@
             clickAttr = ' onclick="window._toggleAbsent(\'' + esc(st.studentId) + '\')"';
             leaveBtnHtml = '<button type="button" class="tile-leave-btn" onclick="event.stopPropagation();window._toggleLeave(\'' + esc(st.studentId) + '\')">請假</button>';
           }
+          var showStatusTag = st.isLeave || st.caseStatus === '已結案' || isLeavePicked || Boolean(state.clubPickedAbsent[st.studentId]) || !st.guidanceTip;
           return '<div class="' + cls + '"' + staggerAttr(idx) + clickAttr + '>'
             + '  <div class="tile-top"><span class="tile-name">' + esc(st.name) + '</span><span class="tile-glyph">' + glyph + '</span></div>'
             + '  <div class="tile-bottom"><span class="tile-class">' + esc(st.className) + ' ' + esc(st.seat) + '號</span>'
             + '  <span class="tile-actions">'
-            + (st.guidanceTip ? '<button type="button" class="club-tip-btn" onclick="event.stopPropagation();window._showClubTip(\'' + esc(st.name) + '\',\'' + esc(st.guidanceTip) + '\')">' + IC.compass + ' 策略</button>' : '<span class="tile-tag">' + tag + '</span>')
+            + (st.guidanceTip ? '<button type="button" class="club-tip-btn" onclick="event.stopPropagation();window._showClubTip(\'' + esc(st.name) + '\',\'' + esc(st.guidanceTip) + '\')">' + IC.compass + ' 策略</button>' : '')
+            + (showStatusTag ? '<span class="tile-tag">' + tag + '</span>' : '')
             + leaveBtnHtml
             + '  </span>'
             + '</div>'
@@ -2760,6 +2774,8 @@
         );
       };
       window._execClubSubmit = function () {
+        if (state.clubSubmitting) return;
+        state.clubSubmitting = true;
         closeModal();
         var d = state.clubData;
         var picked = d.roster.filter(function (s) { return state.clubPickedAbsent[s.studentId]; });
@@ -2778,6 +2794,7 @@
             };
           })
         }).then(function (res) {
+          state.clubSubmitting = false;
           if (!res || !res.ok) {
             var w = document.getElementById('clubNetWarn');
             if (w) { w.textContent = (res && res.message) || '送出失敗，已保留您的勾選內容，請再試一次'; w.classList.remove('hidden'); }
@@ -2791,6 +2808,9 @@
           else if (leaves.length > 0) msg = '已完成請假登記';
           showToast(msg);
           loadClubView(d.activeClub.clubId);
+        }).catch(function () {
+          state.clubSubmitting = false;
+          showToast('連線異常，已保留您的勾選內容，請再試一次');
         });
       };
       window._clubArrivalLeaveReason = '';
@@ -2829,13 +2849,19 @@
         );
       };
       window._execClubArrival = function (caseId, type) {
+        if (state.clubSubmitting) return;
+        state.clubSubmitting = true;
         closeModal();
         var payload = { caseId: caseId, type: type };
         if (type === 'leave') payload.reason = window._clubArrivalLeaveReason || '請假';
         callApi('updateStudentArrival', payload).then(function (res) {
+          state.clubSubmitting = false;
           if (!res || !res.ok) { showToast((res && res.message) || '更新失敗，請稍後再試'); return; }
           showToast(type === 'void' ? '已撤回誤報紀錄' : (type === 'leave' ? '已改記請假並取消追蹤' : '已更新學生進班狀態'));
           loadClubView(state.clubData.activeClub.clubId);
+        }).catch(function () {
+          state.clubSubmitting = false;
+          showToast('連線異常，請稍後再試');
         });
       };
 
@@ -3596,8 +3622,10 @@
       };
 
       window._submitProxyAttendance = function () {
+        if (state.proxySubmitting) return;
         var dr = state.clubDrawer;
         if (!dr || !dr.data) return;
+        state.proxySubmitting = true;
         var pickedLeaveIds = dr.pickedLeave || {};
         var absents = (dr.data.roster || []).filter(function (s) { return !!dr.pickedAbsent[s.studentId]; }).map(function (s) {
           return { studentId: s.studentId, className: s.className, name: s.name };
@@ -3611,6 +3639,7 @@
           absentStudents: absents,
           leaveStudents: leaves
         }).then(function (r) {
+          state.proxySubmitting = false;
           if (!r || !r.ok) { showToast((r && r.message) || '代點名送出失敗'); return; }
           var msg = '已完成代報點名';
           if (absents.length > 0 && leaves.length > 0) msg = '已代送缺席 ' + absents.length + ' 人、請假 ' + leaves.length + ' 人';
@@ -3622,6 +3651,9 @@
           dr.pickedLeave = {};
           loadDutyView(false);
           window._openClubDutyDrawer(dr.clubId);
+        }).catch(function () {
+          state.proxySubmitting = false;
+          showToast('連線異常，請再試一次');
         });
       };
 
