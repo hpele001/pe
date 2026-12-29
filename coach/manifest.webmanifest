@@ -1,0 +1,32 @@
+{
+  "id": "/pe/coach/",
+  "name": "CoachFlow 備課系統",
+  "short_name": "CoachFlow",
+  "description": "青少年田徑與體能訓練動作知識庫、40 分鐘單堂備課與操場帶課工具",
+  "start_url": "/pe/coach/",
+  "scope": "/pe/coach/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
