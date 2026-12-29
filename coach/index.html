@@ -1,0 +1,2958 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CoachFlow 備課系統｜青少年田徑與體能訓練</title>
+  <meta name="description" content="青少年田徑與體能訓練動作知識庫、40 分鐘單堂備課、週訓練規劃與操場帶課工具">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CoachFlow 備課">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CoachFlow 備課系統｜青少年田徑與體能訓練">
+  <meta property="og:description" content="325 項動作示範圖庫、40 分鐘單堂課表編排、週訓練規劃與操場大字體帶課工具">
+  <meta property="og:image" content="https://hpele001.github.io/pe/coach/icon-512.png">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vue 3 -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    [v-cloak] { display: none; }
+    html.font-lg { font-size: 18px; }
+    
+    /* 蘋果風格平滑滾動條 */
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Emil Kowalski 頂級壓感反饋 (:active scale 0.97) */
+    .btn-press {
+      transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, box-shadow 150ms ease;
+    }
+    .btn-press:active {
+      transform: scale(0.97);
+    }
+
+    /* Apple WWDC 阻尼彈簧物理彈窗進場 */
+    .modal-enter {
+      animation: appleModalSpring 240ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    }
+    @keyframes appleModalSpring {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Dynamic Island Toast 懸浮通知動效 */
+    .toast-anim {
+      animation: toastSlideDown 250ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+    }
+    @keyframes toastSlideDown {
+      from { opacity: 0; transform: translate(-50%, -12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    /* 排課列表上下移動平滑位移過渡 */
+    .smooth-item {
+      transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms ease;
+    }
+
+    /* 感知加載微光動效 */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .pulse-glow {
+      animation: pulseGlow 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col font-sans selection:bg-blue-500 selection:text-white">
+  <div id="app" v-cloak class="flex flex-col min-h-screen">
+
+    <!-- ==================== 全域浮動 Toast 通知 (Dynamic Island Style) ==================== -->
+    <div
+      v-if="toastMessage"
+      class="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-slate-900/95 backdrop-blur-md text-white text-xs sm:text-sm font-bold rounded-full shadow-2xl border border-slate-700 flex items-center space-x-2 toast-anim"
+    >
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span>{{ toastMessage }}</span>
+    </div>
+
+    <!-- ==================== 1. 頂部毛玻璃導覽列 (Navbar) ==================== -->
+    <header v-if="currentCoach" class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 text-white transition-all">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <!-- Logo -->
+        <div class="flex items-center space-x-3 cursor-pointer btn-press" @click="navigate('home')">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center font-black text-lg text-white shadow-md shadow-blue-500/20">
+            CF
+          </div>
+          <div>
+            <span class="text-lg font-black tracking-tight text-white">CoachFlow</span>
+            <span class="hidden sm:inline-block ml-2 text-[11px] px-2 py-0.5 rounded-full bg-slate-800/80 text-blue-300 font-bold border border-slate-700">田徑與校隊體能</span>
+          </div>
+        </div>
+
+        <!-- 桌機頂部全站搜尋框 -->
+        <div class="hidden md:block relative w-96">
+          <div class="relative">
+            <input
+              type="text"
+              v-model="globalSearchKeyword"
+              @focus="showSearchDropdown = true"
+              placeholder="全站搜尋：毛巾、加速、欄架、課表、週期..."
+              class="w-full bg-slate-800/90 text-slate-100 text-xs sm:text-sm rounded-full pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 border border-slate-700/80 placeholder-slate-400 transition"
+            >
+            <div class="absolute left-3.5 top-2.5 text-slate-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+          </div>
+
+          <!-- 全站搜尋即時下拉結果 (桌機) -->
+          <div v-if="showSearchDropdown && globalSearchResults" class="absolute top-12 left-0 w-full bg-white/95 backdrop-blur-lg text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 max-h-96 overflow-y-auto custom-scrollbar modal-enter">
+            <div class="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/80">
+              <span class="text-xs font-bold text-slate-500">搜尋關鍵字：「{{ globalSearchKeyword }}」</span>
+              <button @click="showSearchDropdown = false" class="text-xs text-slate-400 hover:text-slate-600 font-bold">關閉 ✕</button>
+            </div>
+
+            <!-- 動作卡結果 -->
+            <div v-if="globalSearchResults.exercises.length > 0" class="p-2 border-b border-slate-100">
+              <div class="text-[11px] font-black text-blue-600 px-2 py-1 uppercase tracking-wider">動作庫 ({{ globalSearchResults.exercises.length }})</div>
+              <div v-for="ex in globalSearchResults.exercises" :key="ex.id" @click="editExercise(ex); showSearchDropdown = false" class="p-2.5 hover:bg-blue-50/70 rounded-xl cursor-pointer flex justify-between items-center transition">
+                <div>
+                  <div class="font-bold text-slate-800 text-sm">{{ ex.name_zh }} <span class="text-slate-400 text-xs font-normal">| {{ ex.name_en }}</span></div>
+                  <div class="text-xs text-slate-500">{{ ex.category }} · {{ ex.target_muscles || '無肌群標籤' }}</div>
+                </div>
+                <span class="text-xs px-2 py-1 bg-blue-100 text-blue-700 font-bold rounded-lg">檢視/編輯</span>
+              </div>
+            </div>
+
+            <!-- 課表結果 -->
+            <div v-if="globalSearchResults.workouts.length > 0" class="p-2 border-b border-slate-100">
+              <div class="text-[11px] font-black text-emerald-600 px-2 py-1 uppercase tracking-wider">課表庫 ({{ globalSearchResults.workouts.length }})</div>
+              <div v-for="w in globalSearchResults.workouts" :key="w.id" @click="editWorkout(w.id); showSearchDropdown = false" class="p-2.5 hover:bg-emerald-50/70 rounded-xl cursor-pointer flex justify-between items-center transition">
+                <div>
+                  <div class="font-bold text-slate-800 text-sm">{{ w.name }}</div>
+                  <div class="text-xs text-slate-500">{{ w.total_minutes }} 分鐘 · {{ w.notes }}</div>
+                </div>
+                <span class="text-xs px-2 py-1 bg-emerald-100 text-emerald-700 font-bold rounded-lg">開啟</span>
+              </div>
+            </div>
+
+            <!-- 素材結果 -->
+            <div v-if="globalSearchResults.sources.length > 0" class="p-2 border-b border-slate-100">
+              <div class="text-[11px] font-black text-amber-600 px-2 py-1 uppercase tracking-wider">素材靈感庫 ({{ globalSearchResults.sources.length }})</div>
+              <div v-for="src in globalSearchResults.sources" :key="src.id" @click="navigate('sources'); showSearchDropdown = false" class="p-2.5 hover:bg-amber-50/70 rounded-xl cursor-pointer flex justify-between items-center transition">
+                <div>
+                  <div class="font-bold text-slate-800 text-sm">{{ src.source_title }}</div>
+                  <div class="text-xs text-slate-500">{{ src.platform }} · {{ src.coach_notes }}</div>
+                </div>
+                <span class="text-xs px-2 py-1 bg-amber-100 text-amber-700 font-bold rounded-lg">{{ getStatusLabel(src.status) }}</span>
+              </div>
+            </div>
+
+            <!-- 週規劃結果 -->
+            <div v-if="globalSearchResults.weekly_plans && globalSearchResults.weekly_plans.length > 0" class="p-2 border-b border-slate-100">
+              <div class="text-[11px] font-black text-indigo-600 px-2 py-1 tracking-wider">週規劃 ({{ globalSearchResults.weekly_plans.length }})</div>
+              <div v-for="wp in globalSearchResults.weekly_plans" :key="wp.id" @click="openWeeklyPlan(wp.id, true); showSearchDropdown = false" class="p-2.5 hover:bg-indigo-50/70 rounded-xl cursor-pointer flex justify-between items-center transition">
+                <div>
+                  <div class="font-bold text-slate-800 text-sm">{{ wp.week_start_date }} ~ {{ wp.week_end_date }}</div>
+                  <div class="text-xs text-slate-500">點擊切換至該週訓練規劃</div>
+                </div>
+                <span class="text-xs px-2 py-1 bg-indigo-100 text-indigo-700 font-bold rounded-lg">查看</span>
+              </div>
+            </div>
+
+            <!-- 無結果 -->
+            <div v-if="globalSearchResults.total_count === 0" class="p-8 text-center text-slate-400 text-xs font-medium">
+              找不到與「{{ globalSearchKeyword }}」相關的內容，請嘗試其他關鍵字。
+            </div>
+          </div>
+        </div>
+
+        <!-- 導覽頁面切換與教練身分 -->
+        <div class="flex items-center space-x-2 sm:space-x-3">
+          <nav class="hidden lg:flex items-center space-x-1">
+            <button @click="navigate('home')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'home' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">工作台</button>
+            <button @click="navigate('sources')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'sources' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">素材庫</button>
+            <button @click="navigate('exercises')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'exercises' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">動作庫</button>
+            <button @click="navigate('workouts')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'workouts' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">課表庫</button>
+            <button @click="navigate('weekly')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'weekly' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">週規劃</button>
+            <button v-if="currentCoach.role === 'admin'" @click="navigate('admin')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'admin' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">後台管理</button>
+          </nav>
+
+          <!-- 字體大小切換與教練身分 -->
+          <div class="flex items-center space-x-2 pl-3 border-l border-slate-700/80">
+            <button @click="toggleLargeFont" :title="isLargeFont ? '切換回標準字體' : '切換為放大字體'" :class="['px-2.5 py-1.5 rounded-xl text-xs font-bold border transition btn-press', isLargeFont ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white']">
+              {{ isLargeFont ? 'A- 標準' : 'A+ 放大' }}
+            </button>
+            <div class="text-right">
+              <div class="text-xs sm:text-sm font-bold text-slate-100">{{ currentCoach.coach_name }}</div>
+              <div class="text-[10px] text-blue-400 font-bold">{{ currentCoach.role === 'admin' ? '管理者' : '教練' }}</div>
+            </div>
+            <button @click="logout(false)" title="登出系統" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-xl transition btn-press">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手機版底部導覽切換列 (iOS 底部膠囊風格) -->
+      <div class="lg:hidden bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 py-2 flex justify-around text-xs">
+        <button @click="navigate('home')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'home' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">首頁</button>
+        <button @click="navigate('sources')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'sources' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">素材</button>
+        <button @click="navigate('exercises')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'exercises' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">動作</button>
+        <button @click="navigate('workouts')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'workouts' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">課表</button>
+        <button @click="navigate('weekly')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'weekly' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">週規劃</button>
+        <button v-if="currentCoach && currentCoach.role === 'admin'" @click="navigate('admin')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'admin' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">管理</button>
+      </div>
+    </header>
+
+    <!-- ==================== 2. 極簡精美登入頁 (Login View) ==================== -->
+    <main v-if="!currentCoach" class="flex-1 flex items-center justify-center p-4">
+      <div class="max-w-md w-full bg-white/95 backdrop-blur-lg rounded-3xl shadow-xl border border-slate-200/80 p-7 sm:p-9 modal-enter">
+        <div class="text-center mb-7">
+          <div class="w-16 h-16 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-2xl mx-auto flex items-center justify-center text-white text-2xl font-black shadow-lg shadow-blue-500/25 mb-4">
+            CF
+          </div>
+          <h1 class="text-2xl font-black text-slate-900 tracking-tight">CoachFlow 備課系統</h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">青少年田徑與體能訓練知識庫與課表工具</p>
+        </div>
+
+        <!-- 登入表單 -->
+        <form @submit.prevent="handleLogin" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">教練中文姓名</label>
+            <input
+              type="text"
+              v-model="loginForm.coach_name"
+              placeholder="請輸入教練姓名（例如：王教練 / 主教練）"
+              required
+              class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-slate-800 text-sm transition"
+            >
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">專屬驗證碼</label>
+            <input
+              type="password"
+              v-model="loginForm.passcode"
+              placeholder="請輸入專屬驗證碼"
+              required
+              class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-slate-800 text-sm font-mono transition"
+            >
+          </div>
+
+          <!-- 錯誤提示 -->
+          <div v-if="loginError" class="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center space-x-2 font-bold">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span>{{ loginError }}</span>
+          </div>
+
+          <button
+            type="submit"
+            :disabled="isLoggingIn"
+            class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow-lg shadow-blue-500/25 transition btn-press disabled:opacity-50 flex items-center justify-center space-x-2"
+          >
+            <span v-if="!isLoggingIn">進入教練工作台</span>
+            <span v-else>身分驗證中...</span>
+          </button>
+        </form>
+
+        <!-- 管理者聯絡提示 -->
+        <div class="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-400">
+          <p>若忘記驗證碼或需要新教練帳號，請洽主教練或管理人員。</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== 3. 主內容區 (Main Views) ==================== -->
+    <main v-if="currentCoach" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ----------------- 3.1 首頁工作台 (Dashboard View) ----------------- -->
+      <section v-if="currentTab === 'home'" class="space-y-6">
+        <!-- 歡迎與快捷操作 Banner -->
+        <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-blue-900/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold tracking-wider text-blue-200">日常備課中樞</div>
+            <h2 class="text-2xl sm:text-3xl font-black mt-0.5">教練備課工作台</h2>
+            <p class="text-blue-100 text-xs sm:text-sm mt-1">「AI 輔助整理，教練負責決策」· 快速收集靈感、編排 40 分鐘訓練課表</p>
+          </div>
+          <!-- 快捷操作按鈕組 -->
+          <div class="flex flex-wrap gap-2.5">
+            <button @click="openNewSourceModal" class="px-4 py-2.5 bg-white text-blue-700 hover:bg-blue-50 font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press flex items-center space-x-1.5">
+              <span>+ 貼入素材</span>
+            </button>
+            <button @click="openNewExerciseModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press flex items-center space-x-1.5">
+              <span>+ 新建動作</span>
+            </button>
+            <button @click="openNewWorkoutModal" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press flex items-center space-x-1.5">
+              <span>+ 新增課表</span>
+            </button>
+            <button @click="navigate('weekly')" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press flex items-center space-x-1.5">
+              <span>查看本週</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 儀表板主要看板網格 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          <!-- 區塊 1: 待整理素材 (最新 10 筆) -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 flex flex-col">
+            <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-3.5">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <h3 class="font-black text-slate-800 text-base">待整理素材</h3>
+                <span class="text-xs px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full font-black">{{ pendingSources.length }}</span>
+              </div>
+              <button @click="navigate('sources')" class="text-xs text-blue-600 hover:underline font-bold">查看全部 →</button>
+            </div>
+
+            <!-- 素材列表 -->
+            <div class="space-y-3 flex-1 overflow-y-auto max-h-96 pr-1 custom-scrollbar">
+              <div v-if="pendingSources.length === 0" class="p-8 text-center text-slate-400 text-xs">
+                目前沒有待整理的素材。<br>可隨時點擊上方按鈕貼入 IG Reels 或 YouTube 連結！
+              </div>
+              <div
+                v-for="src in pendingSources.slice(0, 10)"
+                :key="src.id"
+                class="p-4 rounded-2xl border border-slate-100 bg-slate-50 hover:bg-blue-50/50 hover:border-blue-200 transition group"
+              >
+                <div class="flex items-start justify-between">
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">{{ src.platform }}</span>
+                  <span class="text-[10px] text-slate-400 font-medium">{{ formatDate(src.created_at) }}</span>
+                </div>
+                <h4 class="font-black text-slate-800 text-sm mt-2 line-clamp-1">{{ src.source_title || '未命名素材' }}</h4>
+                <p v-if="src.coach_notes" class="text-xs text-slate-500 mt-1 line-clamp-2">教練筆記：{{ src.coach_notes }}</p>
+
+                <!-- 操作按鈕 -->
+                <div class="mt-3.5 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-xs">
+                  <a v-if="src.source_url" :href="src.source_url" target="_blank" class="text-slate-500 hover:text-blue-600 font-bold flex items-center space-x-1">
+                    <span>開啟來源 ↗</span>
+                  </a>
+                  <div class="space-x-1">
+                    <button v-if="currentCoach.role === 'admin'" @click="deleteSource(src.id)" class="px-2.5 py-1 text-red-500 hover:bg-red-50 font-bold rounded-lg btn-press">刪除</button>
+                    <button @click="triggerAIProcess(src)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition shadow-sm btn-press">
+                      AI 整理
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 區塊 2: 最近課表 -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 flex flex-col">
+            <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-3.5">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                <h3 class="font-black text-slate-800 text-base">最近課表</h3>
+              </div>
+              <button @click="navigate('workouts')" class="text-xs text-blue-600 hover:underline font-bold">課表庫 ({{ workouts.length }}) →</button>
+            </div>
+
+            <div class="space-y-3 flex-1 overflow-y-auto max-h-96 pr-1 custom-scrollbar">
+              <div v-if="workouts.length === 0" class="p-8 text-center text-slate-400 text-xs">
+                尚未建立課表，點擊上方按鈕開始編排！
+              </div>
+              <div
+                v-for="w in workouts.slice(0, 6)"
+                :key="w.id"
+                class="p-4 rounded-2xl border border-slate-100 bg-slate-50 hover:bg-blue-50/50 hover:border-blue-200 transition"
+              >
+                <div class="flex justify-between items-start">
+                  <h4 class="font-black text-slate-800 text-sm">{{ w.name }}</h4>
+                  <span class="text-xs font-black text-blue-600 bg-blue-100/80 px-2.5 py-0.5 rounded-full">{{ w.total_minutes }}分</span>
+                </div>
+                <p v-if="w.notes" class="text-xs text-slate-500 mt-1.5 line-clamp-2">{{ w.notes }}</p>
+                <div class="mt-3.5 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-xs">
+                  <span class="text-[10px] text-slate-400">{{ formatDate(w.updated_at || w.created_at) }} 更新</span>
+                  <div class="space-x-1">
+                    <button @click="openFieldMode(w.id)" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold rounded-lg btn-press">帶課</button>
+                    <button @click="quickExportText(w.id)" class="px-2.5 py-1 text-slate-600 hover:bg-slate-200 font-bold rounded-lg btn-press">匯出</button>
+                    <button @click="duplicateWorkout(w.id)" class="px-2.5 py-1 text-slate-600 hover:bg-slate-200 font-bold rounded-lg btn-press">複製</button>
+                    <button @click="editWorkout(w.id)" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold btn-press">編輯</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 區塊 3: 常用動作精選與當前週排程 -->
+          <div class="space-y-6">
+            <!-- 常用動作精選 -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6">
+              <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-3.5">
+                <div class="flex items-center space-x-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                  <h3 class="font-black text-slate-800 text-base">動作知識庫精選</h3>
+                </div>
+                <button @click="navigate('exercises')" class="text-xs text-blue-600 hover:underline font-bold">動作庫 ({{ exercises.length }}) →</button>
+              </div>
+              <div class="space-y-2.5">
+                <div v-if="exercises.length === 0" class="p-6 text-center text-slate-400 text-xs">
+                  動作庫目前為空，可從素材庫將影片萃取轉入動作卡！
+                </div>
+                <div v-for="ex in exercises.slice(0, 4)" :key="ex.id" @click="editExercise(ex)" class="p-3 rounded-2xl border border-slate-100 hover:bg-slate-50 cursor-pointer flex justify-between items-center transition btn-press text-xs">
+                  <div>
+                    <div class="font-black text-slate-800 text-sm">{{ ex.name_zh }} <span class="text-slate-400 font-normal">| {{ ex.name_en }}</span></div>
+                    <div class="flex items-center space-x-2 mt-1">
+                      <span class="text-slate-500">{{ ex.category }}</span>
+                      <!-- 器材色塊分級 Badge -->
+                      <span v-if="isBodyweight(ex.equipment)" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">🟢 徒手</span>
+                      <span v-else class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]">🟠 {{ (ex.equipment || []).join('、') }}</span>
+                    </div>
+                  </div>
+                  <span class="text-blue-600 font-bold">編輯 ›</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 最近週規劃入口 -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6">
+              <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-3">
+                <h3 class="font-black text-slate-800 text-base">當前週訓練規劃</h3>
+                <button @click="navigate('weekly')" class="text-xs text-blue-600 hover:underline font-bold">進入週規劃 →</button>
+              </div>
+              <div v-if="weeklyPlans.length > 0" class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                <div class="text-xs text-slate-500 font-bold">訓練週期</div>
+                <div class="font-black text-slate-900 text-base mt-0.5">{{ weeklyPlans[0].week_start_date }} 至 {{ weeklyPlans[0].week_end_date }}</div>
+                <div class="mt-3 flex justify-end">
+                  <button @click="openWeeklyPlan(weeklyPlans[0].id, true)" class="px-4 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-black hover:bg-slate-800 btn-press">查看本週課表</button>
+                </div>
+              </div>
+              <div v-else class="text-center py-5 text-xs text-slate-400 font-medium">
+                尚無週規劃，點擊進入建立！
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ----------------- 3.2 素材靈感庫 (Source Library View) ----------------- -->
+      <section v-if="currentTab === 'sources'" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+          <div>
+            <h2 class="text-xl font-black text-slate-900">訓練素材靈感庫</h2>
+            <p class="text-xs text-slate-500 mt-1">收集 Instagram Reels、YouTube 影片與教練靈感筆記，經 AI 提煉後轉入動作庫</p>
+          </div>
+          <button @click="openNewSourceModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press flex items-center space-x-1.5 self-start sm:self-auto">
+            <span>+ 貼入新素材</span>
+          </button>
+        </div>
+
+        <!-- 篩選器與搜尋 -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="st in [
+                { key: '', label: '全部' },
+                { key: 'new', label: '未整理' },
+                { key: 'processed', label: 'AI已整理' },
+                { key: 'converted', label: '已轉動作卡' },
+                { key: 'archived', label: '已封存' }
+              ]"
+              :key="st.key"
+              @click="onSourceFilterChange(st.key)"
+              :class="['px-3.5 py-1.5 rounded-xl text-xs font-bold transition btn-press', sourceStatusFilter === st.key ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50']"
+            >
+              {{ st.label }}
+            </button>
+          </div>
+          <input
+            type="text"
+            v-model="sourceSearchQuery"
+            placeholder="搜尋素材標題 / 毛巾 / 備註..."
+            class="px-4 py-2 rounded-2xl border border-slate-300 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white transition"
+          >
+        </div>
+
+        <!-- 素材卡片列表 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div v-if="filteredSources.length === 0" class="col-span-full bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs font-medium">
+            目前沒有符合條件的素材。
+          </div>
+          <div
+            v-for="src in filteredSources"
+            :key="src.id"
+            class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-4"
+          >
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ src.platform }}</span>
+                <span :class="['text-xs px-2.5 py-0.5 rounded-full font-black', {
+                  'bg-amber-100 text-amber-800': src.status === 'new',
+                  'bg-blue-100 text-blue-800': src.status === 'processed',
+                  'bg-emerald-100 text-emerald-800': src.status === 'converted',
+                  'bg-slate-100 text-slate-500': src.status === 'archived'
+                }]">
+                  {{ getStatusLabel(src.status) }}
+                </span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base mt-3">{{ src.source_title }}</h3>
+              <p v-if="src.coach_notes" class="text-xs text-slate-600 mt-2 bg-slate-50 p-3 rounded-2xl border border-slate-100 leading-relaxed">
+                <span class="font-bold text-slate-700">教練筆記：</span>{{ src.coach_notes }}
+              </p>
+              <p v-if="src.ai_summary" class="text-xs text-blue-900 mt-2 bg-blue-50/70 p-3 rounded-2xl border border-blue-100 leading-relaxed">
+                <span class="font-bold text-blue-800">AI 摘要：</span>{{ src.ai_summary }}
+              </p>
+            </div>
+
+            <!-- 操作按鈕 (含管理員永久刪除) -->
+            <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <a v-if="src.source_url" :href="src.source_url" target="_blank" class="text-slate-500 hover:text-blue-600 font-bold flex items-center space-x-1">
+                <span>開啟影片 ↗</span>
+              </a>
+              <span v-else class="text-slate-300">筆記素材</span>
+              <div class="space-x-1.5 flex items-center">
+                <button v-if="currentCoach.role === 'admin'" @click="deleteSource(src.id)" class="px-2.5 py-1 text-red-500 hover:bg-red-50 font-bold rounded-lg btn-press">刪除</button>
+                <button v-if="src.status !== 'archived'" @click="archiveSource(src.id)" class="px-2.5 py-1 text-slate-400 hover:text-slate-600 font-bold rounded-lg btn-press">封存</button>
+                <button @click="triggerAIProcess(src)" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl shadow-sm btn-press">
+                  {{ src.status === 'processed' || src.status === 'converted' ? '檢視動作萃取' : 'AI 智能整理' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ----------------- 3.3 動作知識庫 (Exercise Library View) ----------------- -->
+      <section v-if="currentTab === 'exercises'" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+          <div>
+            <h2 class="text-xl font-black text-slate-900">訓練動作知識庫</h2>
+            <p class="text-xs text-slate-500 mt-1">田徑與體能專屬知識庫 · 中文為核心 · 8 大主分類 · 實體器材分級</p>
+          </div>
+          <button @click="openNewExerciseModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press self-start sm:self-auto">
+            + 新增動作卡
+          </button>
+        </div>
+
+        <!-- 8 大分類膠囊按鈕 -->
+        <div class="flex flex-wrap gap-2 bg-white p-3.5 rounded-3xl border border-slate-200/80 shadow-sm">
+          <button
+            @click="exerciseCategoryFilter = ''; resetExerciseLimit()"
+            :class="['px-4 py-2 rounded-2xl text-xs font-black transition btn-press', exerciseCategoryFilter === '' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-slate-50 text-slate-600 hover:bg-slate-100']"
+          >
+            全部分類 ({{ exercises.length }})
+          </button>
+          <button
+            v-for="cat in exerciseCategories"
+            :key="cat"
+            @click="exerciseCategoryFilter = cat; resetExerciseLimit()"
+            :class="['px-4 py-2 rounded-2xl text-xs font-black transition btn-press', exerciseCategoryFilter === cat ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-slate-50 text-slate-600 hover:bg-slate-100']"
+          >
+            {{ cat }}
+          </button>
+        </div>
+
+        <!-- 關鍵字搜尋與器材/目的篩選（即時篩選） -->
+        <div class="flex flex-wrap gap-3 items-center justify-between">
+          <div class="flex flex-wrap gap-2 items-center">
+            <select v-model="exerciseGoalFilter" @change="resetExerciseLimit" class="px-3.5 py-2 rounded-2xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 font-medium">
+              <option value="">所有訓練目的</option>
+              <option v-for="g in defaultGoals" :key="g" :value="g">{{ g }}</option>
+            </select>
+            <select v-model="exerciseEquipFilter" @change="resetExerciseLimit" class="px-3.5 py-2 rounded-2xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 font-medium">
+              <option value="">所有器材需求</option>
+              <option v-for="eq in defaultEquipments" :key="eq" :value="eq">{{ eq }}</option>
+            </select>
+            <span class="text-xs text-slate-500 font-bold">符合 {{ filteredExercises.length }} 項</span>
+          </div>
+          <input
+            type="text"
+            v-model="exerciseSearchQuery"
+            @input="resetExerciseLimit"
+            placeholder="即時搜尋動作名稱 / 器材 / 肌群 / 提示..."
+            class="px-4 py-2 rounded-2xl border border-slate-300 text-xs w-full sm:w-72 bg-white focus:ring-2 focus:ring-blue-500 transition"
+          >
+        </div>
+
+        <!-- 動作卡清單 (分批顯示，流暢不卡頓) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div v-if="filteredExercises.length === 0" class="col-span-full bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs font-medium">
+            目前沒有符合條件的動作卡，請調整篩選條件或點擊上方按鈕手動新增。
+          </div>
+          <div
+            v-for="ex in visibleExercises"
+            :key="ex.id"
+            class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-4"
+          >
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">{{ ex.category }}</span>
+                <!-- 器材分級 Badge -->
+                <span v-if="isBodyweight(ex.equipment)" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                  🟢 徒手訓練
+                </span>
+                <span v-else class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs">
+                  🟠 器材：{{ (ex.equipment || []).join('、') }}
+                </span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base mt-3">{{ ex.name_zh }}</h3>
+              <div v-if="ex.name_en" class="text-xs font-mono text-slate-400">{{ ex.name_en }}</div>
+
+              <!-- 動作示範動圖 (支援點擊放大與破圖降級) -->
+              <div v-if="canShowThumb(ex.source_url)" class="mt-3 flex items-center gap-3 p-2.5 bg-slate-50 rounded-2xl border border-slate-100/80">
+                <img :src="ex.source_url" :alt="ex.name_zh" @error="onImgError(ex.source_url)" @click="openImagePreview(ex.source_url, ex.name_zh)" class="w-16 h-16 rounded-xl object-cover bg-white shadow-inner border border-slate-200/80 shrink-0 cursor-zoom-in" loading="lazy">
+                <div class="text-[11px] text-slate-500 leading-tight">
+                  <span class="font-bold text-slate-700 block">動作示範動圖</span>
+                  <button type="button" @click="openImagePreview(ex.source_url, ex.name_zh)" class="text-blue-600 hover:underline font-bold text-xs inline-flex items-center gap-0.5 mt-1">
+                    點擊放大檢視
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-3.5 space-y-2 text-xs text-slate-600">
+                <div v-if="ex.target_muscles"><span class="font-bold text-slate-700">目標肌群：</span>{{ ex.target_muscles }}</div>
+                <div v-if="ex.training_goals && ex.training_goals.length"><span class="font-bold text-slate-700">訓練目的：</span>{{ ex.training_goals.join('、') }}</div>
+                <div v-if="ex.coaching_notes" class="mt-2.5 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-slate-700 leading-relaxed">
+                  <span class="font-bold text-blue-700">教學提示：</span>{{ ex.coaching_notes }}
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <a v-if="ex.source_url" :href="ex.source_url" target="_blank" class="text-slate-500 hover:text-blue-600 font-bold flex items-center space-x-1">
+                <span>影片 {{ ex.source_time_marker || '來源' }} ↗</span>
+              </a>
+              <span v-else class="text-slate-300">原創動作</span>
+              <div class="space-x-1 flex items-center">
+                <button v-if="currentCoach.role === 'admin'" @click="deleteExercise(ex.id)" class="px-2.5 py-1 text-red-500 hover:bg-red-50 font-bold rounded-lg btn-press">刪除</button>
+                <button @click="editExercise(ex)" class="px-3 py-1 bg-slate-100 hover:bg-blue-50 text-blue-700 font-bold rounded-xl btn-press">編輯</button>
+                <button @click="archiveExercise(ex.id)" class="px-2.5 py-1 text-slate-400 hover:text-slate-600 font-bold rounded-xl btn-press">封存</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 動作庫分批載入更多按鈕 -->
+        <div v-if="filteredExercises.length > visibleExercises.length" class="text-center pt-2">
+          <button @click="loadMoreExercises" class="px-6 py-2.5 bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-black rounded-2xl text-xs shadow-sm transition btn-press">
+            顯示更多動作（尚有 {{ filteredExercises.length - visibleExercises.length }} 項）
+          </button>
+        </div>
+      </section>
+
+      <!-- ----------------- 3.4 課表庫與排課器 (Workouts & Session Builder) ----------------- -->
+      <section v-if="currentTab === 'workouts'" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+          <div>
+            <h2 class="text-xl font-black text-slate-900">單堂訓練課表管理</h2>
+            <p class="text-xs text-slate-500 mt-1">以 40 分鐘主訓練為核心 · 固定三段架構（暖身/主訓練/收操）· 一鍵匯出純淨 LINE 文字版</p>
+          </div>
+          <button @click="openNewWorkoutModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press self-start sm:self-auto">
+            + 建立單堂課表
+          </button>
+        </div>
+
+        <!-- 課表清單 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div v-if="workouts.length === 0" class="col-span-full bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs font-medium">
+            目前尚未建立課表，點擊上方按鈕開始編排！
+          </div>
+          <div
+            v-for="w in workouts"
+            :key="w.id"
+            class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-4"
+          >
+            <div>
+              <div class="flex justify-between items-start">
+                <h3 class="font-black text-slate-900 text-base">{{ w.name }}</h3>
+                <span class="text-xs font-black text-blue-600 bg-blue-100/80 px-2.5 py-0.5 rounded-full">{{ w.total_minutes }} 分鐘</span>
+              </div>
+              <p v-if="w.notes" class="text-xs text-slate-600 mt-2.5 line-clamp-3 bg-slate-50 p-3 rounded-2xl border border-slate-100 leading-relaxed">
+                {{ w.notes }}
+              </p>
+            </div>
+
+            <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-[10px] text-slate-400">{{ formatDate(w.updated_at || w.created_at) }} 更新</span>
+              <div class="flex flex-wrap gap-1 justify-end">
+                <button @click="openFieldMode(w.id)" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold rounded-xl btn-press">帶課模式</button>
+                <button @click="quickExportText(w.id)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl btn-press">匯出</button>
+                <button @click="duplicateWorkout(w.id)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl btn-press">複製</button>
+                <button @click="editWorkout(w.id)" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl btn-press">編輯</button>
+                <button @click="deleteWorkout(w.id)" class="px-2 py-1 text-red-500 hover:bg-red-50 font-bold rounded-xl btn-press">刪除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ----------------- 3.5 週訓練規劃 (Weekly Planner View) ----------------- -->
+      <section v-if="currentTab === 'weekly'" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+          <div>
+            <h2 class="text-xl font-black text-slate-900">週訓練規劃</h2>
+            <p class="text-xs text-slate-500 mt-1">連續 7 天週期（固定週一開始至週日）· 一天一堂課 · 支援一鍵複製到下一週</p>
+          </div>
+          <button @click="openCreateWeeklyPlanModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press">
+            + 建立新週規劃
+          </button>
+        </div>
+
+        <!-- 當前週規劃切換選單 -->
+        <div v-if="weeklyPlans.length > 0" class="flex flex-wrap gap-2 items-center">
+          <span class="text-xs font-black text-slate-500 mr-1">選擇週期：</span>
+          <button
+            v-for="p in weeklyPlans"
+            :key="p.id"
+            @click="openWeeklyPlan(p.id)"
+            :class="['px-4 py-2 rounded-2xl text-xs font-black transition btn-press', activeWeeklyPlan && activeWeeklyPlan.id === p.id ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50']"
+          >
+            {{ p.week_start_date }} ~ {{ p.week_end_date }}
+          </button>
+        </div>
+
+        <!-- 週規劃 7 天詳細表格 -->
+        <div v-if="activeWeeklyPlan" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="p-6 bg-slate-900 text-white flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+            <div>
+              <div class="text-xs text-blue-400 font-bold uppercase tracking-wider">訓練週期</div>
+              <h3 class="text-xl font-black">{{ activeWeeklyPlan.week_start_date }} 至 {{ activeWeeklyPlan.week_end_date }}</h3>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button @click="exportWeeklyText(activeWeeklyPlan.id)" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-blue-300 font-bold rounded-xl text-xs transition btn-press">
+                匯出全週文字
+              </button>
+              <button @click="duplicateToNextWeek(activeWeeklyPlan.id)" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl text-xs shadow-md transition btn-press">
+                複製到下一週 →
+              </button>
+              <button @click="deleteWeeklyPlan(activeWeeklyPlan.id)" class="px-3 py-2 text-red-400 hover:text-red-300 text-xs font-bold btn-press">
+                刪除
+              </button>
+            </div>
+          </div>
+
+          <!-- 7 天卡片列表 -->
+          <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-7 gap-3.5">
+            <div
+              v-for="day in activeWeeklyPlan.days"
+              :key="day.id"
+              class="bg-slate-50 rounded-2xl border border-slate-200/80 p-4 flex flex-col justify-between min-h-[230px]"
+            >
+              <div>
+                <div class="flex justify-between items-center pb-2.5 border-b border-slate-200">
+                  <span class="font-black text-sm text-slate-800">{{ ['','週一','週二','週三','週四','週五','週六','週日'][day.weekday] }}</span>
+                  <span class="text-[10px] text-slate-400 font-mono font-bold">{{ day.date.slice(5) }}</span>
+                </div>
+
+                <!-- 課表內容 -->
+                <div class="mt-3">
+                  <div v-if="day.workout_id && day.workout_name !== '尚未安排'" class="space-y-1.5">
+                    <div class="font-black text-blue-900 text-sm leading-snug">{{ day.workout_name }}</div>
+                    <div class="text-[11px] text-blue-600 font-black">{{ day.workout_minutes }} 分鐘</div>
+                    <div v-if="day.day_goal" class="text-xs text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200/70 mt-1.5">
+                      {{ day.day_goal }}
+                    </div>
+                  </div>
+                  <div v-else class="text-center py-7 text-xs text-slate-400 font-bold">
+                    尚未安排
+                  </div>
+                </div>
+              </div>
+
+              <!-- 每日操作按鈕 -->
+              <div class="pt-3 border-t border-slate-200/70 space-y-1">
+                <button
+                  v-if="!day.workout_id || day.workout_name === '尚未安排'"
+                  @click="openAssignWorkoutModal(day)"
+                  class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition shadow-sm btn-press"
+                >
+                  + 加入課表
+                </button>
+                <div v-else class="space-y-1.5">
+                  <button @click="openFieldMode(day.workout_id)" class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black btn-press">
+                    操場帶課模式
+                  </button>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button @click="openAssignWorkoutModal(day)" class="py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold btn-press">
+                      更換
+                    </button>
+                    <button @click="removeDayWorkout(day)" class="py-1.5 text-red-600 hover:bg-red-50 rounded-xl text-xs font-bold btn-press">
+                      移除
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ----------------- 3.6 管理者後台 (Admin View) ----------------- -->
+      <section v-if="currentTab === 'admin' && currentCoach.role === 'admin'" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+          <div>
+            <h2 class="text-xl font-black text-slate-900">管理者後台</h2>
+            <p class="text-xs text-slate-500 mt-1">成員名單與驗證碼管理 · 團隊操作紀錄</p>
+          </div>
+          <button @click="openAddCoachModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press">
+            + 新增教練帳號
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- 教練名單列表 -->
+          <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6">
+            <h3 class="font-black text-slate-800 text-base mb-4">教練名單與驗證碼設定</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <th class="p-3">姓名</th>
+                    <th class="p-3">專屬驗證碼</th>
+                    <th class="p-3">角色</th>
+                    <th class="p-3">狀態</th>
+                    <th class="p-3">備註</th>
+                    <th class="p-3 text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr v-for="c in adminCoaches" :key="c.id" class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-slate-900">{{ c.coach_name }}</td>
+                    <td class="p-3 font-mono font-bold text-blue-600 bg-blue-50/50 rounded-lg">{{ c.passcode }}</td>
+                    <td class="p-3">{{ c.role === 'admin' ? '管理者' : '一般教練' }}</td>
+                    <td class="p-3">
+                      <span :class="['px-2 py-0.5 rounded-full font-bold', c.status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800']">
+                        {{ c.status === 'active' ? '啟用中' : '已停用' }}
+                      </span>
+                    </td>
+                    <td class="p-3 text-slate-500">{{ c.note || '-' }}</td>
+                    <td class="p-3 text-right space-x-1">
+                      <button @click="editCoach(c)" class="px-2.5 py-1 text-blue-600 hover:bg-blue-50 font-bold rounded-lg btn-press">編輯</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 最近操作紀錄 (Activity Logs) -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6">
+            <h3 class="font-black text-slate-800 text-base mb-4">最近團隊活動日誌</h3>
+            <div class="space-y-3 max-h-96 overflow-y-auto pr-1 custom-scrollbar text-xs">
+              <div v-for="log in activityLogs" :key="log.id" class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                <div class="flex justify-between text-[10px] text-slate-400 font-bold">
+                  <span class="text-slate-700">{{ log.actor_name }}</span>
+                  <span>{{ formatDate(log.created_at) }}</span>
+                </div>
+                <div class="text-slate-800 font-bold mt-1.5">{{ log.summary }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== 全站底部版權資訊 (Footer) ==================== -->
+    <footer class="mt-auto py-6 border-t border-slate-200/80 bg-white/60 backdrop-blur-sm text-center text-xs text-slate-400">
+      <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div class="flex items-center space-x-2">
+          <span class="font-black text-slate-600">CoachFlow</span>
+          <span>青少年田徑與體能訓練系統</span>
+        </div>
+        <div class="font-medium text-slate-500 flex items-center space-x-1">
+          <span>Designed & Developed by</span>
+          <span class="font-black text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100/80">@lukeChang</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ==================== 4. 互動彈窗 (Modals) ==================== -->
+
+    <!-- Modal 1: 貼入新素材 & AI 萃取彈窗 -->
+    <div v-if="modals.newSource" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-4 my-8 modal-enter">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <h3 class="font-black text-lg text-slate-900">貼入訓練影片素材</h3>
+          <button @click="modals.newSource = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form @submit.prevent="submitNewSource" class="space-y-3.5 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">來源網址 (Instagram Reels / YouTube)</label>
+            <input type="url" v-model="sourceForm.source_url" placeholder="https://www.instagram.com/reel/... 或 YouTube 連結" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">教練筆記 / 重點觀察（核心依據：可直接填寫器材如毛巾、角錐與動作要點）</label>
+            <textarea v-model="sourceForm.coach_notes" rows="3" placeholder="例如：00:15 毛巾擺臂練習，很適合提醒學生手肘後拉發力，不用複雜器材也能練出加速爆發力..." class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">可選：原文字幕 / 貼文說明</label>
+            <textarea v-model="sourceForm.raw_text" rows="2" placeholder="若有複製到貼文 caption 可貼在此處..." class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+
+          <div class="flex items-center space-x-2 pt-2">
+            <input type="checkbox" id="auto_process" v-model="sourceForm.auto_process" class="rounded text-blue-600">
+            <label for="auto_process" class="font-bold text-slate-700">儲存後立即以 Gemini AI 提煉動作卡建議</label>
+          </div>
+
+          <div class="pt-3 flex justify-end space-x-2">
+            <button type="button" @click="modals.newSource = false" class="px-5 py-2.5 border rounded-2xl text-slate-600 font-bold hover:bg-slate-50 btn-press">取消</button>
+            <button type="submit" :disabled="isSubmittingSource" class="px-5 py-2.5 bg-blue-600 text-white rounded-2xl font-black hover:bg-blue-700 shadow-md btn-press flex items-center space-x-1.5">
+              <span v-if="!isSubmittingSource">儲存素材</span>
+              <span v-else class="pulse-glow">AI 分析提煉中...</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 2: AI 分析結果微調與動作卡入庫確認彈窗 (支援 In-Place 即時修改與進階編輯) -->
+    <div v-if="modals.aiResult" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto custom-scrollbar modal-enter">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">AI 智能提煉結果（可直接在下方編輯微調）</span>
+            <h3 class="font-black text-xl text-slate-900">{{ currentSourceAiResult.source_title }}</h3>
+          </div>
+          <button @click="modals.aiResult = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <!-- 降級模式透明提醒 -->
+        <div v-if="currentSourceAiResult.is_fallback" class="p-3.5 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 font-bold">
+          {{ currentSourceAiResult.fallback_reason }}
+        </div>
+
+        <!-- AI 摘要 -->
+        <div class="p-4 bg-blue-50/80 rounded-2xl border border-blue-100 text-xs text-blue-950 leading-relaxed">
+          <div class="font-black text-blue-800 mb-1">素材摘要：</div>
+          <p>{{ currentSourceAiResult.ai_summary }}</p>
+        </div>
+
+        <!-- 萃取的動作清單 (可即時修改名稱、器材、提示語) -->
+        <div class="space-y-4">
+          <div class="font-black text-sm text-slate-900">建議動作卡清單 (共 {{ currentSourceAiResult.ai_detected_exercises.length }} 個)：</div>
+          <div
+            v-for="(exDraft, idx) in currentSourceAiResult.ai_detected_exercises"
+            :key="idx"
+            class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-3 text-xs"
+          >
+            <!-- 動作名稱與分類 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">中文名稱</label>
+                <input type="text" v-model="exDraft.name_zh" class="w-full p-2 border rounded-xl font-black text-slate-900 bg-white">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">主分類</label>
+                <select v-model="exDraft.category" class="w-full p-2 border rounded-xl font-bold bg-white">
+                  <option v-for="cat in exerciseCategories" :key="cat" :value="cat">{{ cat }}</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 器材與時間標記 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">所需器材（如：毛巾、角錐、徒手）</label>
+                <input
+                  type="text"
+                  :value="Array.isArray(exDraft.equipment) ? exDraft.equipment.join('、') : exDraft.equipment"
+                  @input="exDraft.equipment = $event.target.value.split(/[,，、 ]+/).filter(Boolean)"
+                  placeholder="例：毛巾 或 徒手"
+                  class="w-full p-2 border rounded-xl font-medium bg-white"
+                >
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">參考時間點 (秒數)</label>
+                <input type="text" v-model="exDraft.source_time_marker" placeholder="例: 00:15 - 00:30" class="w-full p-2 border rounded-xl font-medium bg-white">
+              </div>
+            </div>
+
+            <!-- 教學提示語 Cue -->
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">教學提示 (Cue) / 安全提醒</label>
+              <textarea v-model="exDraft.coaching_notes" rows="2" placeholder="給學生喊的教學口訣..." class="w-full p-2 border rounded-xl font-medium bg-white"></textarea>
+            </div>
+
+            <!-- 按鈕組：進階完整編輯 ＋ 確認存入動作卡 -->
+            <div class="pt-2 flex justify-between items-center">
+              <button @click="editAiDraftAdvanced(exDraft)" class="px-3 py-1.5 text-blue-600 hover:bg-blue-50 border border-blue-200 rounded-xl font-bold btn-press">
+                進階完整編輯...
+              </button>
+              <button @click="saveDraftToExerciseCard(exDraft, currentSourceAiResult.id)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl shadow-md btn-press flex items-center space-x-1">
+                <span>+ 確認存入正式動作庫</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 7: 動作庫全欄位旗艦編輯彈窗 (新增與編輯通用) -->
+    <div v-if="modals.exerciseEditor" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-4 my-6 max-h-[92vh] overflow-y-auto custom-scrollbar modal-enter">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="font-black text-xl text-slate-900">{{ exerciseFormData.id ? '編輯動作卡' : '新增動作卡' }}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">完善動作庫參數 · 中文為主 · 實戰器材標籤快捷點選</p>
+          </div>
+          <button @click="closeExerciseEditor" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form @submit.prevent="saveExercise" class="space-y-4 text-xs">
+          <!-- 名稱與分類 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">動作中文名稱 *</label>
+              <input type="text" v-model="exerciseFormData.name_zh" required placeholder="例如：毛巾擺臂加速練習" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">主分類</label>
+              <select v-model="exerciseFormData.category" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
+                <option v-for="cat in exerciseCategories" :key="cat" :value="cat">{{ cat }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">英文/原文名稱（選填）</label>
+            <input type="text" v-model="exerciseFormData.name_en" placeholder="例如：Towel Arm Swing Drill" class="w-full p-2.5 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-mono">
+          </div>
+
+          <!-- 所需器材標籤快捷多選 -->
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">所需器材（點選快捷標籤，可多選）</label>
+            <div class="flex flex-wrap gap-1.5 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+              <button
+                type="button"
+                v-for="eq in defaultEquipments"
+                :key="eq"
+                @click="toggleFormEquipment(eq)"
+                :class="['px-3 py-1 rounded-xl text-xs font-bold transition btn-press', exerciseFormData.equipment.includes(eq) ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100']"
+              >
+                {{ eq }}
+              </button>
+            </div>
+            <input type="text" v-model="exerciseFormData.custom_equipment" placeholder="若有自訂其他特殊器材，請填寫於此..." class="w-full mt-2 p-2 border rounded-xl">
+          </div>
+
+          <!-- 訓練目的快捷多選 -->
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">訓練目的（點選快捷標籤，可多選）</label>
+            <div class="flex flex-wrap gap-1.5 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+              <button
+                type="button"
+                v-for="g in defaultGoals"
+                :key="g"
+                @click="toggleFormGoal(g)"
+                :class="['px-2.5 py-1 rounded-xl text-xs font-bold transition btn-press', exerciseFormData.training_goals.includes(g) ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100']"
+              >
+                {{ g }}
+              </button>
+            </div>
+          </div>
+
+          <!-- 目標肌群 -->
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">目標肌群</label>
+            <input type="text" v-model="exerciseFormData.target_muscles" placeholder="例如：肩膀、背闊肌、核心肌群、髖屈肌" class="w-full p-2.5 border rounded-2xl">
+          </div>
+
+          <!-- 教學提示語 (Cue) -->
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">教學提示 (Cue) 與安全提醒</label>
+            <textarea v-model="exerciseFormData.coaching_notes" rows="3" placeholder="例如：手肘保持 90 度後拉發力、肩膀放鬆不聳肩、身體保持穩定前傾..." class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+
+          <!-- 來源網址與時間點 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">來源影片連結 (選填)</label>
+              <input type="url" v-model="exerciseFormData.source_url" placeholder="https://..." class="w-full p-2.5 border rounded-2xl">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">參考時間點 (選填)</label>
+              <input type="text" v-model="exerciseFormData.source_time_marker" placeholder="例如：00:15 - 00:30" class="w-full p-2.5 border rounded-2xl">
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2.5">
+            <button type="button" @click="closeExerciseEditor" class="px-5 py-2.5 border rounded-2xl text-slate-600 font-bold hover:bg-slate-50 btn-press">取消</button>
+            <button type="submit" :disabled="isSavingExercise" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl shadow-md btn-press flex items-center space-x-1.5">
+              <span v-if="!isSavingExercise">儲存動作卡</span>
+              <span v-else class="pulse-glow">儲存中...</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 3: 課表文字匯出彈窗 (純淨無 Emoji 結構化排版) -->
+    <div v-if="modals.exportText" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-8 modal-enter">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <h3 class="font-black text-lg text-slate-900">匯出課表文字</h3>
+          <button @click="modals.exportText = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <!-- 格式切換 -->
+        <div class="flex gap-2">
+          <button
+            @click="exportFormat = 'line'; updateExportPreview()"
+            :class="['flex-1 py-2.5 rounded-2xl text-xs font-black transition btn-press', exportFormat === 'line' ? 'bg-blue-600 text-white shadow-md' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']"
+          >
+            LINE 精簡版 (適合快速發送)
+          </button>
+          <button
+            @click="exportFormat = 'detailed'; updateExportPreview()"
+            :class="['flex-1 py-2.5 rounded-2xl text-xs font-black transition btn-press', exportFormat === 'detailed' ? 'bg-blue-600 text-white shadow-md' : 'bg-slate-100 text-slate-700 hover:bg-slate-200']"
+          >
+            教練詳細備課版
+          </button>
+        </div>
+
+        <div v-if="exportMode === 'workout'" class="flex items-center space-x-2 text-xs">
+          <input type="checkbox" id="include_source" v-model="exportIncludeSource" @change="updateExportPreview" class="rounded text-blue-600">
+          <label for="include_source" class="text-slate-700 font-bold">包含影片來源網址</label>
+        </div>
+
+        <!-- 文字預覽區 -->
+        <div v-if="isLoadingExport" class="py-10 text-center text-xs text-slate-400 font-bold">正在整理匯出文字...</div>
+        <textarea
+          v-else
+          v-model="exportedTextContent"
+          rows="12"
+          readonly
+          class="w-full p-4 bg-slate-900 text-slate-100 font-mono text-xs rounded-2xl focus:outline-none custom-scrollbar leading-relaxed"
+        ></textarea>
+
+        <div class="flex justify-end items-center pt-2">
+          <button @click="copyToClipboard" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs shadow-lg shadow-blue-500/25 transition btn-press flex items-center space-x-2">
+            <span>一鍵複製文字</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 4: 排課器編輯彈窗 (Workout Editor - 支援動作上下移動與操作方式快速點選) -->
+    <div v-if="modals.workoutEditor" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-6 max-h-[92vh] overflow-y-auto custom-scrollbar modal-enter">
+        <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
+          <div>
+            <h3 class="font-black text-xl text-slate-900">{{ workoutForm.id ? '編輯單堂課表' : '新建單堂訓練課表' }}</h3>
+            <p class="text-xs text-slate-500 mt-1">預設 40 分鐘 · 固定暖身、主訓練、收操三段 · 支援動作順序上下微調</p>
+          </div>
+          <button @click="closeWorkoutEditor" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <!-- 課表基礎資訊 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">課表名稱 *</label>
+            <input type="text" v-model="workoutForm.name" placeholder="例如：國中田徑下肢爆發力與加速技術" required class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">預計總時長 (分鐘)</label>
+            <input type="number" v-model="workoutForm.total_minutes" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block font-bold text-slate-700 mb-1">訓練目標與教練備註</label>
+            <textarea v-model="workoutForm.notes" rows="2" placeholder="例如：重點在起跑前 10 公尺身體前傾角度控制，動作品質優先..." class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+        </div>
+
+        <!-- 三段結構列表 -->
+        <div class="space-y-6">
+          <div
+            v-for="section in ['暖身', '主訓練', '收操']"
+            :key="section"
+            class="bg-slate-50 rounded-3xl p-5 border border-slate-200"
+          >
+            <div class="flex justify-between items-center mb-3.5">
+              <div class="flex items-center space-x-2">
+                <span :class="['w-2.5 h-2.5 rounded-full', section === '暖身' ? 'bg-amber-500' : (section === '主訓練' ? 'bg-blue-600' : 'bg-emerald-500')]"></span>
+                <h4 class="font-black text-slate-800 text-sm">【{{ section }}】</h4>
+              </div>
+              <div class="space-x-2 text-xs">
+                <button @click="openExercisePicker(section)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl transition shadow-sm btn-press">
+                  + 從動作庫選取
+                </button>
+                <button @click="openCustomItemModal(section)" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold border border-slate-300 rounded-xl transition btn-press">
+                  + 臨時文字動作
+                </button>
+              </div>
+            </div>
+
+            <!-- 段落動作清單 (支援平滑排序) -->
+            <div class="space-y-3">
+              <div v-if="getWorkoutItemsBySection(section).length === 0" class="py-5 text-center text-slate-400 text-xs font-bold">
+                尚未加入動作，點擊上方按鈕挑選或輸入
+              </div>
+              <div
+                v-for="(item, idx) in getWorkoutItemsBySection(section)"
+                :key="item.id || idx"
+                class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm space-y-2.5 text-xs smooth-item"
+              >
+                <div class="flex justify-between items-center">
+                  <div class="font-black text-slate-900 text-sm flex items-center space-x-2">
+                    <span>{{ idx + 1 }}. {{ item.display_name || item.custom_name }}</span>
+                    <span v-if="item.exercise_id" class="text-[10px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full font-bold border border-blue-100">動作庫</span>
+                    <span v-else class="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-bold border border-amber-100">臨時</span>
+                  </div>
+                  <!-- 上移/下移排序按鈕 ＋ 移除按鈕 -->
+                  <div class="flex items-center space-x-1">
+                    <button
+                      type="button"
+                      title="向上移動"
+                      @click="moveWorkoutItemUp(item)"
+                      :disabled="idx === 0"
+                      class="p-1 px-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-30 rounded-lg font-bold btn-press"
+                    >
+                      ▲
+                    </button>
+                    <button
+                      type="button"
+                      title="向下移動"
+                      @click="moveWorkoutItemDown(item)"
+                      :disabled="idx === getWorkoutItemsBySection(section).length - 1"
+                      class="p-1 px-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-30 rounded-lg font-bold btn-press"
+                    >
+                      ▼
+                    </button>
+                    <button @click="removeWorkoutItem(item)" class="p-1 px-2 text-red-500 hover:text-red-700 font-bold btn-press">移除</button>
+                  </div>
+                </div>
+
+                <!-- 參數欄位網格 (全部選填，補齊獨立距離欄位) -->
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 pt-1">
+                  <div>
+                    <label class="block text-[10px] text-slate-400 font-bold">組數</label>
+                    <input type="text" v-model="item.sets" placeholder="例: 3組" class="w-full p-2 border rounded-xl font-medium">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 font-bold">次數</label>
+                    <input type="text" v-model="item.reps" placeholder="例: 8下" class="w-full p-2 border rounded-xl font-medium">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 font-bold">距離</label>
+                    <input type="text" v-model="item.distance" placeholder="例: 20公尺" class="w-full p-2 border rounded-xl font-medium">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 font-bold">時間</label>
+                    <input type="text" v-model="item.duration" placeholder="例: 30秒" class="w-full p-2 border rounded-xl font-medium">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 font-bold">休息時間</label>
+                    <input type="text" v-model="item.rest_time" placeholder="例: 45秒" class="w-full p-2 border rounded-xl font-medium">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 font-bold">操作方式</label>
+                    <input type="text" v-model="item.operation_method" placeholder="例: 全體/分組" class="w-full p-2 border rounded-xl font-medium">
+                  </div>
+                  <!-- 操作方式快速標籤 -->
+                  <div class="col-span-2 sm:col-span-6 flex flex-wrap items-center gap-1.5 py-0.5">
+                    <span class="text-[10px] font-bold text-slate-400">快速帶入：</span>
+                    <button
+                      type="button"
+                      v-for="op in ['全體一起', '依序出發', '兩人一組輪流', '循環站式']"
+                      :key="op"
+                      @click="setQuickOperationMethod(item, op)"
+                      :class="['px-2 py-0.5 rounded-lg text-[10px] font-bold transition btn-press', item.operation_method === op ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200']"
+                    >
+                      {{ op }}
+                    </button>
+                  </div>
+                  <div class="col-span-2 sm:col-span-6">
+                    <label class="block text-[10px] text-slate-400 font-bold">個別動作備註</label>
+                    <input type="text" v-model="item.item_notes" placeholder="例: 注意支撐膝對齊腳尖" class="w-full p-2 border rounded-xl font-medium">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex justify-end space-x-2.5">
+          <button @click="closeWorkoutEditor" class="px-5 py-2.5 border rounded-2xl font-bold text-xs text-slate-600 hover:bg-slate-50 btn-press">取消</button>
+          <button @click="saveWorkout" :disabled="isSavingWorkout" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs shadow-md btn-press disabled:opacity-50">
+            {{ isSavingWorkout ? '儲存中...' : '儲存課表' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 5: 從動作庫挑選加入課表 (Exercise Picker Modal) -->
+    <div v-if="modals.exercisePicker" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl space-y-4 my-8 max-h-[85vh] flex flex-col modal-enter">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="font-black text-lg text-slate-900">挑選動作加入【{{ activePickerSection }}】</h3>
+            <p class="text-xs text-slate-500">點擊動作即可加入課表</p>
+          </div>
+          <button @click="modals.exercisePicker = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <input
+          type="text"
+          v-model="pickerSearchQuery"
+          placeholder="搜尋動作名稱 / 毛巾 / 分類 / 器材..."
+          class="p-3 border rounded-2xl text-xs w-full focus:ring-2 focus:ring-blue-500 font-medium"
+        >
+
+        <div class="flex-1 overflow-y-auto space-y-2.5 pr-1 custom-scrollbar">
+          <div v-if="filteredPickerExercises.length === 0" class="p-8 text-center text-slate-400 text-xs font-bold">
+            動作庫中尚無符合之動作卡。
+          </div>
+          <div
+            v-for="ex in filteredPickerExercises"
+            :key="ex.id"
+            @click="selectExerciseToWorkout(ex)"
+            class="p-3 rounded-2xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50/50 cursor-pointer transition flex justify-between items-center text-xs btn-press gap-3"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <img v-if="ex.source_url && (ex.source_url.includes('.gif') || ex.source_url.includes('.jpg'))" :src="ex.source_url" :alt="ex.name_zh" class="w-12 h-12 rounded-xl object-cover bg-white shadow-inner border border-slate-200/80 shrink-0" loading="lazy">
+              <div class="min-w-0">
+                <div class="font-black text-slate-900 text-sm flex items-center space-x-2 truncate">
+                  <span class="truncate">{{ ex.name_zh }}</span>
+                  <span v-if="ex.name_en" class="text-slate-400 font-normal text-xs truncate">| {{ ex.name_en }}</span>
+                </div>
+                <div class="flex items-center space-x-2 mt-1">
+                  <span class="text-slate-500 shrink-0">{{ ex.category }}</span>
+                  <!-- 器材色塊分級 Badge -->
+                  <span v-if="isBodyweight(ex.equipment)" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] shrink-0">🟢 徒手</span>
+                  <span v-else class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px] shrink-0">🟠 {{ (ex.equipment || []).join('、') }}</span>
+                </div>
+                <div v-if="ex.coaching_notes" class="text-blue-700 mt-1 line-clamp-1 font-medium">cue: {{ ex.coaching_notes }}</div>
+              </div>
+            </div>
+            <button class="px-3.5 py-1.5 bg-blue-600 text-white rounded-xl font-black shadow-sm shrink-0">+ 選取</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 6: 後台新增/編輯教練帳號 -->
+    <div v-if="modals.coachForm" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-4 my-8 text-xs modal-enter">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <h3 class="font-black text-lg text-slate-900">{{ coachFormData.id ? '編輯教練帳號' : '新增教練帳號' }}</h3>
+          <button @click="modals.coachForm = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form @submit.prevent="saveCoach" class="space-y-3.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">教練中文姓名 *</label>
+            <input type="text" v-model="coachFormData.coach_name" required placeholder="例如：吳教練 / 林教練" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">專屬驗證碼 *</label>
+            <input type="text" v-model="coachFormData.passcode" required placeholder="例如：WU2026" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-mono font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">角色權限</label>
+            <select v-model="coachFormData.role" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
+              <option value="coach">一般教練</option>
+              <option value="admin">管理者 (可管理教練名單與刪除資料)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">帳號狀態</label>
+            <select v-model="coachFormData.status" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
+              <option value="active">啟用</option>
+              <option value="disabled">停用</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">備註說明</label>
+            <input type="text" v-model="coachFormData.note" placeholder="例如：田徑專項 / 國中組" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div class="pt-3 flex justify-end space-x-2">
+            <button type="button" @click="modals.coachForm = false" class="px-5 py-2.5 border rounded-2xl text-slate-600 font-bold btn-press">取消</button>
+            <button type="submit" :disabled="isSavingCoach" class="px-5 py-2.5 bg-blue-600 text-white rounded-2xl font-black hover:bg-blue-700 shadow-md btn-press disabled:opacity-50">
+              {{ isSavingCoach ? '儲存中...' : '儲存成員' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 8: 建立新週訓練規劃（視覺化日期選擇，取代原生 prompt） -->
+    <div v-if="modals.newWeeklyPlan" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-4 modal-enter text-xs">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <h3 class="font-black text-lg text-slate-900">建立新週訓練規劃</h3>
+          <button @click="modals.newWeeklyPlan = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">選擇該週任一天日期</label>
+            <input type="date" v-model="newWeeklyDate" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold text-sm">
+          </div>
+          <div v-if="previewWeekRange" class="p-3.5 bg-blue-50 border border-blue-100 rounded-2xl text-blue-900 font-bold">
+            系統將自動建立：{{ previewWeekRange }}
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end space-x-2">
+          <button type="button" @click="modals.newWeeklyPlan = false" class="px-5 py-2.5 border rounded-2xl text-slate-600 font-bold btn-press">取消</button>
+          <button type="button" @click="confirmCreateWeeklyPlan" :disabled="isWorkingAction" class="px-5 py-2.5 bg-blue-600 text-white rounded-2xl font-black hover:bg-blue-700 shadow-md btn-press disabled:opacity-50">
+            {{ isWorkingAction ? '建立中...' : '確認建立' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 9: 週規劃指派課表（視覺化卡片挑選，取代數字輸入 prompt） -->
+    <div v-if="modals.assignWorkout && assignDayTarget" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl space-y-4 my-8 max-h-[90vh] flex flex-col modal-enter text-xs">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="font-black text-lg text-slate-900">安排 {{ assignDayTarget.date }} 訓練課表</h3>
+            <p class="text-xs text-slate-500 mt-0.5">點選要指派的單堂課表，並可填寫當日訓練重點</p>
+          </div>
+          <button @click="modals.assignWorkout = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <input type="text" v-model="assignSearchQuery" placeholder="搜尋課表名稱..." class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-medium">
+
+        <div class="flex-1 overflow-y-auto space-y-2 max-h-60 pr-1 custom-scrollbar">
+          <div
+            v-for="w in filteredAssignWorkouts"
+            :key="w.id"
+            @click="assignForm.workout_id = w.id"
+            :class="['p-3.5 rounded-2xl border cursor-pointer transition btn-press flex justify-between items-center', assignForm.workout_id === w.id ? 'bg-blue-50 border-blue-500 ring-2 ring-blue-200' : 'bg-slate-50 border-slate-200 hover:bg-white']"
+          >
+            <div>
+              <div class="font-black text-slate-900 text-sm">{{ w.name }}</div>
+              <div v-if="w.notes" class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ w.notes }}</div>
+            </div>
+            <span class="px-2.5 py-1 bg-blue-100 text-blue-700 font-black rounded-xl shrink-0 ml-2">{{ w.total_minutes }} 分</span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">當日訓練重點（選填）</label>
+            <input type="text" v-model="assignForm.day_goal" placeholder="例如：強調起跑前 10 公尺加速姿勢" class="w-full p-2.5 border rounded-2xl focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">備註（選填）</label>
+            <input type="text" v-model="assignForm.notes" placeholder="例如：雨天改室內走廊" class="w-full p-2.5 border rounded-2xl focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end space-x-2">
+          <button type="button" @click="modals.assignWorkout = false" class="px-5 py-2.5 border rounded-2xl text-slate-600 font-bold btn-press">取消</button>
+          <button type="button" @click="confirmAssignWorkout" :disabled="isWorkingAction || !assignForm.workout_id" class="px-6 py-2.5 bg-blue-600 text-white rounded-2xl font-black hover:bg-blue-700 shadow-md btn-press disabled:opacity-50">
+            {{ isWorkingAction ? '儲存中...' : '確認安排' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 10: 新增臨時文字動作（取代原生 prompt） -->
+    <div v-if="modals.customItem" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 modal-enter text-xs">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <h3 class="font-black text-lg text-slate-900">新增臨時動作至【{{ customItemForm.section }}】</h3>
+          <button @click="modals.customItem = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+        <form @submit.prevent="confirmAddCustomItem" class="space-y-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">動作名稱 *</label>
+            <input type="text" v-model="customItemForm.name" required placeholder="例如：毛巾擺臂加速練習" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">組數</label>
+              <input type="text" v-model="customItemForm.sets" placeholder="例: 4趟" class="w-full p-2.5 border rounded-xl">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">距離</label>
+              <input type="text" v-model="customItemForm.distance" placeholder="例: 15公尺" class="w-full p-2.5 border rounded-xl">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">次數 / 時間</label>
+              <input type="text" v-model="customItemForm.reps" placeholder="例: 8下" class="w-full p-2.5 border rounded-xl">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">休息時間</label>
+              <input type="text" v-model="customItemForm.rest_time" placeholder="例: 60秒" class="w-full p-2.5 border rounded-xl">
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">動作提示（選填）</label>
+            <input type="text" v-model="customItemForm.item_notes" placeholder="例如：強調動作品質與減速煞車" class="w-full p-2.5 border rounded-xl">
+          </div>
+          <div class="pt-2 flex justify-end space-x-2">
+            <button type="button" @click="modals.customItem = false" class="px-5 py-2.5 border rounded-2xl text-slate-600 font-bold btn-press">取消</button>
+            <button type="submit" class="px-5 py-2.5 bg-blue-600 text-white rounded-2xl font-black hover:bg-blue-700 shadow-md btn-press">加入課表</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 11: 操場大字體帶課模式（全螢幕高對比 + 勾選進度 + 內建組間倒數計時器） -->
+    <div v-if="modals.fieldMode && fieldWorkout" class="fixed inset-0 bg-slate-50 z-50 flex flex-col">
+      <!-- 頂部深藍高對比標題列 -->
+      <div class="bg-slate-900 text-white px-4 sm:px-6 py-4 shadow-lg shrink-0">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-blue-300">操場帶課模式 · {{ fieldWorkout.total_minutes }} 分鐘</div>
+            <h3 class="text-lg sm:text-2xl font-black truncate mt-0.5">{{ fieldWorkout.name }}</h3>
+          </div>
+          <button @click="closeFieldMode" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-black rounded-2xl text-sm border border-slate-700 shrink-0 btn-press">
+            結束帶課
+          </button>
+        </div>
+        <!-- 進度條 -->
+        <div class="max-w-4xl mx-auto mt-3">
+          <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+            <span>訓練進度</span>
+            <span>已完成 {{ fieldProgress.done }} / {{ fieldProgress.total }} 項（{{ fieldProgress.pct }}%）</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-blue-500 transition-all duration-300" :style="{ width: fieldProgress.pct + '%' }"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主內容：大字體動作清單 -->
+      <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 pb-32">
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div v-if="fieldWorkout.notes" class="p-4 bg-blue-50 border border-blue-200 rounded-2xl text-blue-950 text-sm sm:text-base font-bold leading-relaxed">
+            本堂重點：{{ fieldWorkout.notes }}
+          </div>
+
+          <div v-for="sec in ['暖身', '主訓練', '收操']" :key="sec" class="space-y-3">
+            <div v-if="fieldItemsBySection(sec).length > 0">
+              <div class="flex items-center space-x-2 mb-3">
+                <span :class="['w-3 h-3 rounded-full', sec === '暖身' ? 'bg-amber-500' : (sec === '主訓練' ? 'bg-blue-600' : 'bg-emerald-500')]"></span>
+                <h4 class="text-lg sm:text-xl font-black text-slate-900">【{{ sec }}】</h4>
+              </div>
+
+              <div class="space-y-3">
+                <div
+                  v-for="(item, idx) in fieldItemsBySection(sec)"
+                  :key="item.id"
+                  @click="toggleFieldItemDone(item.id)"
+                  :class="['p-4 sm:p-5 rounded-3xl border-2 cursor-pointer transition btn-press', fieldDoneMap[item.id] ? 'bg-slate-100 border-emerald-400 opacity-70' : 'bg-white border-slate-200 shadow-sm hover:border-blue-400']"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                      <div :class="['w-7 h-7 rounded-full flex items-center justify-center font-black text-sm shrink-0 mt-0.5 border-2', fieldDoneMap[item.id] ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-slate-500 bg-white']">
+                        {{ fieldDoneMap[item.id] ? '✓' : idx + 1 }}
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div :class="['text-lg sm:text-xl font-black leading-snug', fieldDoneMap[item.id] ? 'line-through text-slate-500' : 'text-slate-900']">
+                          {{ item.name_zh || item.display_name || item.custom_name }}
+                        </div>
+                        <!-- 參數大標籤 -->
+                        <div class="flex flex-wrap gap-2 mt-2.5">
+                          <span v-if="item.sets" class="px-3 py-1 rounded-xl bg-blue-600 text-white text-sm font-black">{{ item.sets }}</span>
+                          <span v-if="item.reps" class="px-3 py-1 rounded-xl bg-blue-100 text-blue-900 text-sm font-black">{{ item.reps }}</span>
+                          <span v-if="item.distance" class="px-3 py-1 rounded-xl bg-indigo-100 text-indigo-900 text-sm font-black">{{ item.distance }}</span>
+                          <span v-if="item.duration" class="px-3 py-1 rounded-xl bg-slate-200 text-slate-800 text-sm font-black">{{ item.duration }}</span>
+                          <span v-if="item.rest_time" class="px-3 py-1 rounded-xl bg-amber-100 text-amber-900 text-sm font-black">休 {{ item.rest_time }}</span>
+                          <span v-if="item.operation_method" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-sm font-bold">{{ item.operation_method }}</span>
+                        </div>
+                        <!-- 教學提示 -->
+                        <div v-if="item.item_notes || item.coaching_notes" class="mt-3 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-sm sm:text-base text-slate-700 leading-relaxed">
+                          <span class="font-black text-blue-700">口訣提示：</span>{{ item.item_notes || item.coaching_notes }}
+                        </div>
+                      </div>
+                    </div>
+                    <!-- 動作示範動圖縮圖（點圖不觸發打勾） -->
+                    <img
+                      v-if="canShowThumb(item.source_url)"
+                      :src="item.source_url"
+                      :alt="item.display_name"
+                      @error="onImgError(item.source_url)"
+                      @click.stop="openImagePreview(item.source_url, item.name_zh || item.display_name)"
+                      class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover bg-white border border-slate-200 shrink-0 cursor-zoom-in"
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部常駐：組間休息倒數計時器 -->
+      <div class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-700 text-white px-4 py-3 z-50">
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center space-x-3">
+            <span class="text-xs font-bold text-blue-300">組間休息計時</span>
+            <span :class="['font-mono text-2xl sm:text-3xl font-black tracking-tight', timerRunning ? 'text-emerald-400' : 'text-white']">
+              {{ String(Math.floor(timerSeconds / 60)).padStart(2, '0') }}:{{ String(timerSeconds % 60).padStart(2, '0') }}
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button @click="startRestTimer(30)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl text-xs sm:text-sm btn-press">30秒</button>
+            <button @click="startRestTimer(45)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl text-xs sm:text-sm btn-press">45秒</button>
+            <button @click="startRestTimer(60)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl text-xs sm:text-sm btn-press">60秒</button>
+            <button @click="startRestTimer(90)" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs sm:text-sm btn-press">90秒</button>
+            <button v-if="timerSeconds > 0" @click="resetRestTimer" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold rounded-xl text-xs sm:text-sm btn-press">歸零</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 12: 動作示範動圖放大預覽 -->
+    <div v-if="modals.imagePreview" @click="modals.imagePreview = false" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+      <div @click.stop class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl text-center space-y-3 modal-enter">
+        <div class="flex justify-between items-center">
+          <h4 class="font-black text-base text-slate-900 truncate">{{ previewImageTitle }}</h4>
+          <button @click="modals.imagePreview = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+        <img :src="previewImageUrl" :alt="previewImageTitle" class="w-full max-h-80 object-contain rounded-2xl bg-slate-50 border border-slate-100 mx-auto">
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 應用核心業務腳本 -->
+  <script>
+/**
+ * CoachFlow v2.0 - 前端應用邏輯 (Vue 3 + Tailwind SPA)
+ * 支援 GitHub Pages 秒開 PWA (跨網域直連 GAS) 與 GAS 原生內嵌雙模式
+ */
+
+const { createApp, ref, reactive, computed, onMounted, onUnmounted } = Vue;
+
+// 正式版 GAS 服務網址（原地更新部署，長效不變）
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwlDE1QW1FKve_OE1BHJ4XWAnd9rVCQrSDqrG7OWfft1PNHQDV5HE9-SQaiHC_Mw8BoBg/exec";
+
+const app = createApp({
+  setup() {
+    // ==================== 狀態管理 ====================
+    const currentCoach = ref(null);
+    const sessionToken = ref("");
+    const currentTab = ref("home");
+    const toastMessage = ref("");
+    const isLoadingAll = ref(false);
+    const isLargeFont = ref(localStorage.getItem("COACHFLOW_LARGE_FONT") === "1");
+
+    // 登入表單
+    const loginForm = reactive({ coach_name: "", passcode: "" });
+    const loginError = ref("");
+    const isLoggingIn = ref(false);
+
+    // 全站搜尋
+    const globalSearchKeyword = ref("");
+    const showSearchDropdown = ref(false);
+
+    // 核心數據列表（單次 bootstrap.all 載入，前端即時篩選）
+    const sources = ref([]);
+    const exercises = ref([]);
+    const workouts = ref([]);
+    const weeklyPlans = ref([]);
+    const activeWeeklyPlan = ref(null);
+    const adminCoaches = ref([]);
+    const activityLogs = ref([]);
+
+    // 篩選與搜尋狀態
+    const sourceStatusFilter = ref("");
+    const sourceSearchQuery = ref("");
+    const exerciseCategoryFilter = ref("");
+    const exerciseGoalFilter = ref("");
+    const exerciseEquipFilter = ref("");
+    const exerciseSearchQuery = ref("");
+    const exerciseDisplayLimit = ref(36);
+
+    // 系統分類與選項（登入後會自動與後端 Config 同步）
+    const exerciseCategories = ref([
+      "跑步技術", "速度 / 加速", "敏捷 / 協調", "跳躍 / 爆發力",
+      "肌力 / 核心", "活動度 / 暖身", "恢復 / 收操", "其他"
+    ]);
+    const defaultGoals = ref([
+      "加速", "最高速度", "起跑反應", "步頻", "步幅", "跑步姿勢", "擺臂", "彎道技術", "接力技術",
+      "爆發力", "下肢力量", "上肢力量", "核心穩定", "肌耐力", "協調", "敏捷", "平衡", "反應",
+      "活動度", "暖身啟動", "柔軟度", "恢復", "放鬆", "姿勢控制", "節奏控制", "落地控制", "身體控制"
+    ]);
+    const defaultEquipments = ref([
+      "徒手", "跑道", "草地", "牆面", "樓梯",
+      "標誌盤", "角錐", "敏捷梯", "低欄架", "小欄架", "標線",
+      "毛巾", "彈力帶", "迷你彈力圈", "藥球", "跳繩", "沙包/負重", "壺鈴", "啞鈴", "跳箱",
+      "接力棒", "碼錶", "墊子"
+    ]);
+
+    // 彈窗控制
+    const modals = reactive({
+      newSource: false,
+      aiResult: false,
+      exportText: false,
+      workoutEditor: false,
+      exercisePicker: false,
+      exerciseEditor: false,
+      coachForm: false,
+      newWeeklyPlan: false,
+      assignWorkout: false,
+      customItem: false,
+      fieldMode: false,
+      imagePreview: false
+    });
+
+    // 防連點鎖
+    const isSubmittingSource = ref(false);
+    const isSavingExercise = ref(false);
+    const isSavingWorkout = ref(false);
+    const isSavingCoach = ref(false);
+    const isWorkingAction = ref(false);
+
+    // 表單數據
+    const sourceForm = reactive({ source_url: "", coach_notes: "", raw_text: "", auto_process: true });
+    const currentSourceAiResult = ref({
+      id: "", source_title: "", source_url: "", ai_summary: "",
+      ai_detected_exercises: [], is_fallback: false, fallback_reason: ""
+    });
+
+    // 動作卡完整編輯器
+    const exerciseFormData = reactive({
+      id: "", name_zh: "", name_en: "", category: "跑步技術",
+      target_muscles: "", training_goals: [], custom_training_goals: "",
+      equipment: ["徒手"], custom_equipment: "", tags: "",
+      coaching_notes: "", source_id: "", source_url: "", source_time_marker: ""
+    });
+    let exerciseSnapshot = "";
+
+    // 課表編輯器
+    const workoutForm = reactive({ id: "", name: "", total_minutes: 40, notes: "", items: [] });
+    let workoutSnapshot = "";
+    const activePickerSection = ref("主訓練");
+    const pickerSearchQuery = ref("");
+
+    // 新增臨時動作彈窗
+    const customItemForm = reactive({
+      section: "主訓練", name: "", sets: "4趟", reps: "", distance: "15公尺",
+      duration: "", rest_time: "60秒", operation_method: "依序出發", item_notes: ""
+    });
+
+    // 週規劃新建與指派課表彈窗（全面取代 prompt）
+    const newWeeklyDate = ref(getLocalTodayStr());
+    const assignDayTarget = ref(null);
+    const assignForm = reactive({ workout_id: "", day_goal: "", notes: "" });
+    const assignSearchQuery = ref("");
+
+    // 匯出彈窗（同時支援單堂課表與週規劃格式切換）
+    const exportMode = ref("workout"); // 'workout' | 'weekly'
+    const currentExportTargetId = ref("");
+    const exportFormat = ref("line"); // 'line' | 'detailed'
+    const exportIncludeSource = ref(false);
+    const exportedTextContent = ref("");
+    const isLoadingExport = ref(false);
+
+    // 後台教練表單
+    const coachFormData = reactive({ id: "", coach_name: "", passcode: "", role: "coach", status: "active", note: "" });
+
+    // 操場大字體帶課模式
+    const fieldWorkout = ref(null);
+    const fieldDoneMap = reactive({});
+    const timerSeconds = ref(0);
+    const timerTotal = ref(0);
+    const timerRunning = ref(false);
+    let timerInterval = null;
+
+    // 圖片放大預覽
+    const previewImageUrl = ref("");
+    const previewImageTitle = ref("");
+    const brokenImages = reactive({});
+
+    // ==================== 基礎輔助函式 ====================
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function applyFontPreference() {
+      document.documentElement.classList.toggle("font-lg", isLargeFont.value);
+    }
+
+    function toggleLargeFont() {
+      isLargeFont.value = !isLargeFont.value;
+      localStorage.setItem("COACHFLOW_LARGE_FONT", isLargeFont.value ? "1" : "0");
+      applyFontPreference();
+      showToast(isLargeFont.value ? "已切換為放大字體" : "已切換回標準字體");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastMessage.value = msg;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastMessage.value = "";
+      }, 3200);
+    }
+
+    function onImgError(url) {
+      if (url) brokenImages[url] = true;
+    }
+
+    function canShowThumb(url) {
+      if (!url || brokenImages[url]) return false;
+      return url.includes(".gif") || url.includes(".jpg") || url.includes(".png") || url.includes(".webp");
+    }
+
+    function openImagePreview(url, title) {
+      previewImageUrl.value = url;
+      previewImageTitle.value = title || "動作示範";
+      modals.imagePreview = true;
+    }
+
+    // 閒置自動登出（12 小時）
+    let idleTimer = null;
+    const resetIdleTimer = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (currentCoach.value) {
+        idleTimer = setTimeout(() => {
+          showToast("長時間未使用，系統已自動登出以保護資料。");
+          logout(true);
+        }, 12 * 60 * 60 * 1000);
+      }
+    };
+
+    // ==================== 計算屬性（前端即時篩選與搜尋） ====================
+    const pendingSources = computed(() => sources.value.filter(s => s.status === "new"));
+
+    const filteredSources = computed(() => {
+      const st = sourceStatusFilter.value;
+      const kw = sourceSearchQuery.value.trim().toLowerCase();
+      return sources.value.filter(src => {
+        if (st) {
+          if (src.status !== st) return false;
+        } else {
+          if (src.status === "archived") return false;
+        }
+        if (kw) {
+          const text = `${src.source_title} ${src.coach_notes} ${src.raw_text} ${src.ai_summary}`.toLowerCase();
+          if (!text.includes(kw)) return false;
+        }
+        return true;
+      });
+    });
+
+    const filteredExercises = computed(() => {
+      const cat = exerciseCategoryFilter.value;
+      const goal = exerciseGoalFilter.value;
+      const eq = exerciseEquipFilter.value;
+      const kw = exerciseSearchQuery.value.trim().toLowerCase();
+
+      return exercises.value.filter(ex => {
+        if (ex.status === "archived") return false;
+        if (cat && ex.category !== cat) return false;
+        if (goal) {
+          const hasGoal = (ex.training_goals || []).includes(goal) || (ex.custom_training_goals || "").includes(goal);
+          if (!hasGoal) return false;
+        }
+        if (eq) {
+          const hasEq = (ex.equipment || []).includes(eq) || (ex.custom_equipment || "").includes(eq);
+          if (!hasEq) return false;
+        }
+        if (kw) {
+          const full = `${ex.name_zh} ${ex.name_en} ${ex.category} ${ex.target_muscles} ${(ex.training_goals || []).join(" ")} ${ex.custom_training_goals} ${(ex.equipment || []).join(" ")} ${ex.custom_equipment} ${ex.tags} ${ex.coaching_notes}`.toLowerCase();
+          if (!full.includes(kw)) return false;
+        }
+        return true;
+      });
+    });
+
+    const visibleExercises = computed(() => filteredExercises.value.slice(0, exerciseDisplayLimit.value));
+
+    const filteredPickerExercises = computed(() => {
+      let list = exercises.value.filter(e => e.status !== "archived");
+      if (pickerSearchQuery.value.trim()) {
+        const q = pickerSearchQuery.value.trim().toLowerCase();
+        list = list.filter(e =>
+          `${e.name_zh} ${e.name_en} ${e.category} ${(e.equipment || []).join(" ")} ${e.tags || ""}`.toLowerCase().includes(q)
+        );
+      }
+      return list.slice(0, 60);
+    });
+
+    const filteredAssignWorkouts = computed(() => {
+      const q = assignSearchQuery.value.trim().toLowerCase();
+      if (!q) return workouts.value;
+      return workouts.value.filter(w => `${w.name} ${w.notes}`.toLowerCase().includes(q));
+    });
+
+    // 全站即時搜尋（前端記憶體瞬間完成，零網路等待）
+    const globalSearchResults = computed(() => {
+      const kw = globalSearchKeyword.value.trim().toLowerCase();
+      if (!kw) return null;
+
+      const matchedEx = exercises.value.filter(ex =>
+        ex.status !== "archived" &&
+        `${ex.name_zh} ${ex.name_en} ${ex.category} ${ex.target_muscles} ${(ex.equipment || []).join(" ")} ${ex.tags} ${ex.coaching_notes}`.toLowerCase().includes(kw)
+      ).slice(0, 5);
+
+      const matchedWo = workouts.value.filter(w =>
+        `${w.name} ${w.notes}`.toLowerCase().includes(kw)
+      ).slice(0, 5);
+
+      const matchedSrc = sources.value.filter(s =>
+        s.status !== "archived" &&
+        `${s.source_title} ${s.coach_notes} ${s.ai_summary}`.toLowerCase().includes(kw)
+      ).slice(0, 5);
+
+      const matchedPlans = weeklyPlans.value.filter(p =>
+        `${p.week_start_date} ${p.week_end_date}`.includes(kw)
+      ).slice(0, 5);
+
+      return {
+        total_count: matchedEx.length + matchedWo.length + matchedSrc.length + matchedPlans.length,
+        exercises: matchedEx,
+        workouts: matchedWo,
+        sources: matchedSrc,
+        weekly_plans: matchedPlans
+      };
+    });
+
+    // 新建週規劃日期預覽（自動計算週一～週日）
+    const previewWeekRange = computed(() => {
+      if (!newWeeklyDate.value) return "";
+      const parts = newWeeklyDate.value.split("-").map(Number);
+      if (parts.length !== 3) return "";
+      const dt = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+      const day = dt.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      const mon = new Date(dt);
+      mon.setDate(dt.getDate() + diff);
+      const sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+      const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return `${fmt(mon)}（週一）至 ${fmt(sun)}（週日）`;
+    });
+
+    // 操場帶課模式進度計算
+    const fieldProgress = computed(() => {
+      if (!fieldWorkout.value || !fieldWorkout.value.items) return { done: 0, total: 0, pct: 0 };
+      const total = fieldWorkout.value.items.length;
+      const done = fieldWorkout.value.items.filter(it => fieldDoneMap[it.id]).length;
+      return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+    });
+
+    function getStatusLabel(st) {
+      const map = { new: "未整理", processed: "已整理", converted: "已轉動作卡", archived: "已封存" };
+      return map[st] || st || "未整理";
+    }
+
+    function isBodyweight(eqList) {
+      if (!eqList || eqList.length === 0) return true;
+      if (eqList.length === 1 && eqList[0] === "徒手") return true;
+      return false;
+    }
+
+    // ==================== 雙模式通訊層 (GAS 內嵌 / GitHub Pages 直連) ====================
+    async function apiCall(action, payload = {}) {
+      // 模式 1：運行於 GAS 內嵌頁
+      if (typeof google !== "undefined" && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(res => {
+              if (res && res.success) resolve(res.data);
+              else {
+                const msg = (res && res.error) || "操作未能完成，請稍後再試。";
+                handleAuthExpiredIfNeeded(msg);
+                reject(new Error(msg));
+              }
+            })
+            .withFailureHandler(() => reject(new Error("連線暫時中斷，請檢查網路後再試。")))
+            .handleApiRequest(action, payload, sessionToken.value);
+        });
+      }
+
+      // 模式 2：GitHub Pages 獨立秒開 PWA（使用 text/plain 避開 CORS 預檢）
+      let res;
+      try {
+        res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action, payload, token: sessionToken.value })
+        });
+      } catch (e) {
+        throw new Error("目前無法連線到雲端資料庫，請確認網路狀態後再試。");
+      }
+
+      if (!res.ok) {
+        throw new Error("雲端服務暫時忙碌中，請稍後再試。");
+      }
+
+      let data;
+      try {
+        data = await res.json();
+      } catch (e) {
+        throw new Error("資料回傳異常，請重新整理頁面後再試。");
+      }
+
+      if (data && data.success) return data.data;
+      const errMsg = (data && data.error) || "操作未能完成，請稍後再試。";
+      handleAuthExpiredIfNeeded(errMsg);
+      throw new Error(errMsg);
+    }
+
+    function handleAuthExpiredIfNeeded(errMsg) {
+      if (currentCoach.value && errMsg && (errMsg.includes("逾時") || errMsg.includes("重新輸入姓名"))) {
+        logout(true);
+      }
+    }
+
+    // ==================== 身份驗證與資料載入 ====================
+    async function handleLogin() {
+      loginError.value = "";
+      isLoggingIn.value = true;
+      try {
+        const res = await apiCall("auth.login", {
+          coach_name: loginForm.coach_name.trim(),
+          passcode: loginForm.passcode.trim()
+        });
+        currentCoach.value = res.coach;
+        sessionToken.value = res.token;
+        sessionStorage.setItem("COACHFLOW_SESSION", JSON.stringify(res));
+
+        showToast(`歡迎回來，${res.coach.coach_name}！`);
+        await loadAllData();
+        resetIdleTimer();
+      } catch (err) {
+        loginError.value = err.message || "登入失敗，請確認姓名與驗證碼。";
+      } finally {
+        isLoggingIn.value = false;
+      }
+    }
+
+    function logout(silent = false) {
+      currentCoach.value = null;
+      sessionToken.value = "";
+      sessionStorage.removeItem("COACHFLOW_SESSION");
+      currentTab.value = "home";
+      stopRestTimer();
+      Object.keys(modals).forEach(k => { modals[k] = false; });
+      if (idleTimer) clearTimeout(idleTimer);
+      if (!silent) showToast("已安全登出系統。");
+    }
+
+    function checkExistingSession() {
+      const saved = sessionStorage.getItem("COACHFLOW_SESSION");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.coach && parsed.token) {
+            currentCoach.value = parsed.coach;
+            sessionToken.value = parsed.token;
+            loadAllData();
+            resetIdleTimer();
+          }
+        } catch (e) {
+          sessionStorage.removeItem("COACHFLOW_SESSION");
+        }
+      }
+    }
+
+    async function loadAllData() {
+      isLoadingAll.value = true;
+      try {
+        const data = await apiCall("bootstrap.all", {});
+        if (data.coach) currentCoach.value = data.coach;
+        sources.value = data.sources || [];
+        exercises.value = data.exercises || [];
+        workouts.value = data.workouts || [];
+        weeklyPlans.value = data.weekly_plans || [];
+        activeWeeklyPlan.value = data.active_weekly_plan || null;
+        if (Array.isArray(data.categories) && data.categories.length) exerciseCategories.value = data.categories;
+        if (Array.isArray(data.default_goals) && data.default_goals.length) defaultGoals.value = data.default_goals;
+        if (Array.isArray(data.default_equipment) && data.default_equipment.length) defaultEquipments.value = data.default_equipment;
+        if (data.admin_coaches) adminCoaches.value = data.admin_coaches;
+        if (data.activity_logs) activityLogs.value = data.activity_logs;
+      } catch (err) {
+        showToast(err.message || "資料載入失敗");
+      } finally {
+        isLoadingAll.value = false;
+      }
+    }
+
+    async function loadSources(includeArchived = false) {
+      const params = includeArchived ? { status: "archived" } : {};
+      const list = await apiCall("sources.list", params) || [];
+      if (includeArchived) {
+        const existingIds = new Set(sources.value.map(s => s.id));
+        const merged = [...sources.value];
+        list.forEach(item => { if (!existingIds.has(item.id)) merged.push(item); });
+        sources.value = merged;
+      } else {
+        sources.value = list;
+      }
+    }
+
+    async function onSourceFilterChange(statusKey) {
+      sourceStatusFilter.value = statusKey;
+      if (statusKey === "archived") {
+        await loadSources(true);
+      }
+    }
+
+    async function loadExercises() {
+      exercises.value = await apiCall("exercises.list", { is_archived: false }) || [];
+    }
+
+    async function loadWorkouts() {
+      workouts.value = await apiCall("workouts.list", {}) || [];
+    }
+
+    async function loadWeeklyPlans(keepPlanId = "") {
+      const plans = await apiCall("weekly_plans.list", {}) || [];
+      weeklyPlans.value = plans;
+      if (plans.length === 0) {
+        activeWeeklyPlan.value = null;
+        return;
+      }
+      const targetId = keepPlanId && plans.some(p => p.id === keepPlanId) ? keepPlanId : plans[0].id;
+      await openWeeklyPlan(targetId);
+    }
+
+    async function loadAdminData() {
+      if (currentCoach.value?.role !== "admin") return;
+      const [coaches, logs] = await Promise.all([
+        apiCall("admin.coaches.list", {}),
+        apiCall("admin.logs.activity", { limit: 25 })
+      ]);
+      adminCoaches.value = coaches || [];
+      activityLogs.value = logs || [];
+    }
+
+    // ==================== 素材庫操作 ====================
+    function openNewSourceModal() {
+      sourceForm.source_url = "";
+      sourceForm.coach_notes = "";
+      sourceForm.raw_text = "";
+      sourceForm.auto_process = true;
+      modals.newSource = true;
+    }
+
+    async function submitNewSource() {
+      if (isSubmittingSource.value) return;
+      isSubmittingSource.value = true;
+      try {
+        const res = await apiCall("sources.create", { ...sourceForm });
+        modals.newSource = false;
+        await loadSources();
+        showToast("已新增訓練素材！");
+
+        if (res.ai_detected_exercises && res.ai_detected_exercises.length > 0) {
+          currentSourceAiResult.value = {
+            id: res.id,
+            source_title: res.source_title,
+            source_url: sourceForm.source_url,
+            ai_summary: res.ai_summary,
+            ai_detected_exercises: res.ai_detected_exercises,
+            is_fallback: Boolean(res.is_fallback),
+            fallback_reason: res.fallback_reason || ""
+          };
+          modals.aiResult = true;
+        }
+      } catch (err) {
+        showToast(err.message || "儲存失敗");
+      } finally {
+        isSubmittingSource.value = false;
+      }
+    }
+
+    async function triggerAIProcess(src) {
+      if (src.ai_detected_exercises && src.ai_detected_exercises.length > 0) {
+        currentSourceAiResult.value = {
+          id: src.id,
+          source_title: src.source_title,
+          source_url: src.source_url,
+          ai_summary: src.ai_summary,
+          ai_detected_exercises: JSON.parse(JSON.stringify(src.ai_detected_exercises)),
+          is_fallback: false,
+          fallback_reason: ""
+        };
+        modals.aiResult = true;
+        return;
+      }
+      if (isWorkingAction.value) return;
+      isWorkingAction.value = true;
+      try {
+        const res = await apiCall("sources.process_ai", { id: src.id });
+        await loadSources();
+        currentSourceAiResult.value = {
+          id: src.id,
+          source_title: src.source_title,
+          source_url: src.source_url,
+          ai_summary: res.ai_summary,
+          ai_detected_exercises: res.ai_detected_exercises,
+          is_fallback: Boolean(res.is_fallback),
+          fallback_reason: res.fallback_reason || ""
+        };
+        modals.aiResult = true;
+        showToast(res.is_fallback ? "已產生簡易歸納初稿，可直接微調。" : "AI 已完成動作整理！");
+      } catch (err) {
+        showToast(err.message || "整理失敗");
+      } finally {
+        isWorkingAction.value = false;
+      }
+    }
+
+    function formatEquipmentDraft(eq) {
+      if (Array.isArray(eq)) return eq;
+      if (typeof eq === "string" && eq.trim()) return eq.split(/[,，、 ]+/).filter(Boolean);
+      return ["徒手"];
+    }
+
+    async function saveDraftToExerciseCard(draft, sourceId) {
+      if (isSavingExercise.value) return;
+      isSavingExercise.value = true;
+      try {
+        await apiCall("exercises.create", {
+          name_zh: draft.name_zh,
+          name_en: draft.name_en || "",
+          category: draft.category || "跑步技術",
+          target_muscles: draft.target_muscles || "",
+          training_goals: draft.training_goals || ["加速", "步頻"],
+          custom_training_goals: draft.custom_training_goals || "",
+          equipment: formatEquipmentDraft(draft.equipment),
+          custom_equipment: draft.custom_equipment || "",
+          tags: draft.tags || "",
+          coaching_notes: draft.coaching_notes || "",
+          source_id: sourceId || "",
+          source_url: currentSourceAiResult.value.source_url || "",
+          source_time_marker: draft.source_time_marker || ""
+        });
+        modals.aiResult = false;
+        await Promise.all([loadExercises(), loadSources()]);
+        showToast(`已將「${draft.name_zh}」存入動作庫！`);
+        navigate("exercises");
+      } catch (err) {
+        showToast(err.message || "存入失敗");
+      } finally {
+        isSavingExercise.value = false;
+      }
+    }
+
+    function editAiDraftAdvanced(draft) {
+      Object.assign(exerciseFormData, {
+        id: "",
+        name_zh: draft.name_zh || "",
+        name_en: draft.name_en || "",
+        category: draft.category || "跑步技術",
+        target_muscles: draft.target_muscles || "",
+        training_goals: Array.isArray(draft.training_goals) ? [...draft.training_goals] : ["加速"],
+        custom_training_goals: draft.custom_training_goals || "",
+        equipment: formatEquipmentDraft(draft.equipment),
+        custom_equipment: draft.custom_equipment || "",
+        tags: draft.tags || "",
+        coaching_notes: draft.coaching_notes || "",
+        source_id: currentSourceAiResult.value.id || "",
+        source_url: currentSourceAiResult.value.source_url || "",
+        source_time_marker: draft.source_time_marker || ""
+      });
+      exerciseSnapshot = JSON.stringify(exerciseFormData);
+      modals.aiResult = false;
+      modals.exerciseEditor = true;
+    }
+
+    async function archiveSource(sourceId) {
+      if (!confirm("確定要封存此素材嗎？封存後會移到「已封存」分頁。")) return;
+      try {
+        await apiCall("sources.update_status", { id: sourceId, status: "archived" });
+        await loadSources();
+        showToast("素材已封存。");
+      } catch (err) {
+        showToast(err.message || "封存失敗");
+      }
+    }
+
+    async function deleteSource(sourceId) {
+      if (!confirm("確定要永久刪除此素材紀錄嗎？此操作無法復原。")) return;
+      try {
+        await apiCall("sources.delete", { id: sourceId });
+        await loadSources();
+        showToast("素材已刪除。");
+      } catch (err) {
+        showToast(err.message || "刪除失敗");
+      }
+    }
+
+    // ==================== 動作庫操作 ====================
+    function resetExerciseLimit() {
+      exerciseDisplayLimit.value = 36;
+    }
+
+    function loadMoreExercises() {
+      exerciseDisplayLimit.value += 36;
+    }
+
+    function openNewExerciseModal() {
+      Object.assign(exerciseFormData, {
+        id: "", name_zh: "", name_en: "", category: "跑步技術",
+        target_muscles: "", training_goals: ["加速", "姿勢控制"],
+        custom_training_goals: "", equipment: ["徒手"], custom_equipment: "",
+        tags: "", coaching_notes: "", source_id: "", source_url: "", source_time_marker: ""
+      });
+      exerciseSnapshot = JSON.stringify(exerciseFormData);
+      modals.exerciseEditor = true;
+    }
+
+    function editExercise(ex) {
+      Object.assign(exerciseFormData, {
+        id: ex.id,
+        name_zh: ex.name_zh || "",
+        name_en: ex.name_en || "",
+        category: ex.category || "跑步技術",
+        target_muscles: ex.target_muscles || "",
+        training_goals: Array.isArray(ex.training_goals) ? [...ex.training_goals] : [],
+        custom_training_goals: ex.custom_training_goals || "",
+        equipment: Array.isArray(ex.equipment) ? [...ex.equipment] : ["徒手"],
+        custom_equipment: ex.custom_equipment || "",
+        tags: ex.tags || "",
+        coaching_notes: ex.coaching_notes || "",
+        source_id: ex.source_id || "",
+        source_url: ex.source_url || "",
+        source_time_marker: ex.source_time_marker || ""
+      });
+      exerciseSnapshot = JSON.stringify(exerciseFormData);
+      modals.exerciseEditor = true;
+    }
+
+    function closeExerciseEditor() {
+      if (JSON.stringify(exerciseFormData) !== exerciseSnapshot) {
+        if (!confirm("動作內容尚未儲存，確定要關閉嗎？")) return;
+      }
+      modals.exerciseEditor = false;
+    }
+
+    function toggleFormEquipment(eq) {
+      const idx = exerciseFormData.equipment.indexOf(eq);
+      if (idx >= 0) {
+        exerciseFormData.equipment.splice(idx, 1);
+        if (exerciseFormData.equipment.length === 0) exerciseFormData.equipment.push("徒手");
+      } else {
+        if (eq !== "徒手") {
+          const handIdx = exerciseFormData.equipment.indexOf("徒手");
+          if (handIdx >= 0) exerciseFormData.equipment.splice(handIdx, 1);
+          exerciseFormData.equipment.push(eq);
+        } else {
+          exerciseFormData.equipment = ["徒手"];
+        }
+      }
+    }
+
+    function toggleFormGoal(goal) {
+      const idx = exerciseFormData.training_goals.indexOf(goal);
+      if (idx >= 0) exerciseFormData.training_goals.splice(idx, 1);
+      else exerciseFormData.training_goals.push(goal);
+    }
+
+    async function saveExercise() {
+      if (!exerciseFormData.name_zh.trim()) {
+        showToast("請填寫動作中文名稱");
+        return;
+      }
+      if (isSavingExercise.value) return;
+      isSavingExercise.value = true;
+      try {
+        if (exerciseFormData.id) {
+          await apiCall("exercises.update", { ...exerciseFormData });
+          showToast(`已更新動作卡「${exerciseFormData.name_zh}」`);
+        } else {
+          await apiCall("exercises.create", { ...exerciseFormData });
+          showToast(`已建立動作卡「${exerciseFormData.name_zh}」`);
+        }
+        modals.exerciseEditor = false;
+        await loadExercises();
+      } catch (err) {
+        showToast(err.message || "儲存失敗");
+      } finally {
+        isSavingExercise.value = false;
+      }
+    }
+
+    async function archiveExercise(exerciseId) {
+      if (!confirm("確定要封存此動作卡嗎？（既有課表仍會完整保留，排新課時不再顯示）")) return;
+      try {
+        await apiCall("exercises.archive", { id: exerciseId });
+        await loadExercises();
+        showToast("動作卡已封存。");
+      } catch (err) {
+        showToast(err.message || "封存失敗");
+      }
+    }
+
+    async function deleteExercise(exerciseId) {
+      if (!confirm("確定要永久刪除此動作卡嗎？此操作無法復原。")) return;
+      try {
+        await apiCall("exercises.delete", { id: exerciseId });
+        await loadExercises();
+        showToast("動作卡已永久刪除。");
+      } catch (err) {
+        showToast(err.message || "無法刪除動作卡");
+      }
+    }
+
+    // ==================== 課表編排操作 ====================
+    function openNewWorkoutModal() {
+      workoutForm.id = "";
+      workoutForm.name = "";
+      workoutForm.total_minutes = 40;
+      workoutForm.notes = "";
+      workoutForm.items = [];
+      workoutSnapshot = JSON.stringify(workoutForm);
+      modals.workoutEditor = true;
+    }
+
+    async function editWorkout(workoutId) {
+      if (isWorkingAction.value) return;
+      isWorkingAction.value = true;
+      try {
+        const detail = await apiCall("workouts.get", { id: workoutId });
+        workoutForm.id = detail.id;
+        workoutForm.name = detail.name;
+        workoutForm.total_minutes = detail.total_minutes;
+        workoutForm.notes = detail.notes;
+        workoutForm.items = detail.items || [];
+        workoutSnapshot = JSON.stringify(workoutForm);
+        modals.workoutEditor = true;
+      } catch (err) {
+        showToast(err.message || "讀取課表失敗");
+      } finally {
+        isWorkingAction.value = false;
+      }
+    }
+
+    function closeWorkoutEditor() {
+      if (JSON.stringify(workoutForm) !== workoutSnapshot) {
+        if (!confirm("課表內容尚未儲存，確定要離開嗎？")) return;
+      }
+      modals.workoutEditor = false;
+    }
+
+    function getWorkoutItemsBySection(sec) {
+      return workoutForm.items.filter(it => it.section === sec);
+    }
+
+    function moveWorkoutItemUp(item) {
+      const secItems = workoutForm.items.filter(it => it.section === item.section);
+      const idx = secItems.indexOf(item);
+      if (idx <= 0) return;
+      const targetPrev = secItems[idx - 1];
+      const realIdx1 = workoutForm.items.indexOf(item);
+      const realIdx2 = workoutForm.items.indexOf(targetPrev);
+      workoutForm.items[realIdx1] = targetPrev;
+      workoutForm.items[realIdx2] = item;
+    }
+
+    function moveWorkoutItemDown(item) {
+      const secItems = workoutForm.items.filter(it => it.section === item.section);
+      const idx = secItems.indexOf(item);
+      if (idx >= secItems.length - 1) return;
+      const targetNext = secItems[idx + 1];
+      const realIdx1 = workoutForm.items.indexOf(item);
+      const realIdx2 = workoutForm.items.indexOf(targetNext);
+      workoutForm.items[realIdx1] = targetNext;
+      workoutForm.items[realIdx2] = item;
+    }
+
+    function setQuickOperationMethod(item, method) {
+      item.operation_method = method;
+    }
+
+    function openExercisePicker(section) {
+      activePickerSection.value = section;
+      pickerSearchQuery.value = "";
+      modals.exercisePicker = true;
+    }
+
+    function selectExerciseToWorkout(ex) {
+      workoutForm.items.push({
+        id: "temp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        workout_id: workoutForm.id,
+        section: activePickerSection.value,
+        exercise_id: ex.id,
+        custom_name: "",
+        display_name: ex.name_zh || ex.display_name,
+        category: ex.category,
+        equipment: ex.equipment || ["徒手"],
+        sets: "3組",
+        reps: "8下",
+        duration: "",
+        distance: "",
+        rest_time: "45秒",
+        operation_method: "全體一起",
+        item_notes: ex.coaching_notes || ""
+      });
+      modals.exercisePicker = false;
+      showToast(`已加入「${ex.name_zh}」至【${activePickerSection.value}】`);
+    }
+
+    function openCustomItemModal(section) {
+      Object.assign(customItemForm, {
+        section: section,
+        name: "",
+        sets: "4趟",
+        reps: "",
+        distance: "15公尺",
+        duration: "",
+        rest_time: "60秒",
+        operation_method: "依序出發",
+        item_notes: ""
+      });
+      modals.customItem = true;
+    }
+
+    function confirmAddCustomItem() {
+      const name = customItemForm.name.trim();
+      if (!name) {
+        showToast("請輸入動作名稱");
+        return;
+      }
+      workoutForm.items.push({
+        id: "temp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        workout_id: workoutForm.id,
+        section: customItemForm.section,
+        exercise_id: "",
+        custom_name: name,
+        display_name: name,
+        category: "其他",
+        equipment: ["徒手"],
+        sets: customItemForm.sets,
+        reps: customItemForm.reps,
+        duration: customItemForm.duration,
+        distance: customItemForm.distance,
+        rest_time: customItemForm.rest_time,
+        operation_method: customItemForm.operation_method,
+        item_notes: customItemForm.item_notes
+      });
+      modals.customItem = false;
+      showToast(`已新增臨時動作「${name}」`);
+    }
+
+    function removeWorkoutItem(item) {
+      if (confirm(`確定要移除「${item.display_name || item.custom_name}」嗎？`)) {
+        workoutForm.items = workoutForm.items.filter(it => it !== item);
+      }
+    }
+
+    async function saveWorkout() {
+      if (!workoutForm.name.trim()) {
+        showToast("請輸入課表名稱");
+        return;
+      }
+      if (isSavingWorkout.value) return;
+      isSavingWorkout.value = true;
+      try {
+        // 依目前畫面段落順序明確重算 sort_order，確保上移/下移永久保存
+        const orderedItems = [];
+        ["暖身", "主訓練", "收操"].forEach(sec => {
+          workoutForm.items
+            .filter(it => it.section === sec)
+            .forEach((it, idx) => {
+              orderedItems.push({ ...it, sort_order: (idx + 1) * 100 });
+            });
+        });
+
+        await apiCall("workouts.save", {
+          id: workoutForm.id,
+          name: workoutForm.name.trim(),
+          total_minutes: workoutForm.total_minutes,
+          notes: workoutForm.notes,
+          items: orderedItems
+        });
+        modals.workoutEditor = false;
+        showToast("課表已儲存！");
+        await loadWorkouts();
+        if (activeWeeklyPlan.value) {
+          await openWeeklyPlan(activeWeeklyPlan.value.id);
+        }
+      } catch (err) {
+        showToast(err.message || "儲存課表失敗");
+      } finally {
+        isSavingWorkout.value = false;
+      }
+    }
+
+    async function duplicateWorkout(workoutId) {
+      if (isWorkingAction.value) return;
+      isWorkingAction.value = true;
+      try {
+        const copy = await apiCall("workouts.duplicate", { id: workoutId });
+        showToast(`已建立副本「${copy.name}」`);
+        await loadWorkouts();
+      } catch (err) {
+        showToast(err.message || "複製失敗");
+      } finally {
+        isWorkingAction.value = false;
+      }
+    }
+
+    async function deleteWorkout(workoutId) {
+      if (!confirm("確定要刪除這份課表嗎？此操作無法復原（若已排入週規劃會同步解除關聯）。")) return;
+      try {
+        await apiCall("workouts.delete", { id: workoutId });
+        showToast("課表已刪除。");
+        await Promise.all([loadWorkouts(), loadWeeklyPlans(activeWeeklyPlan.value?.id || "")]);
+      } catch (err) {
+        showToast(err.message || "刪除失敗");
+      }
+    }
+
+    // ==================== 操場大字體帶課模式 + 組間計時器 ====================
+    async function openFieldMode(workoutId) {
+      if (!workoutId || isWorkingAction.value) return;
+      isWorkingAction.value = true;
+      try {
+        const detail = await apiCall("workouts.get", { id: workoutId });
+        fieldWorkout.value = detail;
+        Object.keys(fieldDoneMap).forEach(k => delete fieldDoneMap[k]);
+        stopRestTimer();
+        modals.fieldMode = true;
+      } catch (err) {
+        showToast(err.message || "無法開啟帶課模式");
+      } finally {
+        isWorkingAction.value = false;
+      }
+    }
+
+    function toggleFieldItemDone(itemId) {
+      fieldDoneMap[itemId] = !fieldDoneMap[itemId];
+    }
+
+    function fieldItemsBySection(sec) {
+      if (!fieldWorkout.value || !fieldWorkout.value.items) return [];
+      return fieldWorkout.value.items.filter(it => it.section === sec);
+    }
+
+    function playTimerBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.45);
+        }
+        if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+      } catch (e) {}
+    }
+
+    function startRestTimer(sec) {
+      stopRestTimer();
+      timerTotal.value = sec;
+      timerSeconds.value = sec;
+      timerRunning.value = true;
+      timerInterval = setInterval(() => {
+        if (timerSeconds.value > 1) {
+          timerSeconds.value -= 1;
+        } else {
+          timerSeconds.value = 0;
+          stopRestTimer();
+          playTimerBeep();
+          showToast("休息時間到！準備下一組！");
+        }
+      }, 1000);
+    }
+
+    function stopRestTimer() {
+      timerRunning.value = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function resetRestTimer() {
+      stopRestTimer();
+      timerSeconds.value = 0;
+      timerTotal.value = 0;
+    }
+
+    function closeFieldMode() {
+      stopRestTimer();
+      modals.fieldMode = false;
+    }
+
+    // ==================== 匯出功能（單堂課表與週規劃皆支援格式切換） ====================
+    async function quickExportText(workoutId) {
+      exportMode.value = "workout";
+      currentExportTargetId.value = workoutId;
+      exportFormat.value = "line";
+      exportIncludeSource.value = false;
+      modals.exportText = true;
+      await updateExportPreview();
+    }
+
+    async function exportWeeklyText(planId) {
+      exportMode.value = "weekly";
+      currentExportTargetId.value = planId;
+      exportFormat.value = "line";
+      modals.exportText = true;
+      await updateExportPreview();
+    }
+
+    async function updateExportPreview() {
+      if (!currentExportTargetId.value) return;
+      isLoadingExport.value = true;
+      try {
+        if (exportMode.value === "weekly") {
+          exportedTextContent.value = await apiCall("weekly_plans.export_text", {
+            id: currentExportTargetId.value,
+            format: exportFormat.value
+          });
+        } else {
+          exportedTextContent.value = await apiCall("workouts.export_text", {
+            id: currentExportTargetId.value,
+            format: exportFormat.value,
+            include_source: exportIncludeSource.value
+          });
+        }
+      } catch (err) {
+        showToast(err.message || "匯出文字失敗");
+      } finally {
+        isLoadingExport.value = false;
+      }
+    }
+
+    async function copyToClipboard() {
+      try {
+        await navigator.clipboard.writeText(exportedTextContent.value);
+        showToast("已複製到剪貼簿，可直接貼到 LINE！");
+      } catch (e) {
+        showToast("請手動長按文字框全選複製。");
+      }
+    }
+
+    // ==================== 週訓練規劃操作 ====================
+    async function openWeeklyPlan(planId, switchToTab = false) {
+      if (!planId) return;
+      try {
+        activeWeeklyPlan.value = await apiCall("weekly_plans.get", { id: planId });
+        if (switchToTab) navigate("weekly");
+      } catch (err) {
+        showToast(err.message || "讀取週規劃失敗");
+      }
+    }
+
+    function openCreateWeeklyPlanModal() {
+      newWeeklyDate.value = getLocalTodayStr();
+      modals.newWeeklyPlan = true;
+    }
+
+    async function confirmCreateWeeklyPlan() {
+      if (!newWeeklyDate.value || isWorkingAction.value) return;
+      isWorkingAction.value = true;
+      try {
+        const newPlan = await apiCall("weekly_plans.create", { date: newWeeklyDate.value });
+        modals.newWeeklyPlan = false;
+        showToast(`已建立週規劃（${newPlan.week_start_date} ~ ${newPlan.week_end_date}）`);
+        await loadWeeklyPlans(newPlan.id);
+      } catch (err) {
+        showToast(err.message || "建立週規劃失敗");
+      } finally {
+        isWorkingAction.value = false;
+      }
+    }
+
+    function openAssignWorkoutModal(day) {
+      if (workouts.value.length === 0) {
+        showToast("請先到「課表庫」建立至少一份單堂課表！");
+        return;
+      }
+      assignDayTarget.value = day;
+      assignForm.workout_id = day.workout_id || workouts.value[0].id;
+      assignForm.day_goal = day.day_goal || "";
+      assignForm.notes = day.notes || "";
+      assignSearchQuery.value = "";
+      modals.assignWorkout = true;
+    }
+
+    async function confirmAssignWorkout() {
+      if (!assignDayTarget.value || !assignForm.workout_id || isWorkingAction.value) return;
+      isWorkingAction.value = true;
+      try {
+        const updated = await apiCall("weekly_plans.update_day", {
+          weekly_plan_id: activeWeeklyPlan.value.id,
+          date: assignDayTarget.value.date,
+          workout_id: assignForm.workout_id,
+          day_goal: assignForm.day_goal,
+          notes: assignForm.notes
+        });
+        activeWeeklyPlan.value = updated;
+        modals.assignWorkout = false;
+        showToast(`已安排 ${assignDayTarget.value.date} 課表！`);
+      } catch (err) {
+        showToast(err.message || "指派課表失敗");
+      } finally {
+        isWorkingAction.value = false;
+      }
+    }
+
+    async function removeDayWorkout(day) {
+      if (!confirm(`確定要取消 ${day.date} 的課表安排嗎？（課表庫原檔會完整保留）`)) return;
+      try {
+        const updated = await apiCall("weekly_plans.update_day", {
+          weekly_plan_id: activeWeeklyPlan.value.id,
+          date: day.date,
+          workout_id: "",
+          day_goal: "",
+          notes: ""
+        });
+        activeWeeklyPlan.value = updated;
+        showToast(`已移除 ${day.date} 的課表安排。`);
+      } catch (err) {
+        showToast(err.message || "移除失敗");
+      }
+    }
+
+    async function duplicateToNextWeek(planId) {
+      if (isWorkingAction.value) return;
+      isWorkingAction.value = true;
+      try {
+        const nextPlan = await apiCall("weekly_plans.duplicate_next_week", { id: planId });
+        showToast(`已複製至下一週（${nextPlan.week_start_date} ~ ${nextPlan.week_end_date}）`);
+        await loadWeeklyPlans(nextPlan.id);
+      } catch (err) {
+        showToast(err.message || "複製失敗");
+      } finally {
+        isWorkingAction.value = false;
+      }
+    }
+
+    async function deleteWeeklyPlan(planId) {
+      if (!confirm("確定要刪除此週訓練規劃嗎？（其中的單堂課表不會被刪除）")) return;
+      try {
+        await apiCall("weekly_plans.delete", { id: planId });
+        showToast("週規劃已刪除。");
+        await loadWeeklyPlans();
+      } catch (err) {
+        showToast(err.message || "刪除失敗");
+      }
+    }
+
+    // ==================== 管理者操作 ====================
+    function openAddCoachModal() {
+      Object.assign(coachFormData, { id: "", coach_name: "", passcode: "", role: "coach", status: "active", note: "" });
+      modals.coachForm = true;
+    }
+
+    function editCoach(c) {
+      Object.assign(coachFormData, {
+        id: c.id, coach_name: c.coach_name, passcode: c.passcode,
+        role: c.role, status: c.status, note: c.note || ""
+      });
+      modals.coachForm = true;
+    }
+
+    async function saveCoach() {
+      if (isSavingCoach.value) return;
+      isSavingCoach.value = true;
+      try {
+        if (coachFormData.id) {
+          await apiCall("admin.coaches.update", { ...coachFormData });
+        } else {
+          await apiCall("admin.coaches.create", { ...coachFormData });
+        }
+        modals.coachForm = false;
+        showToast("成員資料已儲存！");
+        await loadAdminData();
+      } catch (err) {
+        showToast(err.message || "儲存失敗");
+      } finally {
+        isSavingCoach.value = false;
+      }
+    }
+
+    // ==================== 導覽與工具 ====================
+    function navigate(tab) {
+      currentTab.value = tab;
+      showSearchDropdown.value = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function formatDate(dStr) {
+      if (!dStr) return "";
+      return String(dStr).slice(0, 10);
+    }
+
+    // ==================== 生命週期 ====================
+    onMounted(() => {
+      applyFontPreference();
+      checkExistingSession();
+      window.addEventListener("click", resetIdleTimer);
+      window.addEventListener("keydown", resetIdleTimer);
+    });
+
+    onUnmounted(() => {
+      stopRestTimer();
+      window.removeEventListener("click", resetIdleTimer);
+      window.removeEventListener("keydown", resetIdleTimer);
+    });
+
+    return {
+      currentCoach, currentTab, toastMessage, isLoadingAll, isLargeFont, toggleLargeFont,
+      loginForm, loginError, isLoggingIn, handleLogin, logout,
+      globalSearchKeyword, showSearchDropdown, globalSearchResults,
+      sources, pendingSources, filteredSources, exercises, filteredExercises, visibleExercises,
+      workouts, weeklyPlans, activeWeeklyPlan, adminCoaches, activityLogs,
+      sourceStatusFilter, sourceSearchQuery, onSourceFilterChange,
+      exerciseCategoryFilter, exerciseGoalFilter, exerciseEquipFilter, exerciseSearchQuery,
+      resetExerciseLimit, loadMoreExercises,
+      exerciseCategories, defaultGoals, defaultEquipments,
+      modals, isSubmittingSource, isSavingExercise, isSavingWorkout, isSavingCoach, isWorkingAction,
+      sourceForm, currentSourceAiResult, exerciseFormData, workoutForm,
+      activePickerSection, pickerSearchQuery, filteredPickerExercises,
+      customItemForm, openCustomItemModal, confirmAddCustomItem,
+      newWeeklyDate, previewWeekRange, assignDayTarget, assignForm, assignSearchQuery, filteredAssignWorkouts,
+      exportMode, exportFormat, exportIncludeSource, exportedTextContent, isLoadingExport,
+      coachFormData,
+      fieldWorkout, fieldDoneMap, fieldProgress, timerSeconds, timerTotal, timerRunning,
+      openFieldMode, toggleFieldItemDone, fieldItemsBySection, startRestTimer, stopRestTimer, resetRestTimer, closeFieldMode,
+      previewImageUrl, previewImageTitle, openImagePreview, onImgError, canShowThumb,
+      navigate, formatDate, getStatusLabel, isBodyweight, loadAllData,
+      openNewSourceModal, submitNewSource, triggerAIProcess, saveDraftToExerciseCard, editAiDraftAdvanced,
+      archiveSource, deleteSource,
+      openNewExerciseModal, editExercise, closeExerciseEditor, saveExercise,
+      toggleFormEquipment, toggleFormGoal, archiveExercise, deleteExercise,
+      openNewWorkoutModal, editWorkout, closeWorkoutEditor, getWorkoutItemsBySection,
+      moveWorkoutItemUp, moveWorkoutItemDown, setQuickOperationMethod,
+      openExercisePicker, selectExerciseToWorkout, removeWorkoutItem,
+      saveWorkout, duplicateWorkout, deleteWorkout,
+      quickExportText, exportWeeklyText, updateExportPreview, copyToClipboard,
+      openWeeklyPlan, openCreateWeeklyPlanModal, confirmCreateWeeklyPlan,
+      openAssignWorkoutModal, confirmAssignWorkout, removeDayWorkout, duplicateToNextWeek, deleteWeeklyPlan,
+      openAddCoachModal, editCoach, saveCoach
+    };
+  }
+});
+
+app.mount("#app");
+
+</script>
+</body>
+</html>
