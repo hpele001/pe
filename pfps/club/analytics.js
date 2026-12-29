@@ -59,11 +59,17 @@
   }
 
   function svgQuadrantScatter(points, slug, title) {
+    var validPts = (points || []).filter(function (pt) {
+      return pt.attendanceRate !== null && pt.attendanceRate !== undefined && pt.retention !== null && pt.retention !== undefined;
+    });
+    if (!validPts.length) {
+      return '<div style="padding:28px 16px;color:#4B5B65;font-size:13px;text-align:center;background:#F8FAFB;border:1px dashed #DCE3E8;border-radius:8px;">尚無點名紀錄，待社團完成點名後自動繪製分佈圖</div>';
+    }
     var w = 440, h = 232;
     var px = 48, py = 20, pw = 360, ph = 172;
     var midX = px + pw * 0.72; // 出席率 85%
     var midY = py + ph * 0.4;  // 留存率 85%
-    var dots = (points || []).map(function (pt, idx) {
+    var dots = validPts.map(function (pt, idx) {
       var x = px + Math.max(0, Math.min(100, pt.attendanceRate)) / 100 * pw;
       var y = py + (1 - Math.max(0, Math.min(100, pt.retention)) / 100) * ph;
       var fill = (pt.attendanceRate >= 85 && pt.retention >= 85) ? C.moss : (pt.attendanceRate < 75 ? C.lava : C.iceblue);
@@ -160,6 +166,10 @@
       var rowLbl = '<text x="0" y="' + (y + 21) + '" font-size="12" fill="' + C.ink + '">' + esc(r) + '</text>';
       var cells = cols.map(function (c, j) {
         var val = matrix[i][j];
+        if (val === null || val === undefined) {
+          return '<rect x="' + (labelW + j * cellW + 2) + '" y="' + (y + 2) + '" width="' + (cellW - 4) + '" height="' + (cellH - 4) + '" rx="4" fill="#F4F6F7" stroke="' + C.white + '" stroke-width="1"/>'
+            + '<text x="' + (labelW + j * cellW + cellW / 2) + '" y="' + (y + 21) + '" font-size="12" font-weight="500" text-anchor="middle" fill="#94A3B8">-</text>';
+        }
         var bg = val >= 92 ? '#D9ECE5' : (val >= 85 ? '#E6EFF1' : (val >= 78 ? '#FCF6ED' : '#FCF2F1'));
         var fg = val >= 92 ? C.moss : (val >= 85 ? C.fjord : (val >= 78 ? C.ochre : C.lava));
         return '<rect x="' + (labelW + j * cellW + 2) + '" y="' + (y + 2) + '" width="' + (cellW - 4) + '" height="' + (cellH - 4) + '" rx="4" fill="' + bg + '" stroke="' + C.white + '" stroke-width="1"/>'
@@ -218,10 +228,13 @@
     // A3
     var a3Chart = svgQuadrantScatter(data.a3 || [], 'a3-quad', '各社團出席與留存分佈圖');
     var a3Tbl = '<table><thead><tr><th>社團</th><th>留存率</th><th>出席率</th><th>準時點名</th></tr></thead><tbody>'
-      + (data.a3 || []).map(function (x) {
-        return '<tr><td>' + esc(x.name) + '</td><td class="tabular">' + x.retention + '%</td><td class="tabular">' + x.attendanceRate + '%</td><td class="tabular">' + x.onTimeRate + '%</td></tr>';
-      }).join('') + '</tbody></table>';
-    var a3Note = '<strong>統計說明：</strong>留存率為目前在籍人數除以總報名人數；準時點名為開課 15 分鐘內完成點名的比例。位於右上角「出席穩定區」代表學生參與度高且點名配合順暢。';
+      + ((data.a3 || []).length ? data.a3.map(function (x) {
+        var retTxt = (x.retention === null || x.retention === undefined) ? '-' : (x.retention + '%');
+        var attTxt = (x.attendanceRate === null || x.attendanceRate === undefined) ? '<span style="color:#94A3B8;">尚無紀錄</span>' : (x.attendanceRate + '%');
+        var otTxt = (x.onTimeRate === null || x.onTimeRate === undefined) ? '<span style="color:#94A3B8;">尚無紀錄</span>' : (x.onTimeRate + '%');
+        return '<tr><td>' + esc(x.name) + '</td><td class="tabular">' + retTxt + '</td><td class="tabular">' + attTxt + '</td><td class="tabular">' + otTxt + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" style="color:#4B5B65;text-align:center;">本期尚無啟用社團</td></tr>') + '</tbody></table>';
+    var a3Note = '<strong>統計說明：</strong>僅統計本所選期別社團。留存率為目前在籍人數除以總報名人數；準時點名為開課 15 分鐘內完成點名的比例。尚未有該期間點名場次的社團顯示「尚無紀錄」。';
 
     // A4
     var a4Trend = (Array.isArray(data.weeklyMins) && data.weeklyMins.length >= 2)
@@ -236,10 +249,12 @@
           a4Trend.map(function (w) { return w.week; }), 'a4-line', '各週平均尋獲時間', 16, '分'
         )
       : '<div style="padding:28px 16px;color:#4B5B65;font-size:13px;text-align:center;background:#F8FAFB;border:1px dashed #DCE3E8;border-radius:8px;">待累積滿 2 週以上點名紀錄後，自動繪製各週平均尋獲時間折線圖</div>';
+    var avgMinsTxt = (s.avgMins === null || s.avgMins === undefined) ? '<span style="color:#94A3B8;">尚無紀錄</span>' : (s.avgMins + ' 分鐘');
+    var within10Txt = (s.within10Rate === null || s.within10Rate === undefined) ? '<span style="color:#94A3B8;">尚無紀錄</span>' : (s.within10Rate + '%');
     var a4Tbl = '<table><thead><tr><th>項目／星期</th><th>統計</th></tr></thead><tbody>'
       + '<tr><td>總追蹤案件數</td><td class="tabular">' + s.totalCases + ' 件</td></tr>'
-      + '<tr><td>平均尋獲時間</td><td class="tabular">' + s.avgMins + ' 分鐘</td></tr>'
-      + '<tr><td>10 分鐘內找到比例</td><td class="tabular">' + s.within10Rate + '%</td></tr>'
+      + '<tr><td>平均尋獲時間</td><td class="tabular">' + avgMinsTxt + '</td></tr>'
+      + '<tr><td>10 分鐘內找到比例</td><td class="tabular">' + within10Txt + '</td></tr>'
       + (s.weekdayLoad || []).map(function (w) { return '<tr><td>' + esc(w.day) + '案件量</td><td class="tabular">' + w.count + ' 件</td></tr>'; }).join('')
       + '</tbody></table>';
     var a4Note = '<strong>統計說明：</strong>呈現放學時段協尋學生的平均處理時間，以及星期一至星期五的案件分佈，作為安排值班人力的參考。';
@@ -310,12 +325,12 @@
         var sample = ((data.r4 && data.r4.lists && data.r4.lists[it.label]) || []).slice(0, 3).join('、') || '-';
         return '<tr><td>' + esc(it.label) + '</td><td class="tabular">' + it.value + '</td><td style="font-size:12px;">' + esc(sample) + '</td></tr>';
       }).join('') + '</tbody></table>';
-    var r4Note = '<strong>統計說明：</strong>依缺席與請假紀錄將學生分為五種常見情形，方便老師與行政端對症協助；當學生累積兩次以上缺席時，點選學生姓名即可查看對應建議。';
+    var r4Note = '<strong>統計說明：</strong>僅針對所選期間內「已有點名紀錄之社團」學生進行分類（目前涵蓋 ' + (data.evaluatedStudentCount || 0) + ' 人），尚未開課點名的社團不強行計入；當學生累積兩次以上缺席時，點選學生姓名即可查看對應建議。';
 
     // R5
-    var hmRows = data.r5Rows || (isDemo ? ['體育動態', '音樂表演', '藝文靜態', '科技知性'] : null);
+    var hmRows = (Array.isArray(data.r5Rows) && data.r5Rows.length) ? data.r5Rows : (isDemo ? ['體育動態', '音樂表演', '藝文靜態', '科技知性'] : null);
     var hmCols = ['週一', '週二', '週三', '週四', '週五'];
-    var hmMat = data.r5Matrix || (isDemo ? [
+    var hmMat = (Array.isArray(data.r5Matrix) && data.r5Matrix.length) ? data.r5Matrix : (isDemo ? [
       [94, 92, 88, 93, 86],
       [91, 95, 89, 90, 84],
       [89, 90, 86, 92, 82],
@@ -323,20 +338,33 @@
     ] : null);
     var r5Chart = (hmRows && hmMat)
       ? svgHeatmap(hmRows, hmCols, hmMat, 'r5-heat', '各星期與課程類別出席率')
-      : '<div style="padding:28px 16px;color:#4B5B65;font-size:13px;text-align:center;background:#F8FAFB;border:1px dashed #DCE3E8;border-radius:8px;">待累積完整一週以上各星期點名紀錄後，自動呈現各類別出席率</div>';
+      : '<div style="padding:28px 16px;color:#4B5B65;font-size:13px;text-align:center;background:#F8FAFB;border:1px dashed #DCE3E8;border-radius:8px;">待累積社團點名紀錄後，自動呈現各星期與課程類別出席率</div>';
     var r5Tbl = (isDemo || (data.r5Nodes && data.r5Nodes.length))
       ? ('<table><thead><tr><th>學期時段</th><th>平均出席率</th><th>較平時變化</th></tr></thead><tbody>'
         + '<tr><td>開學適應週（1–2週）</td><td class="tabular">84%</td><td class="tabular">-7%</td></tr>'
         + '<tr><td>平時穩定週</td><td class="tabular">91%</td><td class="tabular">基準</td></tr>'
         + '<tr><td>期中／期末考週</td><td class="tabular">81%</td><td class="tabular">-10%</td></tr>'
         + '<tr><td>連假前後週</td><td class="tabular">85%</td><td class="tabular">-6%</td></tr></tbody></table>')
-      : '<table><thead><tr><th>學期時段</th><th>狀態</th></tr></thead><tbody><tr><td colspan="2" style="color:#4B5B65;text-align:center;">尚待累積跨週與段考週紀錄</td></tr></tbody></table>';
-    var r5Note = '<strong>統計說明：</strong>對照各星期、課程類別與學期重要時段（開學、段考、連假）的出席率差異，作為下學期開班與排課時間的參考。';
+      : '<table><thead><tr><th>統計範圍</th><th>數值</th></tr></thead><tbody>'
+        + '<tr><td>已納入點名場次</td><td class="tabular">' + (data.attendedSessions || 0) + ' 場</td></tr>'
+        + '<tr><td>無紀錄格子標示</td><td>顯示「-」代表該星期尚未開課點名</td></tr></tbody></table>';
+    var r5Note = '<strong>統計說明：</strong>依真實點名紀錄即時計算各星期與課程類別的平均出席率（尚未開課點名的星期顯示「-」），作為後續開班與排課時間的參考。';
+
+    var termSelHtml = (!isDemo && Array.isArray(data.availableTerms) && data.availableTerms.length)
+      ? '<select class="select" style="width:auto;min-width:155px;padding:4px 10px;font-size:13px;" onchange="window._changeAnalyticsTerm(this.value)">'
+        + data.availableTerms.map(function (tn) {
+          return '<option value="' + esc(tn) + '"' + (tn === data.selectedTerm ? ' selected' : '') + '>' + esc(tn) + '</option>';
+        }).join('') + '</select>'
+      : '';
 
     return ''
       + '<div class="roster-meta-bar">'
-      + '  <span class="tabular">' + (isDemo ? '目前顯示為跨 18 週模擬示範數據（全數虛構，不含真實個資）' : ('統計更新時間：' + esc(data.generatedAt || ''))) + '</span>'
+      + '  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
+      + termSelHtml
+      + '    <span class="tabular">' + (isDemo ? '目前顯示為跨 18 週模擬示範數據（全數虛構，不含真實個資）' : ('統計更新時間：' + esc(data.generatedAt || ''))) + '</span>'
+      + '  </div>'
       + '  <div style="display:flex;gap:8px;flex-wrap:wrap;">'
+      + (!isDemo ? '<button type="button" class="btn btn-sm" onclick="window._refreshAnalytics()">重新整理</button>' : '')
       + '    <button type="button" class="btn btn-sm" onclick="window._exportAnalyticsCsv(false)">匯出統計明細（CSV）</button>'
       + '    <button type="button" class="btn btn-sm" onclick="window._exportAnalyticsCsv(true)">匯出匿名統計表（CSV）</button>'
       + '    <button type="button" class="btn btn-primary btn-sm" onclick="window._printAnalytics()">列印 A4 統計摘要</button>'
