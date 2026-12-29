@@ -2306,7 +2306,7 @@
           db.destinations = db.destinations.filter(function (d) { return d._row !== Number(p._row); });
           return { ok: true };
         }
-        if (action === 'runRosterHealthCheck') return { ok: true, checkedAt: nowFullStr(), issueCount: 0, issues: [] };
+        if (action === 'runRosterHealthCheck') return { ok: true, termName: p.termName || '示範期別', checkedAt: nowFullStr(), issueCount: 0, summary: { missingTeacherPhones: 0, missingParentPhones: 0, missingHomeroomExts: 0, rosterMismatch: 0 }, issues: [] };
         if (action === 'clearSystemCache') return { ok: true, message: '已更新為最新名冊資料' };
         if (action === 'getLockedAccounts') return { ok: true, locked: db.lockedAccounts.slice() };
         if (action === 'unlockAccount') {
@@ -2966,12 +2966,18 @@
         var reviewBanner = (isAdmin && state.reviewData && state.reviewData.isDue)
           ? '<div class="review-banner anim-surface"><span>距離上次系統健檢（' + esc(state.reviewData.lastDate) + '）已滿 ' + esc(state.reviewData.daysSince) + ' 天，建議執行季度滾動檢視。</span><button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往季度健檢</button></div>'
           : '';
+        var upAlert = isAdmin && state.dutyData && state.dutyData.upcomingTermAlert;
+        var upcomingBanner = upAlert
+          ? '<div class="review-banner anim-surface"><span>提醒：距離下一期「' + esc(upAlert.termName) + '」開課（' + esc(upAlert.startDate) + '）還有 ' + esc(upAlert.daysLeft) + ' 天，目前尚未匯入該期社團名單。</span>'
+            + (state.dutyTab !== 'admin' ? '<button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往系統管理</button>' : '')
+            + '</div>'
+          : '';
         var bodyHtml = state.dutyTab === 'console' ? buildConsoleHtml()
           : (state.dutyTab === 'analytics' ? (window.ClubAnalytics && state.analyticsData ? window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO) : buildSkeletonHtml('正在整理統計圖表...', 4))
             : (state.dutyTab === 'history' ? buildHistoryHtml()
               : (state.dutyTab === 'roster' ? buildRosterHtml()
                 : '<div id="adminArea">' + buildSkeletonHtml('正在載入系統管理設定...', 3) + '</div>')));
-        root.innerHTML = '<div class="container' + (suppressAnim ? ' no-anim' : '') + '">' + reviewBanner + tabsHtml + bodyHtml + '</div>';
+        root.innerHTML = '<div class="container' + (suppressAnim ? ' no-anim' : '') + '">' + upcomingBanner + reviewBanner + tabsHtml + bodyHtml + '</div>';
         if (prevScrollY !== null) window.scrollTo(0, prevScrollY);
         if (state.dutyTab === 'admin' && isAdmin) loadAdminPanel(false);
         if (isAdmin && !state.reviewData) {
@@ -4257,7 +4263,10 @@
             + '  <input id="admNoticeIntroUrl" class="input" placeholder="社團介紹網址（選填）" value="' + esc(an.introUrl || '') + '">'
             + '  <input id="admNoticeEnrollUrl" class="input" placeholder="線上報名網址（選填）" value="' + esc(an.enrollUrl || '') + '">'
             + '</div>'
-            + '<button type="button" class="btn btn-primary btn-sm" onclick="window._saveAdminNotice()">儲存行政公告</button>'
+            + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+            + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._saveAdminNotice()">儲存行政公告</button>'
+            + '  <button type="button" class="btn btn-sm" onclick="window._copyTeacherGuide()">複製老師登入說明</button>'
+            + '</div>'
             + '</div>';
 
           area.innerHTML = enrollCard + termCard + noticeCard + reviewCard + ''
@@ -4313,14 +4322,48 @@
       };
       window._runHealth = function () {
         var termName = (document.getElementById('admHealthTermSel') || {}).value || '';
+        var box = document.getElementById('admHealthOut');
+        if (box) box.textContent = '檢查中...';
         callApi('runRosterHealthCheck', { termName: termName }).then(function (r) {
-          var box = document.getElementById('admHealthOut');
           if (!box || !r || !r.ok) return;
-          var extNote = r.externalCount ? ('（另含 ' + r.externalCount + ' 位外校／跨校生，已具聯絡備援）') : '';
+          var extNote = r.externalCount ? ('（另含 ' + r.externalCount + ' 位外校生，已具聯絡備援）') : '';
+          var sum = r.summary || null;
+          var sumLine = sum
+            ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">'
+              + '<span class="badge ' + (sum.missingTeacherPhones ? 'badge-warning' : 'badge-success') + '">老師缺手機 ' + sum.missingTeacherPhones + ' 筆</span>'
+              + '<span class="badge ' + (sum.missingParentPhones ? 'badge-warning' : 'badge-success') + '">學生缺家長電話 ' + sum.missingParentPhones + ' 人</span>'
+              + '<span class="badge ' + (sum.missingHomeroomExts ? 'badge-warning' : 'badge-success') + '">班級缺分機 ' + sum.missingHomeroomExts + ' 班</span>'
+              + '<span class="badge ' + (sum.rosterMismatch ? 'badge-danger' : 'badge-success') + '">名冊對齊異常 ' + sum.rosterMismatch + ' 筆</span>'
+              + '</div>'
+            : '';
           box.innerHTML = r.issueCount === 0
-            ? '檢查完成（' + esc(r.termName || '本期') + '｜' + esc(r.checkedAt) + '）：全校名冊完全對齊，沒有異常項目。' + esc(extNote)
-            : '發現 ' + r.issueCount + ' 筆待確認' + esc(extNote) + '：<br>' + r.issues.map(function (i) { return esc(i.sheet) + ' 第 ' + i.row + ' 列：' + esc(i.detail) + '（' + esc(i.reason) + '）'; }).join('<br>');
+            ? sumLine + '檢查完成（' + esc(r.termName || '本期') + '｜' + esc(r.checkedAt) + '）：全校名冊與聯絡資料皆齊全，沒有缺漏項目。' + esc(extNote)
+            : sumLine + '檢查完成（' + esc(r.termName || '本期') + '｜' + esc(r.checkedAt) + '），共 ' + r.issueCount + ' 筆待確認' + esc(extNote) + '：'
+              + '<div style="max-height:220px;overflow:auto;margin-top:6px;padding:8px 10px;background:var(--color-bg-subtle);border-radius:8px;line-height:1.65;">'
+              + r.issues.map(function (i) { return esc(i.sheet) + ' 第 ' + i.row + ' 列：' + esc(i.detail) + '（' + esc(i.reason) + '）'; }).join('<br>')
+              + '</div>';
         });
+      };
+      window._copyTeacherGuide = function () {
+        var baseUrl = location.href.split('?')[0];
+        var contactEl = document.getElementById('admNoticeContact');
+        var contact = (contactEl && contactEl.value.trim()) || '學務處 8686-6589 分機 704';
+        var lines = [
+          '【' + (CFG.SCHOOL_NAME || '本校') + ' 課後社團點名系統｜老師登入說明】',
+          '點名網址：' + baseUrl,
+          '登入方式：選擇「社團老師」→ 輸入您的姓名與手機後 3 碼',
+          '請假與諮詢窗口：' + contact
+        ];
+        var txt = lines.join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () {
+            showToast('已複製老師登入說明，可直接貼到 LINE 群組');
+          }).catch(function () {
+            openModal('複製老師登入說明', '<textarea class="textarea" rows="6">' + esc(txt) + '</textarea>', '<button type="button" class="btn btn-primary" onclick="window._closeModal()">完成</button>');
+          });
+        } else {
+          openModal('複製老師登入說明', '<textarea class="textarea" rows="6">' + esc(txt) + '</textarea>', '<button type="button" class="btn btn-primary" onclick="window._closeModal()">完成</button>');
+        }
       };
       window._syncAdminEnrollClubs = function () {
         var termName = (document.getElementById('admEnrollTermSel') || {}).value || '';
