@@ -1292,16 +1292,21 @@
       background: var(--color-accent-solid); border-color: var(--color-accent-solid); color: #fff;
     }
 
-    /* 系統管理：低頻區塊折疊匣 */
+    /* 系統管理：折疊匣與單一箭頭圖示 */
     details.admin-fold { margin-bottom: 14px; }
     details.admin-fold > summary {
       list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
       gap: 10px; font-size: 15px; font-weight: 700; color: var(--color-text-primary);
     }
     details.admin-fold > summary::-webkit-details-marker { display: none; }
-    details.admin-fold > summary .fold-hint {
-      font-size: 12px; font-weight: 500; color: var(--color-text-secondary);
+    details.admin-fold > summary .fold-right {
+      display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
     }
+    .fold-chevron {
+      width: 18px; height: 18px; color: var(--color-text-secondary); flex-shrink: 0;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    details[open] > summary .fold-chevron { transform: rotate(180deg); }
     details.admin-fold[open] > summary {
       margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border-hairline);
     }
@@ -3309,10 +3314,11 @@
         var links = [];
         if (n.introUrl) links.push('<a href="' + esc(n.introUrl) + '" target="_blank" rel="noopener" style="color:var(--color-accent-solid);font-weight:600;">社團介紹網站</a>');
         if (n.enrollUrl) links.push('<a href="' + esc(n.enrollUrl) + '" target="_blank" rel="noopener" style="color:var(--color-accent-solid);font-weight:600;">線上報名入口</a>');
+        var chevronSvg = '<svg class="fold-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
         return '<details class="card" style="margin-bottom:14px;padding:12px 16px;background:var(--color-bg-subtle);border-left:3px solid var(--color-accent-solid);">'
-          + '<summary style="cursor:pointer;font-size:13px;font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">'
+          + '<summary style="list-style:none;cursor:pointer;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;justify-content:space-between;">'
           + '  <span>行政公告｜' + esc(n.title || '本期社團與諮詢窗口') + (n.contact ? ('（' + esc(n.contact) + '）') : '') + '</span>'
-          + '  <span style="font-size:12px;color:var(--color-text-secondary);font-weight:400;">點擊展開詳情</span>'
+          + chevronSvg
           + '</summary>'
           + '<div style="margin-top:10px;font-size:13px;line-height:1.65;color:var(--color-text-primary);">'
           + (n.content ? '<div style="white-space:pre-wrap;margin-bottom:8px;">' + esc(n.content) + '</div>' : '')
@@ -4409,10 +4415,11 @@
           var revLogs = (rev.logs || []).map(function (l) {
             return '<tr><td class="tabular">' + esc(l.date) + '</td><td>' + esc(l.actor) + '</td><td>' + esc(l.checkedItems) + '</td><td>' + esc(l.summary) + '</td><td class="tabular">' + esc(l.nextDate) + '</td></tr>';
           }).join('');
+          var foldChevron = '<svg class="fold-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
           var reviewFoldCard = '<details class="card admin-fold anim-surface" style="border-color:' + (rev.isDue ? 'var(--color-warning-fg)' : 'var(--color-border-hairline)') + ';"' + (rev.isDue ? ' open' : '') + '>'
             + '<summary>'
             + '  <span>季度健檢與逾時門檻設定（每 ' + esc(rev.cycleDays || 90) + ' 天）</span>'
-            + '  <span style="display:flex;gap:8px;align-items:center;"><span class="badge ' + (rev.isDue ? 'badge-warning' : 'badge-success') + '">距上次 ' + esc(rev.daysSince || 0) + ' 天</span><span class="fold-hint">點擊展開／收合</span></span>'
+            + '  <span class="fold-right"><span class="badge ' + (rev.isDue ? 'badge-warning' : 'badge-success') + '">距上次 ' + esc(rev.daysSince || 0) + ' 天</span>' + foldChevron + '</span>'
             + '</summary>'
             + '<div style="display:flex;justify-content:flex-end;margin-bottom:10px;">'
             + '  <button type="button" class="btn btn-sm" onclick="window._copyAiReviewPack()">一鍵複製 AI 季度健檢包</button>'
@@ -4437,7 +4444,7 @@
             + (revLogs ? '<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>日期</th><th>執行者</th><th>檢核項目</th><th>修正摘要</th><th>下次健檢日</th></tr></thead><tbody>' + revLogs + '</tbody></table></div>' : '')
             + '</details>';
           var stratFoldCard = '<details class="card admin-fold">'
-            + '<summary><span>學生輔導策略庫（亦可直接於試算表編修）</span><span class="fold-hint">點擊展開／收合</span></summary>'
+            + '<summary><span>學生輔導策略庫（亦可直接於試算表編修）</span>' + foldChevron + '</summary>'
             + '<div class="table-wrap"><table><thead><tr><th>出席類型</th><th>注意事項</th><th>教學策略</th><th>社團端精簡輔導策略（不含個資）</th></tr></thead><tbody>' + stratRows + '</tbody></table></div>'
             + '</details>';
 
@@ -4536,7 +4543,7 @@
             + '</div>';
 
           var destFoldCard = '<details class="card admin-fold">'
-            + '<summary><span>校內其他去向維護（課後班／學扶／校隊）</span><span class="fold-hint">點擊展開／收合</span></summary>'
+            + '<summary><span>校內其他去向維護（課後班／學扶／校隊）</span>' + foldChevron + '</summary>'
             + '<div style="margin-bottom:14px;">'
             + '  <div class="layer-title" style="margin:0 0 8px;">快速新增校內去向</div>'
             + '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
@@ -4555,14 +4562,14 @@
             + '</details>';
 
           var logFoldCard = '<details class="card admin-fold">'
-            + '<summary><span>安全稽核紀錄（最近 25 筆）</span><span class="fold-hint">點擊展開／收合</span></summary>'
+            + '<summary><span>安全稽核紀錄（最近 25 筆）</span>' + foldChevron + '</summary>'
             + '<div class="table-wrap"><table><thead><tr><th>時間</th><th>操作者</th><th>動作</th><th>對象</th><th>結果</th></tr></thead><tbody>' + logRows + '</tbody></table></div>'
             + '</details>';
 
           area.innerHTML = ''
-            + '<p class="section-heading" style="margin-top:4px;">全系統總控</p>'
+            + '<p class="section-heading" style="margin-top:4px;">名冊與期別設定</p>'
             + healthCard + termCard
-            + '<p class="section-heading">日常營運管理</p>'
+            + '<p class="section-heading">社團與日常管理</p>'
             + enrollCard
             + '<div class="admin-grid" style="margin-bottom:16px;">'
             + '  <div class="card anim-stagger"' + staggerAttr(0) + '><div class="layer-title">停課日設定（不跳逾時警示）</div>'
@@ -4577,7 +4584,7 @@
             + '    <div id="admSubOut" style="font-size:12px;color:var(--color-accent-solid);margin-top:6px;word-break:break-all;"></div></div>'
             + '</div>'
             + noticeCard
-            + '<p class="section-heading">低頻設定與參考資料（點擊展開）</p>'
+            + '<p class="section-heading">進階設定與紀錄</p>'
             + destFoldCard + reviewFoldCard + stratFoldCard + logFoldCard;
         });
       }
