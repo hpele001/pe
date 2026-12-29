@@ -1239,6 +1239,27 @@
       .tile-class { font-size: 12px; }
     }
 
+    /* 載入骨架畫面（水平流光） */
+    .skeleton-wrap { display: grid; gap: 12px; padding: 6px 0; }
+    .skeleton-card {
+      background: var(--color-surface); border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg); padding: 16px 18px;
+    }
+    .skeleton-line {
+      height: 14px; border-radius: 6px; margin-bottom: 10px;
+      background: linear-gradient(90deg, var(--color-bg-subtle) 25%, #E4EBF1 50%, var(--color-bg-subtle) 75%);
+      background-size: 200% 100%; animation: skelShimmer 1.3s ease-in-out infinite;
+    }
+    .skeleton-line:last-child { margin-bottom: 0; }
+    .skeleton-line.w-lg { width: 72%; height: 18px; }
+    .skeleton-line.w-md { width: 48%; }
+    .skeleton-line.w-sm { width: 30%; }
+    .skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+    @keyframes skelShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
     /* 無障礙減少動態支援 */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -2423,6 +2444,17 @@
       }
       window._pickPortal = function (r) { state.portalRole = r; renderPortal(); };
 
+      function buildSkeletonHtml(label, cardCount) {
+        var n = cardCount || 3;
+        var cards = '';
+        for (var i = 0; i < n; i++) {
+          cards += '<div class="skeleton-card"><div class="skeleton-line w-lg"></div><div class="skeleton-line w-md"></div><div class="skeleton-line w-sm"></div></div>';
+        }
+        return '<div class="skeleton-wrap" aria-busy="true" aria-label="' + esc(label || '資料讀取中') + '">'
+          + '<div class="skeleton-card" style="padding:12px 16px;color:var(--color-text-secondary);font-size:13px;">' + esc(label || '資料讀取中...') + '</div>'
+          + '<div class="skeleton-grid">' + cards + '</div></div>';
+      }
+
       window._submitLogin = function (e) {
         e.preventDefault();
         var name = document.getElementById('loginName').value.trim();
@@ -2432,7 +2464,7 @@
         var errEl = document.getElementById('loginError');
         errEl.classList.add('hidden');
         btn.disabled = true;
-        btn.textContent = '確認身分中...';
+        btn.textContent = '登入中...';
 
         var promise = state.portalRole === 'club'
           ? callApi('loginClubTeacher', { name: name, phoneLast3: code, remember: rememberEl ? rememberEl.checked : false })
@@ -2452,13 +2484,22 @@
             state.user = { name: res.teacherName, role: '社團老師' };
             state.clubPickedAbsent = {};
             state.clubPickedLeave = {};
-            loadClubView((res.clubs && res.clubs[0]) ? res.clubs[0].clubId : '');
+            if (res.initialSession && res.initialSession.ok) {
+              applyClubSession(res.initialSession);
+            } else {
+              loadClubView((res.clubs && res.clubs[0]) ? res.clubs[0].clubId : '');
+            }
           } else {
             state.mode = 'staff';
             state.user = res.user;
             state.dutyTab = 'console';
             resetIdleTimer();
-            loadDutyView();
+            if (res.initialDashboard && res.initialDashboard.ok) {
+              applyDutyDashboard(res.initialDashboard, false);
+            } else {
+              render();
+              loadDutyView();
+            }
           }
         });
       };
@@ -2481,29 +2522,34 @@
       }
 
       // ===== 2. 社團老師端（手機極簡防呆 + 人數視覺比例條） =====
+      function applyClubSession(res) {
+        stopPolling();
+        state.clubData = res;
+        pruneStaleClubPicks(res.roster);
+        state.lastClubSig = JSON.stringify({ st: res.attendanceStatus, sum: res.summary, r: res.roster });
+        render();
+        state.pollTimer = setInterval(function () {
+          if (state.mode !== 'club' || document.hidden || state.clubPollInFlight) return;
+          state.clubPollInFlight = true;
+          callApi('getClubSession', { clubId: state.clubData.activeClub.clubId }).then(function (r2) {
+            state.clubPollInFlight = false;
+            if (!r2 || !r2.ok) return;
+            var sig = JSON.stringify({ st: r2.attendanceStatus, sum: r2.summary, r: r2.roster });
+            if (sig === state.lastClubSig) return;
+            state.clubData = r2;
+            pruneStaleClubPicks(r2.roster);
+            state.lastClubSig = sig;
+            if (isUserEditingOrModalOpen()) return;
+            renderClub(true);
+          }).catch(function () { state.clubPollInFlight = false; });
+        }, 15000);
+      }
+
       function loadClubView(clubId) {
         stopPolling();
         callApi('getClubSession', { clubId: clubId || '' }).then(function (res) {
           if (!res || !res.ok) { showToast((res && res.message) || '讀取社團名單失敗'); return; }
-          state.clubData = res;
-          pruneStaleClubPicks(res.roster);
-          state.lastClubSig = JSON.stringify({ st: res.attendanceStatus, sum: res.summary, r: res.roster });
-          render();
-          state.pollTimer = setInterval(function () {
-            if (state.mode !== 'club' || document.hidden || state.clubPollInFlight) return;
-            state.clubPollInFlight = true;
-            callApi('getClubSession', { clubId: state.clubData.activeClub.clubId }).then(function (r2) {
-              state.clubPollInFlight = false;
-              if (!r2 || !r2.ok) return;
-              var sig = JSON.stringify({ st: r2.attendanceStatus, sum: r2.summary, r: r2.roster });
-              if (sig === state.lastClubSig) return;
-              state.clubData = r2;
-              pruneStaleClubPicks(r2.roster);
-              state.lastClubSig = sig;
-              if (isUserEditingOrModalOpen()) return;
-              renderClub(true);
-            }).catch(function () { state.clubPollInFlight = false; });
-          }, 15000);
+          applyClubSession(res);
         });
       }
 
@@ -2866,37 +2912,42 @@
       };
 
       // ===== 3. 值班老師／管理員端 =====
+      function applyDutyDashboard(res, isSilent) {
+        var newFound = false;
+        if (state.dutyData) {
+          (res.cases || []).forEach(function (c) {
+            if (c.status !== '已結案' && !state.knownCaseIds[c.caseId]) newFound = true;
+          });
+        }
+        state.knownCaseIds = {};
+        (res.cases || []).forEach(function (c) { state.knownCaseIds[c.caseId] = true; });
+        var sig = JSON.stringify({ cc: res.clubCards, cs: res.cases, lv: res.leaves, ds: res.dutyStaffToday, tm: res.activeTerm, ov: res.dutyOverrideActive });
+        var changed = sig !== state.lastDutySig;
+        state.lastDutySig = sig;
+        state.dutyData = res;
+        if (Array.isArray(res.studentIndex)) state.studentIndex = res.studentIndex;
+        if (state.mode === 'staff') renderHeader();
+        if (newFound) playChime();
+        if (state.mode === 'staff' && state.dutyTab === 'console') {
+          if (!isSilent || (changed && !isUserEditingOrModalOpen())) {
+            renderStaff(isSilent);
+          }
+        }
+        if (!state.pollTimer) {
+          state.pollTimer = setInterval(function () {
+            if (state.mode === 'staff' && state.dutyTab === 'console' && !document.hidden) loadDutyView(true);
+          }, (res.pollSeconds || 15) * 1000);
+        }
+      }
+
       function loadDutyView(isSilent) {
         if (isSilent && (state.dutyPollInFlight || document.hidden)) return;
         state.dutyPollInFlight = true;
-        callApi('getDutyDashboard', {}).then(function (res) {
+        var hasIndex = Array.isArray(state.studentIndex) && state.studentIndex.length > 0;
+        callApi('getDutyDashboard', hasIndex ? { skipStudentIndex: true } : {}).then(function (res) {
           state.dutyPollInFlight = false;
           if (!res || !res.ok) { if (!isSilent) showToast((res && res.message) || '讀取中控台失敗'); return; }
-          var newFound = false;
-          if (state.dutyData) {
-            (res.cases || []).forEach(function (c) {
-              if (c.status !== '已結案' && !state.knownCaseIds[c.caseId]) newFound = true;
-            });
-          }
-          state.knownCaseIds = {};
-          (res.cases || []).forEach(function (c) { state.knownCaseIds[c.caseId] = true; });
-          var sig = JSON.stringify({ cc: res.clubCards, cs: res.cases, lv: res.leaves, ds: res.dutyStaffToday, tm: res.activeTerm, ov: res.dutyOverrideActive });
-          var changed = sig !== state.lastDutySig;
-          state.lastDutySig = sig;
-          state.dutyData = res;
-          if (Array.isArray(res.studentIndex)) state.studentIndex = res.studentIndex;
-          if (state.mode === 'staff') renderHeader();
-          if (newFound) playChime();
-          if (state.mode === 'staff' && state.dutyTab === 'console') {
-            if (!isSilent || (changed && !isUserEditingOrModalOpen())) {
-              renderStaff(isSilent);
-            }
-          }
-          if (!state.pollTimer) {
-            state.pollTimer = setInterval(function () {
-              if (state.mode === 'staff' && state.dutyTab === 'console' && !document.hidden) loadDutyView(true);
-            }, (res.pollSeconds || 15) * 1000);
-          }
+          applyDutyDashboard(res, isSilent);
         }).catch(function () { state.dutyPollInFlight = false; });
       }
 
@@ -2916,10 +2967,10 @@
           ? '<div class="review-banner anim-surface"><span>距離上次系統健檢（' + esc(state.reviewData.lastDate) + '）已滿 ' + esc(state.reviewData.daysSince) + ' 天，建議執行季度滾動檢視。</span><button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往季度健檢</button></div>'
           : '';
         var bodyHtml = state.dutyTab === 'console' ? buildConsoleHtml()
-          : (state.dutyTab === 'analytics' ? (window.ClubAnalytics ? window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO) : '<div class="empty-state">分析模組載入中...</div>')
+          : (state.dutyTab === 'analytics' ? (window.ClubAnalytics && state.analyticsData ? window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO) : buildSkeletonHtml('正在整理統計圖表...', 4))
             : (state.dutyTab === 'history' ? buildHistoryHtml()
               : (state.dutyTab === 'roster' ? buildRosterHtml()
-                : '<div id="adminArea"><div class="empty-state">讀取管理設定中...</div></div>')));
+                : '<div id="adminArea">' + buildSkeletonHtml('正在載入系統管理設定...', 3) + '</div>')));
         root.innerHTML = '<div class="container' + (suppressAnim ? ' no-anim' : '') + '">' + reviewBanner + tabsHtml + bodyHtml + '</div>';
         if (prevScrollY !== null) window.scrollTo(0, prevScrollY);
         if (state.dutyTab === 'admin' && isAdmin) loadAdminPanel(false);
@@ -2956,7 +3007,7 @@
 
       function buildConsoleHtml() {
         var d = state.dutyData;
-        if (!d) return '<div class="empty-state">載入今日追蹤資料中...</div>';
+        if (!d) return buildSkeletonHtml('正在載入今日追蹤資料...', 4);
 
         var counts = { '待排查': 0, '追蹤中': 0, '正前往社團': 0, '已結案': 0 };
         d.cases.forEach(function (c) { if (counts.hasOwnProperty(c.status)) counts[c.status]++; });
@@ -3935,7 +3986,7 @@
 
       function buildRosterHtml() {
         var d = state.rosterData;
-        if (!d) return '<div class="empty-state">讀取完整名冊中...</div>';
+        if (!d) return buildSkeletonHtml('正在載入完整名冊...', 4);
         var cat = state.rosterCat;
         var f = state.rosterFilters;
         var view = getFilteredRosterView();
@@ -4659,7 +4710,11 @@
             state.sessionToken = res.sessionToken;
             state.mode = 'club';
             state.user = { name: res.teacherName, role: '社團老師' };
-            loadClubView(res.clubs[0].clubId);
+            if (res.initialSession && res.initialSession.ok) {
+              applyClubSession(res.initialSession);
+            } else {
+              loadClubView(res.clubs[0].clubId);
+            }
           } else {
             showToast((res && res.message) || '代課連結已失效');
             render();
@@ -4667,6 +4722,12 @@
         });
       } else {
         render();
+        // 背景靜默喚醒雲端服務，消除首次登入冷啟動等待
+        if (!IS_DEMO && CFG.GAS_API_URL) {
+          try {
+            fetch(CFG.GAS_API_URL + '?action=ping', { method: 'GET', mode: 'cors', cache: 'no-store' }).catch(function () {});
+          } catch (e) {}
+        }
       }
     })();
   </script>
