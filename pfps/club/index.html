@@ -1486,7 +1486,7 @@
           { label: '已結案', count: counts['已結案'], x: 280, y: 12, fill: counts['已結案'] > 0 ? '#EFF7F4' : '#FFFFFF', stroke: counts['已結案'] > 0 ? '#166549' : '#DCE3E8', fg: counts['已結案'] > 0 ? '#166549' : '#4B5B65' }
         ];
         return '<svg class="state-flow-svg" viewBox="0 0 364 80" role="img" aria-labelledby="state-flow-title state-flow-desc">'
-          + '<title id="state-flow-title">四段安全閉環狀態流程</title>'
+          + '<title id="state-flow-title">缺席協尋四階段狀態流程</title>'
           + '<desc id="state-flow-desc">目前待排查 ' + counts['待排查'] + ' 件、追蹤中 ' + counts['追蹤中'] + ' 件、正前往社團 ' + counts['正前往社團'] + ' 件、已結案 ' + counts['已結案'] + ' 件</desc>'
           + '<defs><marker id="sf-arrow" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#4B5B65"/></marker></defs>'
           // 連線先畫（正交水平直線＋底部圓角折返）
@@ -3130,7 +3130,7 @@
           + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'analytics' ? 'active' : '') + '" onclick="window._setDutyTab(\'analytics\')">' + IC.barChart + ' 數據分析</button>'
           + '</div>';
         var reviewBanner = (isAdmin && state.reviewData && state.reviewData.isDue)
-          ? '<div class="review-banner anim-surface"><span>距離上次系統健檢（' + esc(state.reviewData.lastDate) + '）已滿 ' + esc(state.reviewData.daysSince) + ' 天，建議執行季度滾動檢視。</span><button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往季度健檢</button></div>'
+          ? '<div class="review-banner anim-surface"><span>距離上次系統健檢（' + esc(state.reviewData.lastDate) + '）已滿 ' + esc(state.reviewData.daysSince) + ' 天，建議執行定期檢視。</span><button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往定期檢視</button></div>'
           : '';
         var upAlert = isAdmin && state.dutyData && state.dutyData.upcomingTermAlert;
         var upcomingBanner = upAlert
@@ -3221,7 +3221,7 @@
           + '    </div>'
           + '  </div>'
           + '  <div class="overview-panel anim-stagger"' + staggerAttr(2) + '>'
-          + '    <div class="panel-label"><span>四段安全閉環即時狀態</span></div>'
+          + '    <div class="panel-label"><span>缺席協尋四階段狀態</span></div>'
           + buildStateFlowSvg(counts)
           + '  </div>'
           + '</section>';
@@ -4293,7 +4293,7 @@
         var metaBar = '<div class="roster-meta-bar">'
           + '<span class="tabular">目前顯示 <strong>' + view.rows.length + '</strong> 筆（' + esc(view.filterSummary) + '）｜已自動隱藏家長與教師私人手機</span>'
           + '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
-          + (view.nameColIdx >= 0 ? '<button type="button" class="btn btn-sm" onclick="window._downloadRosterCsv(true)">' + IC.download + ' 下載去識別化 CSV</button>' : '')
+          + (view.nameColIdx >= 0 ? '<button type="button" class="btn btn-sm" onclick="window._downloadRosterCsv(true)">' + IC.download + ' 下載去識別化匿名名冊（CSV）</button>' : '')
           + '<button type="button" class="btn btn-sm" onclick="window._downloadRosterCsv(false)">' + IC.download + ' 下載 Excel 用 CSV</button>'
           + '<button type="button" class="btn btn-primary btn-sm" onclick="window._printRoster()">' + IC.printer + ' 列印 A4 名冊</button>'
           + '</div></div>';
@@ -4438,7 +4438,7 @@
             + '  <div class="field" style="margin:0;"><label>連續缺席（週）</label><input id="rvWeeks" class="input tabular" type="number" value="' + esc(th.consecWeeks || 2) + '"></div>'
             + '</div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
-            + '  <input id="rvSummary" class="input" style="flex:1;min-width:220px;" placeholder="輸入本季滾動修正摘要...">'
+            + '  <input id="rvSummary" class="input" style="flex:1;min-width:220px;" placeholder="輸入本季調整說明...">'
             + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._saveQuarterly()">完成並儲存本季健檢</button>'
             + '</div>'
             + (revLogs ? '<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>日期</th><th>執行者</th><th>檢核項目</th><th>修正摘要</th><th>下次健檢日</th></tr></thead><tbody>' + revLogs + '</tbody></table></div>' : '')
@@ -4610,7 +4610,7 @@
         if (box) box.textContent = '檢查中...';
         callApi('runRosterHealthCheck', { termName: termName }).then(function (r) {
           if (!box || !r || !r.ok) return;
-          var extNote = r.externalCount ? ('（另含 ' + r.externalCount + ' 位外校生，已具聯絡備援）') : '';
+          var extNote = r.externalCount ? ('（另含 ' + r.externalCount + ' 位外校生，已留聯絡電話）') : '';
           var sum = r.summary || null;
           var sumLine = sum
             ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">'
