@@ -3146,12 +3146,30 @@
         if (isSilent && (state.dutyPollInFlight || document.hidden)) return;
         state.dutyPollInFlight = true;
         var hasIndex = Array.isArray(state.studentIndex) && state.studentIndex.length > 0;
-        callApi('getDutyDashboard', hasIndex ? { skipStudentIndex: true } : {}).then(function (res) {
+        var req = hasIndex ? { skipStudentIndex: true } : {};
+        if (state.user && state.user.role === '管理員' && state.dutyViewDate) req.dateStr = state.dutyViewDate;
+        callApi('getDutyDashboard', req).then(function (res) {
           state.dutyPollInFlight = false;
           if (!res || !res.ok) { if (!isSilent) showToast((res && res.message) || '讀取中控台失敗'); return; }
           applyDutyDashboard(res, isSilent);
         }).catch(function () { state.dutyPollInFlight = false; });
       }
+      window._shiftDutyDate = function (deltaDays) {
+        if (!state.user || state.user.role !== '管理員') return;
+        var cur = state.dutyViewDate || (state.dutyData && state.dutyData.dateStr) || todayStr();
+        var next = addDaysIso(cur, deltaDays);
+        state.dutyViewDate = (next === todayStr()) ? '' : next;
+        loadDutyView(false);
+      };
+      window._pickDutyDate = function (ds) {
+        if (!state.user || state.user.role !== '管理員' || !ds) return;
+        state.dutyViewDate = (ds === todayStr()) ? '' : ds;
+        loadDutyView(false);
+      };
+      window._resetDutyToday = function () {
+        state.dutyViewDate = '';
+        loadDutyView(false);
+      };
 
       function renderStaff(suppressAnim) {
         var prevScrollY = suppressAnim ? window.scrollY : null;
@@ -3179,7 +3197,9 @@
               ? ((state.analyticsData.statsStartDate ? '<div class="alert-box alert-info" style="margin-bottom:10px;">統計數據起算日：<strong>' + esc(state.analyticsData.statsStartDate) + '</strong> 起（已自動排除先前測試期紀錄）。</div>' : '')
                 + ((((state.analyticsData.summary && state.analyticsData.summary.totalCases) || 0) < 5) ? '<div class="alert-box alert-info" style="margin-bottom:12px;">系統目前尚在初期累積階段，待累積數週點名與請假紀錄後，各項趨勢與圖表將更完整。</div>' : '')
                 + window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO))
-              : buildSkeletonHtml('正在整理統計圖表...', 4))
+              : (state.analyticsError
+                ? '<div class="card" style="text-align:center;padding:24px;"><div style="color:var(--color-danger-fg);margin-bottom:10px;">' + esc(state.analyticsError) + '</div><button type="button" class="btn btn-primary btn-sm" onclick="window._refreshAnalytics()">重新整理</button></div>'
+                : buildSkeletonHtml('正在整理統計圖表...', 4)))
             : (state.dutyTab === 'history' ? buildHistoryHtml()
               : (state.dutyTab === 'roster' ? buildRosterHtml()
                 : '<div id="adminArea">' + buildSkeletonHtml('正在載入系統管理設定...', 3) + '</div>')));
@@ -3201,11 +3221,15 @@
         if (tab === 'roster' && !state.rosterData) loadRosterDirectory();
       };
       function loadAnalytics(termName) {
+        state.analyticsError = '';
         var req = termName ? { termName: termName } : (state.analyticsTerm ? { termName: state.analyticsTerm } : {});
         callApi('getAnalyticsData', req).then(function (r) {
           if (r && r.ok) {
             state.analyticsData = r;
             if (r.selectedTerm) state.analyticsTerm = r.selectedTerm;
+            if (state.dutyTab === 'analytics') renderStaff();
+          } else {
+            state.analyticsError = (r && r.message) || '讀取統計資料失敗，請稍後再試';
             if (state.dutyTab === 'analytics') renderStaff();
           }
         });
@@ -3337,10 +3361,22 @@
           : '';
         var noticeHtml = buildNoticeBannerHtml(d.adminNotice);
 
+        var isViewingOtherDay = Boolean(d.dateStr && d.dateStr !== todayStr());
+        var dateLineHtml = isAdmin
+          ? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--color-text-secondary);">'
+            + '<button type="button" class="btn btn-sm" style="padding:2px 8px;min-height:28px;" onclick="window._shiftDutyDate(-1)" title="前一天">◀</button>'
+            + '<input type="date" class="input tabular" style="width:auto;padding:2px 8px;min-height:28px;font-size:13px;font-weight:600;" value="' + esc(d.dateStr) + '" onchange="window._pickDutyDate(this.value)">'
+            + '<span style="font-weight:600;color:var(--color-text-primary);">（週' + esc(d.weekday) + '）</span>'
+            + '<button type="button" class="btn btn-sm" style="padding:2px 8px;min-height:28px;" onclick="window._shiftDutyDate(1)" title="後一天">▶</button>'
+            + (isViewingOtherDay ? '<button type="button" class="btn btn-primary btn-sm" style="padding:2px 8px;min-height:28px;font-size:12px;" onclick="window._resetDutyToday()">回今天</button>' : '')
+            + '<span style="font-size:12px;">｜每 ' + esc(d.pollSeconds) + ' 秒自動更新</span>'
+            + '</div>'
+          : '<div style="font-size:14px;color:var(--color-text-secondary);" class="tabular">' + esc(d.dateStr) + '（週' + esc(d.weekday) + '）｜每 ' + esc(d.pollSeconds) + ' 秒自動更新</div>';
+
         return ''
           + '<div class="toolbar-row">'
           + '  <div>'
-          + '    <div style="font-size:14px;color:var(--color-text-secondary);" class="tabular">' + esc(d.dateStr) + '（週' + esc(d.weekday) + '）｜每 ' + esc(d.pollSeconds) + ' 秒自動更新</div>'
+          +      dateLineHtml
           +      dutyChip
           + '  </div>'
           + '  <div style="display:flex;gap:8px;flex-wrap:wrap;">'
