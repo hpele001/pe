@@ -1285,6 +1285,20 @@
       background: var(--color-accent-solid); border-color: var(--color-accent-solid); color: #fff;
     }
 
+    /* 系統管理：低頻區塊折疊匣 */
+    details.admin-fold { margin-bottom: 14px; }
+    details.admin-fold > summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: 15px; font-weight: 700; color: var(--color-text-primary);
+    }
+    details.admin-fold > summary::-webkit-details-marker { display: none; }
+    details.admin-fold > summary .fold-hint {
+      font-size: 12px; font-weight: 500; color: var(--color-text-secondary);
+    }
+    details.admin-fold[open] > summary {
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border-hairline);
+    }
+
     /* 無障礙減少動態支援 */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -4387,20 +4401,20 @@
           var revLogs = (rev.logs || []).map(function (l) {
             return '<tr><td class="tabular">' + esc(l.date) + '</td><td>' + esc(l.actor) + '</td><td>' + esc(l.checkedItems) + '</td><td>' + esc(l.summary) + '</td><td class="tabular">' + esc(l.nextDate) + '</td></tr>';
           }).join('');
-          var reviewCard = '<div class="card anim-surface" style="margin-bottom:16px;border-color:' + (rev.isDue ? 'var(--color-warning-fg)' : 'var(--color-border-hairline)') + ';">'
-            + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">'
-            + '  <div class="layer-title" style="margin:0;">季度健檢與滾動修正（每 ' + esc(rev.cycleDays || 90) + ' 天）</div>'
-            + '  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
-            + '    <span class="badge ' + (rev.isDue ? 'badge-warning' : 'badge-success') + '">距上次健檢 ' + esc(rev.daysSince || 0) + ' 天（' + esc(rev.lastDate || '') + '）</span>'
-            + '    <button type="button" class="btn btn-sm" onclick="window._copyAiReviewPack()">一鍵複製 AI 季度健檢包</button>'
-            + '  </div>'
+          var reviewFoldCard = '<details class="card admin-fold anim-surface" style="border-color:' + (rev.isDue ? 'var(--color-warning-fg)' : 'var(--color-border-hairline)') + ';"' + (rev.isDue ? ' open' : '') + '>'
+            + '<summary>'
+            + '  <span>季度健檢與逾時門檻設定（每 ' + esc(rev.cycleDays || 90) + ' 天）</span>'
+            + '  <span style="display:flex;gap:8px;align-items:center;"><span class="badge ' + (rev.isDue ? 'badge-warning' : 'badge-success') + '">距上次 ' + esc(rev.daysSince || 0) + ' 天</span><span class="fold-hint">點擊展開／收合</span></span>'
+            + '</summary>'
+            + '<div style="display:flex;justify-content:flex-end;margin-bottom:10px;">'
+            + '  <button type="button" class="btn btn-sm" onclick="window._copyAiReviewPack()">一鍵複製 AI 季度健檢包</button>'
             + '</div>'
             + '<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:12px;">'
             + '  <label><input type="checkbox" class="rv-chk" value="名冊更新"> 名冊與人員更新</label>'
             + '  <label><input type="checkbox" class="rv-chk" value="門檻校正"> 統計門檻校正</label>'
             + '  <label><input type="checkbox" class="rv-chk" value="策略庫更新"> 輔導策略庫更新</label>'
             + '  <label><input type="checkbox" class="rv-chk" value="資安稽核"> 帳號與安全紀錄檢視</label>'
-            + '  <label><input type="checkbox" class="rv-chk" value="跨學期歸檔"> 匯出去識別化研究檔</label>'
+            + '  <label><input type="checkbox" class="rv-chk" value="跨學期歸檔"> 匯出匿名統計表</label>'
             + '</div>'
             + '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px;">'
             + '  <div class="field" style="margin:0;"><label>未點名逾時（分）</label><input id="rvOverdue" class="input tabular" type="number" value="' + esc(th.overdueMin || 15) + '"></div>'
@@ -4413,9 +4427,11 @@
             + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._saveQuarterly()">完成並儲存本季健檢</button>'
             + '</div>'
             + (revLogs ? '<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>日期</th><th>執行者</th><th>檢核項目</th><th>修正摘要</th><th>下次健檢日</th></tr></thead><tbody>' + revLogs + '</tbody></table></div>' : '')
-            + '</div>'
-            + '<div class="card" style="margin-bottom:16px;"><div class="layer-title">學生輔導策略庫（亦可直接於試算表「策略庫與季度健檢紀錄」編修）</div>'
-            + '<div class="table-wrap"><table><thead><tr><th>行為樣態</th><th>注意事項</th><th>教學策略</th><th>社團端精簡輔導策略（不含個資）</th></tr></thead><tbody>' + stratRows + '</tbody></table></div></div>';
+            + '</details>';
+          var stratFoldCard = '<details class="card admin-fold">'
+            + '<summary><span>學生輔導策略庫（亦可直接於試算表編修）</span><span class="fold-hint">點擊展開／收合</span></summary>'
+            + '<div class="table-wrap"><table><thead><tr><th>出席類型</th><th>注意事項</th><th>教學策略</th><th>社團端精簡輔導策略（不含個資）</th></tr></thead><tbody>' + stratRows + '</tbody></table></div>'
+            + '</details>';
 
           var clubOpts = (opts.clubs || []).map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '</option>'; }).join('');
           var lockedHtml = locked.length
@@ -4500,8 +4516,47 @@
             + '</div>'
             + '</div>';
 
-          area.innerHTML = enrollCard + termCard + noticeCard + reviewCard + ''
-            + '<div class="admin-grid">'
+          var healthCard = '<div class="card anim-surface" style="margin-bottom:16px;">'
+            + '<div class="layer-title" style="margin:0 0 6px;">全校名冊同步與開課前體檢</div>'
+            + '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">若直接於試算表更新名冊或參數，可按「重新讀取最新名冊」立即套用；開課前可一鍵檢查師生聯絡電話與班級分機。</div>'
+            + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+            + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._reloadRoster()">重新讀取最新名冊</button>'
+            + '  <select id="admHealthTermSel" class="select" style="width:auto;min-width:150px;">' + admTermOpts + '</select>'
+            + '  <button type="button" class="btn btn-sm" onclick="window._runHealth()">執行名冊一致性檢查</button>'
+            + '</div>'
+            + '<div id="admHealthOut" style="margin-top:10px;font-size:13px;color:var(--color-text-secondary);"></div>'
+            + '</div>';
+
+          var destFoldCard = '<details class="card admin-fold">'
+            + '<summary><span>校內其他去向維護（課後班／學扶／校隊）</span><span class="fold-hint">點擊展開／收合</span></summary>'
+            + '<div style="margin-bottom:14px;">'
+            + '  <div class="layer-title" style="margin:0 0 8px;">快速新增校內去向</div>'
+            + '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+            + '    <input id="ndClass" class="input" placeholder="班級（如 三年一班）">'
+            + '    <input id="ndName" class="input" placeholder="學生姓名">'
+            + '    <input id="ndCat" class="input" placeholder="類別（如 校隊）">'
+            + '    <input id="ndUnit" class="input" placeholder="班別（如 田徑隊）">'
+            + '    <input id="ndDays" class="input" placeholder="星期（如 一、四）">'
+            + '    <input id="ndRoom" class="input" placeholder="教室／分機">'
+            + '    <input id="ndTerm" class="input" style="grid-column:1/-1;" placeholder="適用期別（預設當前）" value="' + esc(opts.activeTerm || CFG.TERM_LABEL || '') + '">'
+            + '  </div>'
+            + '  <button type="button" class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="window._addDest()">新增去向紀錄</button>'
+            + '</div>'
+            + '<div class="layer-title" style="margin:0 0 8px;">校內其他去向一覽（前 20 筆，完整編輯亦可直接於試算表操作）</div>'
+            + '<div class="table-wrap"><table><thead><tr><th>學生</th><th>類別</th><th>班別</th><th>星期</th><th>教室／分機</th><th>操作</th></tr></thead><tbody>' + destRows + '</tbody></table></div>'
+            + '</details>';
+
+          var logFoldCard = '<details class="card admin-fold">'
+            + '<summary><span>安全稽核紀錄（最近 25 筆）</span><span class="fold-hint">點擊展開／收合</span></summary>'
+            + '<div class="table-wrap"><table><thead><tr><th>時間</th><th>操作者</th><th>動作</th><th>對象</th><th>結果</th></tr></thead><tbody>' + logRows + '</tbody></table></div>'
+            + '</details>';
+
+          area.innerHTML = ''
+            + '<p class="section-heading" style="margin-top:4px;">全系統總控</p>'
+            + healthCard + termCard
+            + '<p class="section-heading">日常營運管理</p>'
+            + enrollCard
+            + '<div class="admin-grid" style="margin-bottom:16px;">'
             + '  <div class="card anim-stagger"' + staggerAttr(0) + '><div class="layer-title">停課日設定（不跳逾時警示）</div>'
             + '    <div class="field"><label>選擇日期</label><input id="admSuspDate" class="input" type="date" value="' + esc(todayStr()) + '"></div>'
             + '    <div class="field"><label>範圍</label><select id="admSuspClub" class="select"><option value="">全校停社日</option>' + clubOpts + '</select></div>'
@@ -4512,27 +4567,10 @@
             + '    <div class="layer-title">代課老師單日免密碼連結</div>'
             + '    <div style="display:flex;gap:8px;"><select id="admSubClub" class="select">' + clubOpts + '</select><button type="button" class="btn btn-sm" onclick="window._makeSubLink()">產生連結</button></div>'
             + '    <div id="admSubOut" style="font-size:12px;color:var(--color-accent-solid);margin-top:6px;word-break:break-all;"></div></div>'
-            + '  <div class="card anim-stagger"' + staggerAttr(2) + '><div class="layer-title">名冊維護與檢查</div>'
-            + '    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
-            + '      <select id="admHealthTermSel" class="select" style="width:auto;min-width:140px;">' + admTermOpts + '</select>'
-            + '      <button type="button" class="btn btn-primary btn-sm" onclick="window._runHealth()">執行名冊一致性檢查</button>'
-            + '      <button type="button" class="btn btn-sm" onclick="window._reloadRoster()">重新讀取最新名冊</button></div>'
-            + '    <div id="admHealthOut" style="margin-top:10px;font-size:13px;color:var(--color-text-secondary);"></div></div>'
-            + '  <div class="card anim-stagger"' + staggerAttr(3) + '><div class="layer-title">快速新增校內去向（課後班／學扶／校隊）</div>'
-            + '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
-            + '      <input id="ndClass" class="input" placeholder="班級（如 三年一班）">'
-            + '      <input id="ndName" class="input" placeholder="學生姓名">'
-            + '      <input id="ndCat" class="input" placeholder="類別（如 校隊）">'
-            + '      <input id="ndUnit" class="input" placeholder="班別（如 田徑隊）">'
-            + '      <input id="ndDays" class="input" placeholder="星期（如 一、四）">'
-            + '      <input id="ndRoom" class="input" placeholder="教室／分機">'
-            + '      <input id="ndTerm" class="input" style="grid-column:1/-1;" placeholder="適用期別（預設當前）" value="' + esc(opts.activeTerm || CFG.TERM_LABEL || '') + '"></div>'
-            + '    <button type="button" class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="window._addDest()">新增去向紀錄</button></div>'
             + '</div>'
-            + '<div class="card" style="margin-top:16px;"><div class="layer-title">校內其他去向一覽（前 20 筆，完整編輯亦可直接於試算表操作）</div>'
-            + '<div class="table-wrap"><table><thead><tr><th>學生</th><th>類別</th><th>班別</th><th>星期</th><th>教室／分機</th><th>操作</th></tr></thead><tbody>' + destRows + '</tbody></table></div></div>'
-            + '<div class="card" style="margin-top:16px;"><div class="layer-title">安全稽核紀錄（最近 25 筆）</div>'
-            + '<div class="table-wrap"><table><thead><tr><th>時間</th><th>操作者</th><th>動作</th><th>對象</th><th>結果</th></tr></thead><tbody>' + logRows + '</tbody></table></div></div>';
+            + noticeCard
+            + '<p class="section-heading">低頻設定與參考資料（點擊展開）</p>'
+            + destFoldCard + reviewFoldCard + stratFoldCard + logFoldCard;
         });
       }
 
