@@ -224,14 +224,18 @@
     var a3Note = '<strong>統計說明：</strong>留存率為目前在籍人數除以總報名人數；準時點名為開課 15 分鐘內完成點名的比例。位於右上角「出席穩定區」代表學生參與度高且點名配合順暢。';
 
     // A4
-    var a4Trend = data.weeklyMins || [
-      { week: '第1週', mins: 11.4 }, { week: '第4週', mins: 9.2 },
-      { week: '第8週', mins: 7.6 }, { week: '第12週', mins: 6.4 }, { week: '本週', mins: s.avgMins || 6.0 }
-    ];
-    var a4Chart = svgLineChart(
-      [{ name: '平均尋獲時間（分）', color: C.fjord, values: a4Trend.map(function (w) { return w.mins; }) }],
-      a4Trend.map(function (w) { return w.week; }), 'a4-line', '各週平均尋獲時間', 16, '分'
-    );
+    var a4Trend = (Array.isArray(data.weeklyMins) && data.weeklyMins.length >= 2)
+      ? data.weeklyMins
+      : (isDemo ? [
+          { week: '第1週', mins: 11.4 }, { week: '第4週', mins: 9.2 },
+          { week: '第8週', mins: 7.6 }, { week: '第12週', mins: 6.4 }, { week: '本週', mins: s.avgMins || 6.0 }
+        ] : null);
+    var a4Chart = a4Trend
+      ? svgLineChart(
+          [{ name: '平均尋獲時間（分）', color: C.fjord, values: a4Trend.map(function (w) { return w.mins; }) }],
+          a4Trend.map(function (w) { return w.week; }), 'a4-line', '各週平均尋獲時間', 16, '分'
+        )
+      : '<div style="padding:28px 16px;color:#4B5B65;font-size:13px;text-align:center;background:#F8FAFB;border:1px dashed #DCE3E8;border-radius:8px;">待累積滿 2 週以上點名紀錄後，自動繪製各週平均尋獲時間折線圖</div>';
     var a4Tbl = '<table><thead><tr><th>項目／星期</th><th>統計</th></tr></thead><tbody>'
       + '<tr><td>總追蹤案件數</td><td class="tabular">' + s.totalCases + ' 件</td></tr>'
       + '<tr><td>平均尋獲時間</td><td class="tabular">' + s.avgMins + ' 分鐘</td></tr>'
@@ -262,27 +266,33 @@
       { label: '僅參加課後社團', value: r2.clubOnly, color: C.moss },
       { label: '僅參加學習扶助', value: r2.sfOnly, color: C.ochre }
     ], 'r2-donut', '社團與學習扶助班參與分佈');
-    var r2Exam = data.r2Exam || { normalLeave: 6, examLeave: 18, prefStudy: 62 };
+    var r2Exam = data.r2Exam || (isDemo ? { normalLeave: 6, examLeave: 18, prefStudy: 62 } : null);
     var r2Tbl = '<table><thead><tr><th>統計項目</th><th>數值</th></tr></thead><tbody>'
       + '<tr><td>同時參加學扶與社團</td><td class="tabular">' + r2.both + ' 人</td></tr>'
       + '<tr><td>僅參加課後社團</td><td class="tabular">' + r2.clubOnly + ' 人</td></tr>'
       + '<tr><td>僅參加學習扶助班</td><td class="tabular">' + r2.sfOnly + ' 人</td></tr>'
-      + '<tr><td>段考週請假增加幅度</td><td class="tabular">+' + Math.max(0, r2Exam.examLeave - r2Exam.normalLeave) + '%</td></tr>'
-      + '<tr><td>時段重疊時優先選學扶比例</td><td class="tabular">' + r2Exam.prefStudy + '%</td></tr></tbody></table>';
-    var r2Note = '<strong>統計說明：</strong>整理同時參加學習扶助班與課後社團的人數，以及段考週請假變化，協助學校掌握學生課後安排與親師溝通重點。';
+      + (r2Exam ? ('<tr><td>段考週請假增加幅度</td><td class="tabular">+' + Math.max(0, r2Exam.examLeave - r2Exam.normalLeave) + '%</td></tr>'
+      + '<tr><td>時段重疊時優先選學扶比例</td><td class="tabular">' + r2Exam.prefStudy + '%</td></tr>') : '') + '</tbody></table>';
+    var r2Note = '<strong>統計說明：</strong>依本期在籍名冊整理同時參加學習扶助班與課後社團的人數分佈，協助學校掌握學生課後安排與親師溝通重點。';
 
     // R3
-    var r3Series = data.r3Series || [
-      { name: '低年級（一二）', color: C.lava, values: [68, 76, 84, 89, 92] },
-      { name: '中年級（三四）', color: C.iceblue, values: [81, 86, 91, 93, 95] },
-      { name: '高年級（五六）', color: C.moss, values: [90, 93, 96, 97, 98] }
-    ];
-    var r3Chart = svgLineChart(r3Series, ['第1週', '第4週', '第8週', '第12週', '第18週'], 'r3-line', '各年段準時進班比例趨勢', 100, '%');
-    var r3Tbl = '<table><thead><tr><th>年段</th><th>開學初期</th><th>穩定後平均</th><th>進步幅度</th></tr></thead><tbody>'
-      + r3Series.map(function (sr) {
-        var early = sr.values[0], late = sr.values[sr.values.length - 1];
-        return '<tr><td>' + esc(sr.name) + '</td><td class="tabular">' + early + '%</td><td class="tabular">' + late + '%</td><td class="tabular">+' + (late - early) + '%</td></tr>';
-      }).join('') + '</tbody></table>';
+    var r3Series = (Array.isArray(data.r3Series) && data.r3Series.length)
+      ? data.r3Series
+      : (isDemo ? [
+          { name: '低年級（一二）', color: C.lava, values: [68, 76, 84, 89, 92] },
+          { name: '中年級（三四）', color: C.iceblue, values: [81, 86, 91, 93, 95] },
+          { name: '高年級（五六）', color: C.moss, values: [90, 93, 96, 97, 98] }
+        ] : null);
+    var r3Chart = r3Series
+      ? svgLineChart(r3Series, ['第1週', '第4週', '第8週', '第12週', '第18週'], 'r3-line', '各年段準時進班比例趨勢', 100, '%')
+      : '<div style="padding:28px 16px;color:#4B5B65;font-size:13px;text-align:center;background:#F8FAFB;border:1px dashed #DCE3E8;border-radius:8px;">待累積滿 4 週點名紀錄後，自動呈現各年段準時進班比例趨勢</div>';
+    var r3Tbl = r3Series
+      ? ('<table><thead><tr><th>年段</th><th>開學初期</th><th>穩定後平均</th><th>進步幅度</th></tr></thead><tbody>'
+        + r3Series.map(function (sr) {
+          var early = sr.values[0], late = sr.values[sr.values.length - 1];
+          return '<tr><td>' + esc(sr.name) + '</td><td class="tabular">' + early + '%</td><td class="tabular">' + late + '%</td><td class="tabular">+' + (late - early) + '%</td></tr>';
+        }).join('') + '</tbody></table>')
+      : '<table><thead><tr><th>年段</th><th>狀態</th></tr></thead><tbody><tr><td colspan="2" style="color:#4B5B65;text-align:center;">尚在初期累積階段</td></tr></tbody></table>';
     var r3Note = '<strong>統計說明：</strong>扣除已請假學生後，能準時自行前往社團教室的比例。可觀察低、中、高年級適應速度，作為開學初期安排放學引導週數的參考。';
 
     // R4
@@ -303,20 +313,24 @@
     var r4Note = '<strong>統計說明：</strong>依缺席與請假紀錄將學生分為五種常見情形，方便老師與行政端對症協助；當學生累積兩次以上缺席時，點選學生姓名即可查看對應建議。';
 
     // R5
-    var hmRows = data.r5Rows || ['體育動態', '音樂表演', '藝文靜態', '科技知性'];
+    var hmRows = data.r5Rows || (isDemo ? ['體育動態', '音樂表演', '藝文靜態', '科技知性'] : null);
     var hmCols = ['週一', '週二', '週三', '週四', '週五'];
-    var hmMat = data.r5Matrix || [
+    var hmMat = data.r5Matrix || (isDemo ? [
       [94, 92, 88, 93, 86],
       [91, 95, 89, 90, 84],
       [89, 90, 86, 92, 82],
       [93, 91, 87, 89, 80]
-    ];
-    var r5Chart = svgHeatmap(hmRows, hmCols, hmMat, 'r5-heat', '各星期與課程類別出席率');
-    var r5Tbl = '<table><thead><tr><th>學期時段</th><th>平均出席率</th><th>較平時變化</th></tr></thead><tbody>'
-      + '<tr><td>開學適應週（1–2週）</td><td class="tabular">84%</td><td class="tabular">-7%</td></tr>'
-      + '<tr><td>平時穩定週</td><td class="tabular">91%</td><td class="tabular">基準</td></tr>'
-      + '<tr><td>期中／期末考週</td><td class="tabular">81%</td><td class="tabular">-10%</td></tr>'
-      + '<tr><td>連假前後週</td><td class="tabular">85%</td><td class="tabular">-6%</td></tr></tbody></table>';
+    ] : null);
+    var r5Chart = (hmRows && hmMat)
+      ? svgHeatmap(hmRows, hmCols, hmMat, 'r5-heat', '各星期與課程類別出席率')
+      : '<div style="padding:28px 16px;color:#4B5B65;font-size:13px;text-align:center;background:#F8FAFB;border:1px dashed #DCE3E8;border-radius:8px;">待累積完整一週以上各星期點名紀錄後，自動呈現各類別出席率</div>';
+    var r5Tbl = (isDemo || (data.r5Nodes && data.r5Nodes.length))
+      ? ('<table><thead><tr><th>學期時段</th><th>平均出席率</th><th>較平時變化</th></tr></thead><tbody>'
+        + '<tr><td>開學適應週（1–2週）</td><td class="tabular">84%</td><td class="tabular">-7%</td></tr>'
+        + '<tr><td>平時穩定週</td><td class="tabular">91%</td><td class="tabular">基準</td></tr>'
+        + '<tr><td>期中／期末考週</td><td class="tabular">81%</td><td class="tabular">-10%</td></tr>'
+        + '<tr><td>連假前後週</td><td class="tabular">85%</td><td class="tabular">-6%</td></tr></tbody></table>')
+      : '<table><thead><tr><th>學期時段</th><th>狀態</th></tr></thead><tbody><tr><td colspan="2" style="color:#4B5B65;text-align:center;">尚待累積跨週與段考週紀錄</td></tr></tbody></table>';
     var r5Note = '<strong>統計說明：</strong>對照各星期、課程類別與學期重要時段（開學、段考、連假）的出席率差異，作為下學期開班與排課時間的參考。';
 
     return ''
