@@ -76,8 +76,8 @@
       + '<rect x="' + px + '" y="' + py + '" width="' + pw + '" height="' + ph + '" fill="' + C.white + '" stroke="' + C.glacier + '" stroke-width="1"/>'
       + '<line x1="' + midX + '" y1="' + py + '" x2="' + midX + '" y2="' + (py + ph) + '" stroke="' + C.glacier + '" stroke-dasharray="4,3"/>'
       + '<line x1="' + px + '" y1="' + midY + '" x2="' + (px + pw) + '" y2="' + midY + '" stroke="' + C.glacier + '" stroke-dasharray="4,3"/>'
-      + '<text x="' + (px + pw - 6) + '" y="' + (py + 14) + '" font-size="10" text-anchor="end" fill="' + C.moss + '">穩定明星區</text>'
-      + '<text x="' + (px + 6) + '" y="' + (py + ph - 6) + '" font-size="10" fill="' + C.lava + '">需重點關注區</text>'
+      + '<text x="' + (px + pw - 6) + '" y="' + (py + 14) + '" font-size="10" text-anchor="end" fill="' + C.moss + '">出席穩定區</text>'
+      + '<text x="' + (px + 6) + '" y="' + (py + ph - 6) + '" font-size="10" fill="' + C.lava + '">需多加留意</text>'
       + '<text x="' + (px + pw / 2) + '" y="' + (h - 6) + '" font-size="11" text-anchor="middle" fill="' + C.muted + '">平均出席率（%）</text>'
       + '<text x="14" y="' + (py + ph / 2) + '" font-size="11" text-anchor="middle" fill="' + C.muted + '" transform="rotate(-90 14 ' + (py + ph / 2) + ')">留存率（%）</text>'
       + dots + '</svg>';
@@ -173,7 +173,7 @@
       + colHdr + body + '</svg>';
   }
 
-  // ===== 三位一體模組外框（圖表＋明細表＋白話計算口徑與解讀） =====
+  // ===== 三位一體模組外框（圖表＋明細表＋統計說明） =====
   function moduleCard(code, title, chartHtml, tableHtml, explainHtml) {
     return '<section class="card anim-surface" style="display:flex;flex-direction:column;gap:14px;">'
       + '  <div style="display:flex;align-items:baseline;gap:8px;border-bottom:1px solid #DCE3E8;padding-bottom:10px;">'
@@ -203,25 +203,25 @@
       + (data.a1 || []).map(function (x) {
         return '<tr><td>' + esc(x.label) + '</td><td class="tabular">' + x.count + '</td><td class="tabular">' + Math.round(x.count / a1Total * 100) + '%</td></tr>';
       }).join('') + '</tbody></table>';
-    var a1Note = '<strong>計算口徑與解讀：</strong>統計選定期間所有未作廢缺席案件之最終去向比例。若「臨時請假未通報」或「校內他班忘記來」佔比最高，代表校內跨單位交接提醒是首要改善點。';
+    var a1Note = '<strong>統計說明：</strong>統計選定期間內所有有效缺席案件的最終去向比例。若「臨時請假未通報」或「校內他班忘記來」比例偏高，建議優先加強校內各單位放學交接提醒。';
 
     // A2
     var a2Chart = svgHBar((data.a2 || []).map(function (x) {
       return { label: x.unit, value: x.count, display: x.count + ' 次', color: C.ochre };
-    }), 'a2-bar', '跨單位交接破口熱點', C.ochre);
+    }), 'a2-bar', '常見尋獲地點與交接提醒排行', C.ochre);
     var a2Tbl = '<table><thead><tr><th>單位名稱</th><th>次數</th></tr></thead><tbody>'
       + ((data.a2 || []).length ? data.a2.map(function (x) {
         return '<tr><td>' + esc(x.unit) + '</td><td class="tabular">' + x.count + '</td></tr>';
       }).join('') : '<tr><td colspan="2" style="color:#4B5B65;">尚無交接尋獲紀錄</td></tr>') + '</tbody></table>';
-    var a2Note = '<strong>計算口徑與解讀：</strong>加總「尋獲校內單位」與「安親班誤接」發生次數，協助學務處精準與最常漏放人的單位或安親班對焦放學交接時間。';
+    var a2Note = '<strong>統計說明：</strong>統計學生未進社團時最常找到人的校內單位，以及安親班誤接次數，方便學務處與相關單位協調放學交接時間。';
 
     // A3
-    var a3Chart = svgQuadrantScatter(data.a3 || [], 'a3-quad', '社團健康度四象限圖');
+    var a3Chart = svgQuadrantScatter(data.a3 || [], 'a3-quad', '各社團出席與留存分佈圖');
     var a3Tbl = '<table><thead><tr><th>社團</th><th>留存率</th><th>出席率</th><th>準時點名</th></tr></thead><tbody>'
       + (data.a3 || []).map(function (x) {
         return '<tr><td>' + esc(x.name) + '</td><td class="tabular">' + x.retention + '%</td><td class="tabular">' + x.attendanceRate + '%</td><td class="tabular">' + x.onTimeRate + '%</td></tr>';
       }).join('') + '</tbody></table>';
-    var a3Note = '<strong>計算口徑與解讀：</strong>留存率＝在籍人數÷總報名人數；點名準時率＝15 分鐘內完成點名比例。同時位於右上「穩定明星區」代表課程具吸引力且師資配合度佳。';
+    var a3Note = '<strong>統計說明：</strong>留存率為目前在籍人數除以總報名人數；準時點名為開課 15 分鐘內完成點名的比例。位於右上角「出席穩定區」代表學生參與度高且點名配合順暢。';
 
     // A4
     var a4Trend = data.weeklyMins || [
@@ -229,31 +229,31 @@
       { week: '第8週', mins: 7.6 }, { week: '第12週', mins: 6.4 }, { week: '本週', mins: s.avgMins || 6.0 }
     ];
     var a4Chart = svgLineChart(
-      [{ name: '平均尋獲耗時（分）', color: C.fjord, values: a4Trend.map(function (w) { return w.mins; }) }],
-      a4Trend.map(function (w) { return w.week; }), 'a4-line', '逐週平均尋獲耗時', 16, '分'
+      [{ name: '平均尋獲時間（分）', color: C.fjord, values: a4Trend.map(function (w) { return w.mins; }) }],
+      a4Trend.map(function (w) { return w.week; }), 'a4-line', '各週平均尋獲時間', 16, '分'
     );
-    var a4Tbl = '<table><thead><tr><th>指標／星期</th><th>數值</th></tr></thead><tbody>'
+    var a4Tbl = '<table><thead><tr><th>項目／星期</th><th>統計</th></tr></thead><tbody>'
       + '<tr><td>總追蹤案件數</td><td class="tabular">' + s.totalCases + ' 件</td></tr>'
-      + '<tr><td>平均尋獲耗時</td><td class="tabular">' + s.avgMins + ' 分鐘</td></tr>'
-      + '<tr><td>10 分鐘內尋獲率</td><td class="tabular">' + s.within10Rate + '%</td></tr>'
-      + (s.weekdayLoad || []).map(function (w) { return '<tr><td>' + esc(w.day) + '負荷</td><td class="tabular">' + w.count + ' 件</td></tr>'; }).join('')
+      + '<tr><td>平均尋獲時間</td><td class="tabular">' + s.avgMins + ' 分鐘</td></tr>'
+      + '<tr><td>10 分鐘內找到比例</td><td class="tabular">' + s.within10Rate + '%</td></tr>'
+      + (s.weekdayLoad || []).map(function (w) { return '<tr><td>' + esc(w.day) + '案件量</td><td class="tabular">' + w.count + ' 件</td></tr>'; }).join('')
       + '</tbody></table>';
-    var a4Note = '<strong>計算口徑與解讀：</strong>衡量放學時段校安防護網反應速度與星期負荷分佈，評估每週哪一天最需強化值班支援人力。';
+    var a4Note = '<strong>統計說明：</strong>呈現放學時段協尋學生的平均處理時間，以及星期一至星期五的案件分佈，作為安排值班人力的參考。';
 
     // R1
     var r1High = (data.r1 || []).filter(function (x) { return x.level === '高關注'; }).length;
     var r1Mid = (data.r1 || []).filter(function (x) { return x.level !== '高關注'; }).length;
     var r1Chart = svgHBar([
-      { label: '高關注家庭支持', value: r1High, display: r1High + ' 人', color: C.lava },
-      { label: '中關注追蹤提醒', value: r1Mid, display: r1Mid + ' 人', color: C.ochre }
-    ], 'r1-bar', '家庭支持密度關注分級', C.lava);
-    var r1Tbl = '<table><thead><tr><th>學生（點擊看輔導策略）</th><th>缺席</th><th>失聯率</th><th>等級</th></tr></thead><tbody>'
+      { label: '優先關懷名單', value: r1High, display: r1High + ' 人', color: C.lava },
+      { label: '持續留意名單', value: r1Mid, display: r1Mid + ' 人', color: C.ochre }
+    ], 'r1-bar', '學生關懷提醒人數統計', C.lava);
+    var r1Tbl = '<table><thead><tr><th>學生（點擊看詳情）</th><th>缺席</th><th>未接比例</th><th>提醒等級</th></tr></thead><tbody>'
       + ((data.r1 || []).length ? data.r1.map(function (x) {
         return '<tr><td><button type="button" class="trk-student-btn" style="color:#1F3F49;font-weight:600;text-decoration:underline;" onclick="window._openTrajectory(\'' + esc(x.className) + '\',\'' + esc(x.name) + '\')">' + esc(x.className) + ' ' + esc(x.name) + '</button></td>'
           + '<td class="tabular">' + x.absences + '</td><td class="tabular">' + x.missRate + '%</td>'
           + '<td><span class="badge ' + (x.level === '高關注' ? 'badge-danger' : 'badge-warning') + '">' + esc(x.level) + '</span></td></tr>';
-      }).join('') : '<tr><td colspan="4" style="color:#4B5B65;">目前無達預警門檻之學生</td></tr>') + '</tbody></table>';
-    var r1Note = '<strong>計算口徑與解讀：</strong>並列無故未請假缺席、聯絡家長未接失聯率與曾自行回家情形。點擊任一位學生姓名即可開啟「注意事項 × 教學策略 × 輔導與親師機制」。此指標用於及早關懷支持，非懲戒依據。';
+      }).join('') : '<tr><td colspan="4" style="color:#4B5B65;">目前無達關懷提醒門檻之學生</td></tr>') + '</tbody></table>';
+    var r1Note = '<strong>統計說明：</strong>綜合未請假缺席次數、家長聯絡未接比例與曾自行返家紀錄整理而成。點擊學生姓名可查看聯絡方式與協助建議，此名單僅供行政與導師提早關懷聯繫使用。';
 
     // R2
     var r2 = data.r2 || { both: 0, clubOnly: 0, sfOnly: 0 };
@@ -261,15 +261,15 @@
       { label: '同時參加學扶＋社團', value: r2.both, color: C.fjord },
       { label: '僅參加課後社團', value: r2.clubOnly, color: C.moss },
       { label: '僅參加學習扶助', value: r2.sfOnly, color: C.ochre }
-    ], 'r2-donut', '社團與學扶班交叉參與結構');
+    ], 'r2-donut', '社團與學習扶助班參與分佈');
     var r2Exam = data.r2Exam || { normalLeave: 6, examLeave: 18, prefStudy: 62 };
-    var r2Tbl = '<table><thead><tr><th>交叉指標</th><th>數據</th></tr></thead><tbody>'
-      + '<tr><td>學扶＋社團重疊人數</td><td class="tabular">' + r2.both + ' 人</td></tr>'
+    var r2Tbl = '<table><thead><tr><th>統計項目</th><th>數值</th></tr></thead><tbody>'
+      + '<tr><td>同時參加學扶與社團</td><td class="tabular">' + r2.both + ' 人</td></tr>'
       + '<tr><td>僅參加課後社團</td><td class="tabular">' + r2.clubOnly + ' 人</td></tr>'
-      + '<tr><td>僅參加學習扶助</td><td class="tabular">' + r2.sfOnly + ' 人</td></tr>'
-      + '<tr><td>段考週社團請假增幅</td><td class="tabular">+' + Math.max(0, r2Exam.examLeave - r2Exam.normalLeave) + '%</td></tr>'
-      + '<tr><td>撞期優先選學業比例</td><td class="tabular">' + r2Exam.prefStudy + '%</td></tr></tbody></table>';
-    var r2Note = '<strong>計算口徑與解讀：</strong>從學業補強（學扶班）與多元展能（社團）之交叉報名及段考週取捨，量化本校學生結構與家長教養意象，作為親師溝通與多元價值宣導依據。';
+      + '<tr><td>僅參加學習扶助班</td><td class="tabular">' + r2.sfOnly + ' 人</td></tr>'
+      + '<tr><td>段考週請假增加幅度</td><td class="tabular">+' + Math.max(0, r2Exam.examLeave - r2Exam.normalLeave) + '%</td></tr>'
+      + '<tr><td>時段重疊時優先選學扶比例</td><td class="tabular">' + r2Exam.prefStudy + '%</td></tr></tbody></table>';
+    var r2Note = '<strong>統計說明：</strong>整理同時參加學習扶助班與課後社團的人數，以及段考週請假變化，協助學校掌握學生課後安排與親師溝通重點。';
 
     // R3
     var r3Series = data.r3Series || [
@@ -277,13 +277,13 @@
       { name: '中年級（三四）', color: C.iceblue, values: [81, 86, 91, 93, 95] },
       { name: '高年級（五六）', color: C.moss, values: [90, 93, 96, 97, 98] }
     ];
-    var r3Chart = svgLineChart(r3Series, ['第1週', '第4週', '第8週', '第12週', '第18週'], 'r3-line', '跨年級獨立轉場準時率常模', 100, '%');
-    var r3Tbl = '<table><thead><tr><th>年段</th><th>前4週均值</th><th>穩定後均值</th><th>進步幅度</th></tr></thead><tbody>'
+    var r3Chart = svgLineChart(r3Series, ['第1週', '第4週', '第8週', '第12週', '第18週'], 'r3-line', '各年段準時進班比例趨勢', 100, '%');
+    var r3Tbl = '<table><thead><tr><th>年段</th><th>開學初期</th><th>穩定後平均</th><th>進步幅度</th></tr></thead><tbody>'
       + r3Series.map(function (sr) {
         var early = sr.values[0], late = sr.values[sr.values.length - 1];
         return '<tr><td>' + esc(sr.name) + '</td><td class="tabular">' + early + '%</td><td class="tabular">' + late + '%</td><td class="tabular">+' + (late - early) + '%</td></tr>';
       }).join('') + '</tbody></table>';
-    var r3Note = '<strong>計算口徑與解讀：</strong>扣除正當請假後，無需追蹤亦無遲到之比例。用於建立本校學童自我管理發展常模，精準判斷低年級開學需提供幾週放學轉場引導鷹架。';
+    var r3Note = '<strong>統計說明：</strong>扣除已請假學生後，能準時自行前往社團教室的比例。可觀察低、中、高年級適應速度，作為開學初期安排放學引導週數的參考。';
 
     // R4
     var r4c = (data.r4 && data.r4.counts) || {};
@@ -294,13 +294,13 @@
       { label: '興趣動機待確認型', value: r4c['興趣動機待確認型'] || 0, color: C.fjordMid },
       { label: '高關懷家庭支持關注型', value: r4c['高關懷家庭支持關注型'] || 0, color: C.lava }
     ];
-    var r4Chart = svgDonut(r4Items, 'r4-donut', '參與動機行為類型分群');
-    var r4Tbl = '<table><thead><tr><th>行為樣態</th><th>人數</th><th>代表學生</th></tr></thead><tbody>'
+    var r4Chart = svgDonut(r4Items, 'r4-donut', '學生出席情形分類');
+    var r4Tbl = '<table><thead><tr><th>出席類型</th><th>人數</th><th>範例學生</th></tr></thead><tbody>'
       + r4Items.map(function (it) {
         var sample = ((data.r4 && data.r4.lists && data.r4.lists[it.label]) || []).slice(0, 3).join('、') || '-';
         return '<tr><td>' + esc(it.label) + '</td><td class="tabular">' + it.value + '</td><td style="font-size:12px;">' + esc(sample) + '</td></tr>';
       }).join('') + '</tbody></table>';
-    var r4Note = '<strong>計算口徑與解讀：</strong>將缺席拆解為可對症下藥的五種行為成因；系統亦會同步將對應之正向支持策略顯示於「個人動態軌跡抽屜」，供教師即時參閱。';
+    var r4Note = '<strong>統計說明：</strong>依缺席與請假紀錄將學生分為五種常見情形，方便老師與行政端對症協助；當學生累積兩次以上缺席時，點選學生姓名即可查看對應建議。';
 
     // R5
     var hmRows = data.r5Rows || ['體育動態', '音樂表演', '藝文靜態', '科技知性'];
@@ -311,37 +311,37 @@
       [89, 90, 86, 92, 82],
       [93, 91, 87, 89, 80]
     ];
-    var r5Chart = svgHeatmap(hmRows, hmCols, hmMat, 'r5-heat', '星期 × 課程領域出席率熱力矩陣');
-    var r5Tbl = '<table><thead><tr><th>學期節點</th><th>平均出席率</th><th>較平時變化</th></tr></thead><tbody>'
+    var r5Chart = svgHeatmap(hmRows, hmCols, hmMat, 'r5-heat', '各星期與課程類別出席率');
+    var r5Tbl = '<table><thead><tr><th>學期時段</th><th>平均出席率</th><th>較平時變化</th></tr></thead><tbody>'
       + '<tr><td>開學適應週（1–2週）</td><td class="tabular">84%</td><td class="tabular">-7%</td></tr>'
       + '<tr><td>平時穩定週</td><td class="tabular">91%</td><td class="tabular">基準</td></tr>'
       + '<tr><td>期中／期末考週</td><td class="tabular">81%</td><td class="tabular">-10%</td></tr>'
       + '<tr><td>連假前後週</td><td class="tabular">85%</td><td class="tabular">-6%</td></tr></tbody></table>';
-    var r5Note = '<strong>計算口徑與解讀：</strong>結合行事曆節點與社團領域建立校園課後行為節律圖譜，作為下學期排課星期與領域配置之實證依據。';
+    var r5Note = '<strong>統計說明：</strong>對照各星期、課程類別與學期重要時段（開學、段考、連假）的出席率差異，作為下學期開班與排課時間的參考。';
 
     return ''
       + '<div class="roster-meta-bar">'
-      + '  <span class="tabular">' + (isDemo ? '目前顯示為跨 18 週模擬研究示範數據（100% 虛構，零真實個資）' : ('統計產生時間：' + esc(data.generatedAt || ''))) + '</span>'
+      + '  <span class="tabular">' + (isDemo ? '目前顯示為跨 18 週模擬示範數據（全數虛構，不含真實個資）' : ('統計更新時間：' + esc(data.generatedAt || ''))) + '</span>'
       + '  <div style="display:flex;gap:8px;flex-wrap:wrap;">'
-      + '    <button type="button" class="btn btn-sm" onclick="window._exportAnalyticsCsv(false)">下載統計原始 CSV</button>'
-      + '    <button type="button" class="btn btn-sm" onclick="window._exportAnalyticsCsv(true)">下載去識別化研究 CSV</button>'
+      + '    <button type="button" class="btn btn-sm" onclick="window._exportAnalyticsCsv(false)">匯出統計明細（CSV）</button>'
+      + '    <button type="button" class="btn btn-sm" onclick="window._exportAnalyticsCsv(true)">匯出匿名統計表（CSV）</button>'
       + '    <button type="button" class="btn btn-primary btn-sm" onclick="window._printAnalytics()">列印 A4 統計摘要</button>'
       + '  </div>'
       + '</div>'
-      + '<p class="section-heading" style="margin-top:8px;">營運與校安實務分析（A1–A4）</p>'
+      + '<p class="section-heading" style="margin-top:8px;">日常點名與校安統計</p>'
       + '<div style="display:flex;flex-direction:column;gap:14px;margin-bottom:24px;">'
-      + moduleCard('A1', '缺席最終去向佔比分析', a1Chart, a1Tbl, a1Note)
-      + moduleCard('A2', '跨單位交接破口熱點排行', a2Chart, a2Tbl, a2Note)
-      + moduleCard('A3', '社團健康度與點名準時率', a3Chart, a3Tbl, a3Note)
-      + moduleCard('A4', '校安黃金尋獲效率與負荷', a4Chart, a4Tbl, a4Note)
+      + moduleCard('A1', '缺席原因與去向統計', a1Chart, a1Tbl, a1Note)
+      + moduleCard('A2', '常見尋獲地點與交接提醒排行', a2Chart, a2Tbl, a2Note)
+      + moduleCard('A3', '各社團出席與點名準時情形', a3Chart, a3Tbl, a3Note)
+      + moduleCard('A4', '協尋處理時間與各日案件量', a4Chart, a4Tbl, a4Note)
       + '</div>'
-      + '<p class="section-heading">研究級教育大數據分析（R1–R5）</p>'
+      + '<p class="section-heading">學期趨勢與學生關懷參考</p>'
       + '<div style="display:flex;flex-direction:column;gap:14px;">'
-      + moduleCard('R1', '家庭支持密度與高關懷早期識別', r1Chart, r1Tbl, r1Note)
-      + moduleCard('R2', '社團與學扶班參與相關性 × 家長教養意象', r2Chart, r2Tbl, r2Note)
-      + moduleCard('R3', '兒童自我管理與獨立轉場跨年級常模', r3Chart, r3Tbl, r3Note)
-      + moduleCard('R4', '學生社團參與動機行為類型分群', r4Chart, r4Tbl, r4Note)
-      + moduleCard('R5', '校園時間節律 × 課程領域行為圖譜', r5Chart, r5Tbl, r5Note)
+      + moduleCard('R1', '需優先關懷與親師聯繫名單', r1Chart, r1Tbl, r1Note)
+      + moduleCard('R2', '社團與學習扶助班參與情形', r2Chart, r2Tbl, r2Note)
+      + moduleCard('R3', '各年段準時進班趨勢', r3Chart, r3Tbl, r3Note)
+      + moduleCard('R4', '學生出席情形分類', r4Chart, r4Tbl, r4Note)
+      + moduleCard('R5', '各星期與課程類別出席情形', r5Chart, r5Tbl, r5Note)
       + '</div>';
   }
 
