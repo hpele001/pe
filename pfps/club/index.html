@@ -3113,7 +3113,9 @@
           : '';
         var bodyHtml = state.dutyTab === 'console' ? buildConsoleHtml()
           : (state.dutyTab === 'analytics' ? (window.ClubAnalytics && state.analyticsData
-              ? ((((state.analyticsData.totalCases || 0) < 5) ? '<div class="alert-box alert-info" style="margin-bottom:12px;">系統目前尚在初期累積階段，待累積數週點名與請假紀錄後，各項趨勢與圖表將更完整。</div>' : '') + window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO))
+              ? ((state.analyticsData.statsStartDate ? '<div class="alert-box alert-info" style="margin-bottom:10px;">統計數據起算日：<strong>' + esc(state.analyticsData.statsStartDate) + '</strong> 起（已自動排除先前測試期紀錄）。</div>' : '')
+                + ((((state.analyticsData.summary && state.analyticsData.summary.totalCases) || 0) < 5) ? '<div class="alert-box alert-info" style="margin-bottom:12px;">系統目前尚在初期累積階段，待累積數週點名與請假紀錄後，各項趨勢與圖表將更完整。</div>' : '')
+                + window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO))
               : buildSkeletonHtml('正在整理統計圖表...', 4))
             : (state.dutyTab === 'history' ? buildHistoryHtml()
               : (state.dutyTab === 'roster' ? buildRosterHtml()
@@ -3379,11 +3381,14 @@
             + '    <button type="button" class="check-pill ' + (c.checkedHomeroom ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedHomeroom:' + (!c.checkedHomeroom) + '})">' + (c.checkedHomeroom ? IC.check : '') + ' 已聯絡班導師</button>'
             + '    <button type="button" class="check-pill ' + (c.checkedAftercare ? 'checked' : '') + '" onclick="window._patchCase(\'' + esc(c.caseId) + '\',{checkedAftercare:' + (!c.checkedAftercare) + '})">' + (c.checkedAftercare ? IC.check : '') + ' 已聯絡安親班</button>');
 
+        var timeSub = c.status === '已結案'
+          ? ('已完成結案' + (c.totalMins ? ('（處理 ' + esc(c.totalMins) + ' 分鐘）') : ''))
+          : ('已回報 ' + esc(c.waitingMins) + ' 分鐘');
         return '<article class="trk-card anim-stagger ' + (c.goingOverdue ? 'trk-overdue' : '') + ' ' + (c.status === '已結案' ? 'trk-closed' : '') + '"' + staggerAttr(idx) + '>'
           + '  <div class="trk-head">'
           + '    <button type="button" class="trk-student-btn" onclick="window._openTrajectory(\'' + esc(c.className) + '\',\'' + esc(c.name) + '\')">'
           + '      <div class="trk-name">' + esc(c.className) + ' ' + esc(c.name) + (c.seat ? ' <span style="font-size:13px;font-weight:500;color:var(--color-text-secondary);">(' + esc(c.seat) + '號)</span>' : '') + extTag + '</div>'
-          + '      <div class="trk-sub tabular">' + esc(c.clubName) + '｜已等待 ' + esc(c.waitingMins) + ' 分鐘</div>'
+          + '      <div class="trk-sub tabular">' + esc(c.clubName) + '｜' + timeSub + '</div>'
           + '    </button>' + stBadge
           + '  </div>'
           + buildStageRailHtml(c.status)
