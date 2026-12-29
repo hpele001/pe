@@ -573,6 +573,14 @@
         <!-- 關鍵字搜尋與器材/目的篩選（即時篩選） -->
         <div class="flex flex-wrap gap-3 items-center justify-between">
           <div class="flex flex-wrap gap-2 items-center">
+            <button
+              type="button"
+              @click="toggleHomeBodyweight"
+              :class="['px-3.5 py-2 rounded-2xl text-xs font-black transition btn-press border flex items-center gap-1.5', homeBodyweightOnly ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:border-emerald-300']"
+            >
+              <span>居家徒手精選</span>
+              <span v-if="homeBodyweightOnly" class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full">開啟中</span>
+            </button>
             <select v-model="exerciseGoalFilter" @change="resetExerciseLimit" class="px-3.5 py-2 rounded-2xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 font-medium">
               <option value="">所有訓練目的</option>
               <option v-for="g in defaultGoals" :key="g" :value="g">{{ g }}</option>
@@ -1677,6 +1685,7 @@ const app = createApp({
     const exerciseGoalFilter = ref("");
     const exerciseEquipFilter = ref("");
     const exerciseSearchQuery = ref("");
+    const homeBodyweightOnly = ref(false);
     const exerciseDisplayLimit = ref(36);
 
     // 系統分類與選項（登入後會自動與後端 Config 同步）
@@ -1853,14 +1862,29 @@ const app = createApp({
       });
     });
 
+    const HOME_ALLOWED_EQUIP = new Set(["徒手", "墊子", "牆面", "毛巾"]);
+
+    function isHomeFriendlyExercise(ex) {
+      const eq = Array.isArray(ex.equipment) ? ex.equipment : [];
+      if (eq.length === 0) return true;
+      return eq.every(item => HOME_ALLOWED_EQUIP.has(item));
+    }
+
+    function toggleHomeBodyweight() {
+      homeBodyweightOnly.value = !homeBodyweightOnly.value;
+      resetExerciseLimit();
+    }
+
     const filteredExercises = computed(() => {
       const cat = exerciseCategoryFilter.value;
       const goal = exerciseGoalFilter.value;
       const eq = exerciseEquipFilter.value;
+      const homeOnly = homeBodyweightOnly.value;
       const kw = exerciseSearchQuery.value.trim().toLowerCase();
 
       return exercises.value.filter(ex => {
         if (ex.status === "archived") return false;
+        if (homeOnly && !isHomeFriendlyExercise(ex)) return false;
         if (cat && ex.category !== cat) return false;
         if (goal) {
           const hasGoal = (ex.training_goals || []).includes(goal) || (ex.custom_training_goals || "").includes(goal);
@@ -2922,6 +2946,7 @@ const app = createApp({
       workouts, weeklyPlans, activeWeeklyPlan, adminCoaches, activityLogs,
       sourceStatusFilter, sourceSearchQuery, onSourceFilterChange,
       exerciseCategoryFilter, exerciseGoalFilter, exerciseEquipFilter, exerciseSearchQuery,
+      homeBodyweightOnly, toggleHomeBodyweight,
       resetExerciseLimit, loadMoreExercises,
       exerciseCategories, defaultGoals, defaultEquipments,
       modals, isSubmittingSource, isSavingExercise, isSavingWorkout, isSavingCoach, isWorkingAction,
