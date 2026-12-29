@@ -41,6 +41,20 @@
   <style>
     [v-cloak] { display: none; }
     html.font-lg { font-size: 18px; }
+    html, body {
+      touch-action: manipulation;
+      overscroll-behavior-y: contain;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, a, input, select, textarea, [role="button"] {
+      touch-action: manipulation;
+    }
+    @media (max-width: 767px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
     
     /* 蘋果風格平滑滾動條 */
     .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -221,17 +235,29 @@
           </div>
         </div>
       </div>
-
-      <!-- 手機版底部導覽切換列 -->
-      <div class="lg:hidden bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 py-2 flex justify-around text-xs">
-        <button v-if="!isParent" @click="navigate('home')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'home' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">首頁</button>
-        <button @click="navigate('sources')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'sources' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">素材</button>
-        <button @click="navigate('exercises')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'exercises' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">動作</button>
-        <button v-if="!isParent" @click="navigate('workouts')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'workouts' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">課表</button>
-        <button v-if="!isParent" @click="navigate('weekly')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'weekly' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">週規劃</button>
-        <button v-if="currentCoach && currentCoach.role === 'admin'" @click="navigate('admin')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'admin' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">管理</button>
-      </div>
     </header>
+
+    <!-- 真・手機版單手底部固定導覽列（大拇指直達，含 iOS 底部安全區） -->
+    <nav v-if="currentCoach" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.35rem)] flex justify-around items-center shadow-2xl">
+      <button type="button" v-if="!isParent" @click="navigate('home')" :class="['flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition btn-press min-h-[46px]', currentTab === 'home' ? 'text-blue-400 bg-slate-800/90' : 'text-slate-400']">
+        <span>首頁</span>
+      </button>
+      <button type="button" @click="navigate('sources')" :class="['flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition btn-press min-h-[46px]', currentTab === 'sources' ? 'text-blue-400 bg-slate-800/90' : 'text-slate-400']">
+        <span>素材庫</span>
+      </button>
+      <button type="button" @click="navigate('exercises')" :class="['flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition btn-press min-h-[46px]', currentTab === 'exercises' ? 'text-blue-400 bg-slate-800/90' : 'text-slate-400']">
+        <span>動作庫</span>
+      </button>
+      <button type="button" v-if="!isParent" @click="navigate('workouts')" :class="['flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition btn-press min-h-[46px]', currentTab === 'workouts' ? 'text-blue-400 bg-slate-800/90' : 'text-slate-400']">
+        <span>課表庫</span>
+      </button>
+      <button type="button" v-if="!isParent" @click="navigate('weekly')" :class="['flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition btn-press min-h-[46px]', currentTab === 'weekly' ? 'text-blue-400 bg-slate-800/90' : 'text-slate-400']">
+        <span>週規劃</span>
+      </button>
+      <button type="button" v-if="currentCoach && currentCoach.role === 'admin'" @click="navigate('admin')" :class="['flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition btn-press min-h-[46px]', currentTab === 'admin' ? 'text-blue-400 bg-slate-800/90' : 'text-slate-400']">
+        <span>管理</span>
+      </button>
+    </nav>
 
     <!-- ==================== 2. 極簡精美登入頁 (Login View) ==================== -->
     <main v-if="!currentCoach" class="flex-1 flex items-center justify-center p-4">
@@ -292,7 +318,7 @@
     </main>
 
     <!-- ==================== 3. 主內容區 (Main Views) ==================== -->
-    <main v-if="currentCoach" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <main v-if="currentCoach" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-8">
 
       <!-- ----------------- 3.1 首頁工作台 (Dashboard View) ----------------- -->
       <section v-if="currentTab === 'home'" class="space-y-6">
@@ -517,6 +543,33 @@
                 </span>
               </div>
               <h3 class="font-black text-slate-900 text-base mt-3">{{ src.source_title }}</h3>
+
+              <!-- 素材影像預覽輔助區（YouTube 縮圖 / IG Reels 封片 / 動作示範檢索） -->
+              <a
+                :href="getMediaInfo(src, true).link"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-3 block relative rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-900 group"
+              >
+                <img
+                  v-if="getMediaInfo(src, true).thumb"
+                  :src="getMediaInfo(src, true).thumb"
+                  :alt="src.source_title"
+                  @error="onImgError(src.source_url)"
+                  class="w-full h-36 object-cover group-hover:scale-[1.02] transition"
+                  loading="lazy"
+                >
+                <div v-else class="w-full h-28 bg-gradient-to-br from-slate-800 via-blue-900 to-indigo-900 flex flex-col items-center justify-center text-white px-4 text-center">
+                  <div class="w-10 h-10 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center mb-1.5 border border-white/25">
+                    <svg class="w-5 h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  </div>
+                  <span class="text-xs font-black tracking-wide">{{ getMediaInfo(src, true).badge }}</span>
+                </div>
+                <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-slate-900/85 text-white text-[10px] font-black backdrop-blur-sm">
+                  {{ src.source_url ? '開啟示範影片 ↗' : '搜尋示範影片 ↗' }}
+                </span>
+              </a>
+
               <p v-if="src.coach_notes" class="text-xs text-slate-600 mt-2 bg-slate-50 p-3 rounded-2xl border border-slate-100 leading-relaxed">
                 <span class="font-bold text-slate-700">教練筆記：</span>{{ src.coach_notes }}
               </p>
@@ -627,14 +680,32 @@
               <h3 class="font-black text-slate-900 text-base mt-3">{{ ex.name_zh }}</h3>
               <div v-if="ex.name_en" class="text-xs font-mono text-slate-400">{{ ex.name_en }}</div>
 
-              <!-- 動作示範動圖 (支援點擊放大與破圖降級) -->
-              <div v-if="canShowThumb(ex.source_url)" class="mt-3 flex items-center gap-3 p-2.5 bg-slate-50 rounded-2xl border border-slate-100/80">
-                <img :src="ex.source_url" :alt="ex.name_zh" @error="onImgError(ex.source_url)" @click="openImagePreview(ex.source_url, ex.name_zh)" class="w-16 h-16 rounded-xl object-cover bg-white shadow-inner border border-slate-200/80 shrink-0 cursor-zoom-in" loading="lazy">
-                <div class="text-[11px] text-slate-500 leading-tight">
-                  <span class="font-bold text-slate-700 block">動作示範動圖</span>
-                  <button type="button" @click="openImagePreview(ex.source_url, ex.name_zh)" class="text-blue-600 hover:underline font-bold text-xs inline-flex items-center gap-0.5 mt-1">
+              <!-- 動作影像輔助區（100% 覆蓋：GIF 循環動圖 / YouTube 影片縮圖 / 動作姿態圖解＋影片示範） -->
+              <div v-if="getMediaInfo(ex).type === 'gif'" class="mt-3 flex items-center gap-3 p-2.5 bg-slate-50 rounded-2xl border border-slate-200/70">
+                <img :src="getMediaInfo(ex).thumb" :alt="ex.name_zh" @error="onImgError(ex.source_url)" @click="openImagePreview(ex.source_url, ex.name_zh)" class="w-20 h-20 rounded-xl object-cover bg-white shadow-inner border border-slate-200/80 shrink-0 cursor-zoom-in" loading="lazy">
+                <div class="text-xs text-slate-500 leading-tight min-w-0">
+                  <span class="font-black text-slate-800 block">循環示範動圖</span>
+                  <button type="button" @click="openImagePreview(ex.source_url, ex.name_zh)" class="text-blue-600 hover:underline font-bold text-xs inline-flex items-center gap-0.5 mt-1.5 py-1">
                     點擊放大檢視
                   </button>
+                </div>
+              </div>
+              <a v-else-if="getMediaInfo(ex).type === 'youtube'" :href="getMediaInfo(ex).link" target="_blank" rel="noopener noreferrer" class="mt-3 block relative rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-900">
+                <img :src="getMediaInfo(ex).thumb" :alt="ex.name_zh" class="w-full h-32 object-cover" loading="lazy">
+                <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-slate-900/85 text-white text-[10px] font-black">播放影片 ↗</span>
+              </a>
+              <div v-else class="mt-3 flex items-center gap-3 p-2.5 bg-blue-50/60 rounded-2xl border border-blue-100">
+                <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
+                  <svg v-if="getMediaInfo(ex).iconKind === 'sprint' || getMediaInfo(ex).iconKind === 'run'" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="15" cy="5" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 17l4-3 2 2 4-5m-6-2l3-1 3 3"/></svg>
+                  <svg v-else-if="getMediaInfo(ex).iconKind === 'jump'" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 14l4-4 4 4m-4-4v9"/></svg>
+                  <svg v-else-if="getMediaInfo(ex).iconKind === 'agility'" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 17l5-5 4 4 7-9M16 7h4v4"/></svg>
+                  <svg v-else class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="6" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 12h12M9 19l3-7 3 7"/></svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-black text-slate-800">{{ ex.category }}・動作影像輔助</div>
+                  <a :href="getMediaInfo(ex).link" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 mt-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-black btn-press">
+                    <span>觀看示範影片 ↗</span>
+                  </a>
                 </div>
               </div>
 
@@ -938,16 +1009,18 @@
       </div>
     </div>
 
-    <!-- Modal 2: AI 分析結果微調與動作卡入庫確認彈窗 (支援 In-Place 即時修改與進階編輯) -->
-    <div v-if="modals.aiResult" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto custom-scrollbar modal-enter">
-        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-          <div>
-            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">AI 智能提煉結果（可直接在下方編輯微調）</span>
-            <h3 class="font-black text-xl text-slate-900">{{ currentSourceAiResult.source_title }}</h3>
+    <!-- Modal 2: AI 分析結果微調與動作卡入庫確認彈窗 (手機三段固定防誤退) -->
+    <div v-if="modals.aiResult" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
+      <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full h-[92dvh] sm:h-auto sm:max-h-[90vh] shadow-2xl flex flex-col overflow-hidden modal-enter">
+        <div class="shrink-0 flex justify-between items-center px-5 sm:px-7 py-4 border-b border-slate-100 bg-white">
+          <div class="min-w-0 pr-2">
+            <span class="text-xs font-bold text-blue-600">AI 整理結果（可直接微調）</span>
+            <h3 class="font-black text-lg sm:text-xl text-slate-900 truncate">{{ currentSourceAiResult.source_title }}</h3>
           </div>
-          <button @click="modals.aiResult = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+          <button type="button" @click="modals.aiResult = false" class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-2xl font-bold shrink-0">&times;</button>
         </div>
+
+        <div class="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-7 py-4 space-y-4 custom-scrollbar">
 
         <!-- 降級模式透明提醒 -->
         <div v-if="currentSourceAiResult.is_fallback" class="p-3.5 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 font-bold">
@@ -1007,31 +1080,32 @@
             </div>
 
             <!-- 按鈕組：進階完整編輯 ＋ 確認存入動作卡 -->
-            <div class="pt-2 flex justify-between items-center">
-              <button @click="editAiDraftAdvanced(exDraft)" class="px-3 py-1.5 text-blue-600 hover:bg-blue-50 border border-blue-200 rounded-xl font-bold btn-press">
+            <div class="pt-2 flex justify-between items-center gap-2">
+              <button type="button" @click="editAiDraftAdvanced(exDraft)" class="px-3.5 py-2 text-blue-600 hover:bg-blue-50 border border-blue-200 rounded-xl font-bold btn-press">
                 進階完整編輯...
               </button>
-              <button @click="saveDraftToExerciseCard(exDraft, currentSourceAiResult.id)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl shadow-md btn-press flex items-center space-x-1">
-                <span>+ 確認存入正式動作庫</span>
+              <button type="button" @click="saveDraftToExerciseCard(exDraft, currentSourceAiResult.id)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl shadow-md btn-press flex items-center space-x-1">
+                <span>+ 確認存入動作庫</span>
               </button>
             </div>
           </div>
         </div>
+        </div>
       </div>
     </div>
 
-    <!-- Modal 7: 動作庫全欄位旗艦編輯彈窗 (新增與編輯通用) -->
-    <div v-if="modals.exerciseEditor" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-4 my-6 max-h-[92vh] overflow-y-auto custom-scrollbar modal-enter">
-        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+    <!-- Modal 7: 動作庫全欄位進階編輯彈窗 (手機三段固定防誤退，底部儲存永不跑掉) -->
+    <div v-if="modals.exerciseEditor" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
+      <form @submit.prevent="saveExercise" class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full h-[94dvh] sm:h-auto sm:max-h-[92vh] shadow-2xl flex flex-col overflow-hidden modal-enter">
+        <div class="shrink-0 flex justify-between items-center px-5 sm:px-7 py-4 border-b border-slate-100 bg-white">
           <div>
-            <h3 class="font-black text-xl text-slate-900">{{ exerciseFormData.id ? '編輯動作卡' : '新增動作卡' }}</h3>
-            <p class="text-xs text-slate-500 mt-0.5">完善動作庫參數 · 中文為主 · 實戰器材標籤快捷點選</p>
+            <h3 class="font-black text-lg sm:text-xl text-slate-900">{{ exerciseFormData.id ? '編輯動作卡' : '新增動作卡' }}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">中文為主 · 器材與訓練目的快捷點選</p>
           </div>
-          <button @click="closeExerciseEditor" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+          <button type="button" @click="closeExerciseEditor" class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-2xl font-bold shrink-0">&times;</button>
         </div>
 
-        <form @submit.prevent="saveExercise" class="space-y-4 text-xs">
+        <div class="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-7 py-4 space-y-4 text-xs custom-scrollbar">
           <!-- 名稱與分類 -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
@@ -1107,16 +1181,16 @@
               <input type="text" v-model="exerciseFormData.source_time_marker" placeholder="例如：00:15 - 00:30" class="w-full p-2.5 border rounded-2xl">
             </div>
           </div>
+        </div>
 
-          <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2.5">
-            <button type="button" @click="closeExerciseEditor" class="px-5 py-2.5 border rounded-2xl text-slate-600 font-bold hover:bg-slate-50 btn-press">取消</button>
-            <button type="submit" :disabled="isSavingExercise" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl shadow-md btn-press flex items-center space-x-1.5">
-              <span v-if="!isSavingExercise">儲存動作卡</span>
-              <span v-else class="pulse-glow">儲存中...</span>
-            </button>
-          </div>
-        </form>
-      </div>
+        <div class="shrink-0 px-5 sm:px-7 py-3.5 pb-[calc(env(safe-area-inset-bottom)+0.9rem)] border-t border-slate-100 bg-white flex justify-end space-x-2.5 text-xs">
+          <button type="button" @click="closeExerciseEditor" class="px-5 py-3 border rounded-2xl text-slate-600 font-bold hover:bg-slate-50 btn-press">取消</button>
+          <button type="submit" :disabled="isSavingExercise" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl shadow-md btn-press flex items-center space-x-1.5 disabled:opacity-50">
+            <span v-if="!isSavingExercise">儲存動作卡</span>
+            <span v-else class="pulse-glow">儲存中...</span>
+          </button>
+        </div>
+      </form>
     </div>
 
     <!-- Modal 3: 課表文字匯出彈窗 (純淨無 Emoji 結構化排版) -->
@@ -1166,16 +1240,18 @@
       </div>
     </div>
 
-    <!-- Modal 4: 排課器編輯彈窗 (Workout Editor - 支援動作上下移動與操作方式快速點選) -->
-    <div v-if="modals.workoutEditor" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl space-y-5 my-6 max-h-[92vh] overflow-y-auto custom-scrollbar modal-enter">
-        <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
+    <!-- Modal 4: 排課器編輯彈窗 (手機三段固定防誤退) -->
+    <div v-if="modals.workoutEditor" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
+      <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-3xl w-full h-[94dvh] sm:h-auto sm:max-h-[92vh] shadow-2xl flex flex-col overflow-hidden modal-enter">
+        <div class="shrink-0 flex justify-between items-center px-5 sm:px-7 py-4 border-b border-slate-100 bg-white">
           <div>
-            <h3 class="font-black text-xl text-slate-900">{{ workoutForm.id ? '編輯單堂課表' : '新建單堂訓練課表' }}</h3>
-            <p class="text-xs text-slate-500 mt-1">預設 40 分鐘 · 固定暖身、主訓練、收操三段 · 支援動作順序上下微調</p>
+            <h3 class="font-black text-lg sm:text-xl text-slate-900">{{ workoutForm.id ? '編輯單堂課表' : '新建單堂訓練課表' }}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">暖身、主訓練、收操三段 · 支援上下調整順序</p>
           </div>
-          <button @click="closeWorkoutEditor" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+          <button type="button" @click="closeWorkoutEditor" class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-2xl font-bold shrink-0">&times;</button>
         </div>
+
+        <div class="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-7 py-4 space-y-5 custom-scrollbar">
 
         <!-- 課表基礎資訊 -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
@@ -1304,9 +1380,11 @@
           </div>
         </div>
 
-        <div class="pt-4 border-t border-slate-100 flex justify-end space-x-2.5">
-          <button @click="closeWorkoutEditor" class="px-5 py-2.5 border rounded-2xl font-bold text-xs text-slate-600 hover:bg-slate-50 btn-press">取消</button>
-          <button @click="saveWorkout" :disabled="isSavingWorkout" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs shadow-md btn-press disabled:opacity-50">
+        </div>
+
+        <div class="shrink-0 px-5 sm:px-7 py-3.5 pb-[calc(env(safe-area-inset-bottom)+0.9rem)] border-t border-slate-100 bg-white flex justify-end space-x-2.5">
+          <button type="button" @click="closeWorkoutEditor" class="px-5 py-3 border rounded-2xl font-bold text-xs text-slate-600 hover:bg-slate-50 btn-press">取消</button>
+          <button type="button" @click="saveWorkout" :disabled="isSavingWorkout" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs shadow-md btn-press disabled:opacity-50">
             {{ isSavingWorkout ? '儲存中...' : '儲存課表' }}
           </button>
         </div>
@@ -1655,8 +1733,16 @@
           <button @click="modals.exerciseViewer = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
         </div>
 
-        <div v-if="canShowThumb(viewingExercise.source_url)" class="text-center bg-slate-50 p-3 rounded-2xl border border-slate-100">
-          <img :src="viewingExercise.source_url" :alt="viewingExercise.name_zh" class="max-h-56 mx-auto rounded-xl object-contain bg-white">
+        <div v-if="getMediaInfo(viewingExercise).type === 'gif'" class="text-center bg-slate-50 p-3 rounded-2xl border border-slate-100">
+          <img :src="getMediaInfo(viewingExercise).thumb" :alt="viewingExercise.name_zh" class="max-h-56 mx-auto rounded-xl object-contain bg-white">
+        </div>
+        <a v-else-if="getMediaInfo(viewingExercise).type === 'youtube'" :href="getMediaInfo(viewingExercise).link" target="_blank" rel="noopener noreferrer" class="block relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
+          <img :src="getMediaInfo(viewingExercise).thumb" :alt="viewingExercise.name_zh" class="w-full h-44 object-cover">
+          <span class="absolute bottom-2 right-2 px-3 py-1 rounded-full bg-slate-900/85 text-white text-xs font-black">播放影片 ↗</span>
+        </a>
+        <div v-else class="p-4 bg-blue-50 rounded-2xl border border-blue-100 flex items-center justify-between gap-3">
+          <div class="text-xs font-black text-blue-900">開啟動作示範影片參考</div>
+          <a :href="getMediaInfo(viewingExercise).link" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-black shrink-0 btn-press">觀看影片 ↗</a>
         </div>
 
         <div class="space-y-2.5 text-sm text-slate-700">
@@ -1686,7 +1772,7 @@
  * 支援 GitHub Pages 秒開 PWA (跨網域直連 GAS) 與 GAS 原生內嵌雙模式
  */
 
-const { createApp, ref, reactive, computed, onMounted, onUnmounted } = Vue;
+const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted } = Vue;
 
 // 正式版 GAS 服務網址（原地更新部署，長效不變）
 const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwlDE1QW1FKve_OE1BHJ4XWAnd9rVCQrSDqrG7OWfft1PNHQDV5HE9-SQaiHC_Mw8BoBg/exec";
@@ -1864,7 +1950,52 @@ const app = createApp({
 
     function canShowThumb(url) {
       if (!url || brokenImages[url]) return false;
-      return url.includes(".gif") || url.includes(".jpg") || url.includes(".png") || url.includes(".webp");
+      return url.includes(".gif") || url.includes(".jpg") || url.includes(".jpeg") || url.includes(".png") || url.includes(".webp");
+    }
+
+    function getYoutubeId(url) {
+      if (!url) return "";
+      const s = String(url);
+      const m = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : "";
+    }
+
+    function hasDirectVisual(ex) {
+      if (!ex || !ex.source_url) return false;
+      return canShowThumb(ex.source_url) || Boolean(getYoutubeId(ex.source_url));
+    }
+
+    // 統一影像輔助解析（動作卡與素材卡共用：GIF / YouTube縮圖 / IG影音卡 / 田徑姿態圖解+示範影片）
+    function getMediaInfo(item, isSource = false) {
+      const url = String((item && item.source_url) || "").trim();
+      if (canShowThumb(url)) {
+        return { type: "gif", thumb: url, link: url, badge: "循環示範動圖" };
+      }
+      const ytId = getYoutubeId(url);
+      if (ytId) {
+        return {
+          type: "youtube",
+          thumb: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+          link: url,
+          badge: "YouTube 影片"
+        };
+      }
+      if (url && (url.includes("instagram.com") || url.includes("tiktok.com"))) {
+        const pf = url.includes("instagram.com") ? "Instagram Reels" : "TikTok 短影音";
+        return { type: "social", thumb: "", link: url, badge: pf };
+      }
+      const queryName = isSource
+        ? (item.source_title || item.coach_notes || "田徑體能訓練")
+        : `${item.name_zh || ""} ${item.name_en || ""} 教學示範`.trim();
+      const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryName)}`;
+      const cat = String((item && item.category) || "");
+      let iconKind = "run";
+      if (cat.includes("速度") || cat.includes("加速")) iconKind = "sprint";
+      else if (cat.includes("跳躍") || cat.includes("爆發")) iconKind = "jump";
+      else if (cat.includes("敏捷") || cat.includes("協調")) iconKind = "agility";
+      else if (cat.includes("肌力") || cat.includes("核心")) iconKind = "core";
+      else if (cat.includes("暖身") || cat.includes("收操") || cat.includes("恢復")) iconKind = "stretch";
+      return { type: "guide", thumb: "", link: url || searchUrl, iconKind, badge: "動作圖解與影片" };
     }
 
     function openImagePreview(url, title) {
@@ -1938,9 +2069,12 @@ const app = createApp({
       const homeOnly = homeBodyweightOnly.value;
       const kw = exerciseSearchQuery.value.trim().toLowerCase();
 
-      return exercises.value.filter(ex => {
+      const list = exercises.value.filter(ex => {
         if (ex.status === "archived") return false;
-        if (homeOnly && !isHomeFriendlyExercise(ex)) return false;
+        if (homeOnly) {
+          // 居家徒手精選：必須免器材且具備真實動作示範影像（GIF 或 YouTube）
+          if (!isHomeFriendlyExercise(ex) || !hasDirectVisual(ex)) return false;
+        }
         if (cat && ex.category !== cat) return false;
         if (goal) {
           const hasGoal = (ex.training_goals || []).includes(goal) || (ex.custom_training_goals || "").includes(goal);
@@ -1956,6 +2090,9 @@ const app = createApp({
         }
         return true;
       });
+
+      // 有真實示範動圖或影片縮圖的動作優先呈現，避免最前面全出現無圖卡
+      return list.slice().sort((a, b) => (hasDirectVisual(b) ? 1 : 0) - (hasDirectVisual(a) ? 1 : 0));
     });
 
     const visibleExercises = computed(() => filteredExercises.value.slice(0, exerciseDisplayLimit.value));
@@ -2991,18 +3128,62 @@ const app = createApp({
       return String(dStr).slice(0, 10);
     }
 
+    // ==================== 手機彈窗鎖定捲動 & 返回鍵安全攔截 ====================
+    const anyModalOpen = computed(() => Object.values(modals).some(Boolean));
+    let modalHistoryPushed = false;
+
+    watch(anyModalOpen, (isOpen) => {
+      document.body.style.overflow = isOpen ? "hidden" : "";
+      if (isOpen && !modalHistoryPushed) {
+        try {
+          history.pushState({ cfModal: true }, "");
+          modalHistoryPushed = true;
+        } catch (e) {}
+      } else if (!isOpen && modalHistoryPushed) {
+        modalHistoryPushed = false;
+      }
+    });
+
+    function handleMobileBackButton() {
+      if (!anyModalOpen.value) return;
+      modalHistoryPushed = false;
+      // 依優先層級關閉最上層彈窗（編輯器保有未儲存防誤退保護）
+      if (modals.imagePreview) { modals.imagePreview = false; return; }
+      if (modals.exercisePicker) { modals.exercisePicker = false; return; }
+      if (modals.customItem) { modals.customItem = false; return; }
+      if (modals.exerciseEditor) {
+        closeExerciseEditor();
+        if (modals.exerciseEditor) {
+          try { history.pushState({ cfModal: true }, ""); modalHistoryPushed = true; } catch (e) {}
+        }
+        return;
+      }
+      if (modals.workoutEditor) {
+        closeWorkoutEditor();
+        if (modals.workoutEditor) {
+          try { history.pushState({ cfModal: true }, ""); modalHistoryPushed = true; } catch (e) {}
+        }
+        return;
+      }
+      if (modals.fieldMode) { closeFieldMode(); return; }
+      Object.keys(modals).forEach(k => { modals[k] = false; });
+    }
+
     // ==================== 生命週期 ====================
     onMounted(() => {
       applyFontPreference();
       checkExistingSession();
       window.addEventListener("click", resetIdleTimer);
       window.addEventListener("keydown", resetIdleTimer);
+      window.addEventListener("popstate", handleMobileBackButton);
     });
 
     onUnmounted(() => {
       stopRestTimer();
+      document.body.style.overflow = "";
       window.removeEventListener("click", resetIdleTimer);
       window.removeEventListener("keydown", resetIdleTimer);
+      window.removeEventListener("popstate", handleMobileBackButton);
     });
 
     return {
@@ -3027,6 +3208,7 @@ const app = createApp({
       fieldWorkout, fieldDoneMap, fieldProgress, timerSeconds, timerTotal, timerRunning,
       openFieldMode, toggleFieldItemDone, fieldItemsBySection, startRestTimer, stopRestTimer, resetRestTimer, closeFieldMode,
       previewImageUrl, previewImageTitle, openImagePreview, onImgError, canShowThumb,
+      getMediaInfo, hasDirectVisual,
       navigate, formatDate, getStatusLabel, isBodyweight, loadAllData,
       openNewSourceModal, submitNewSource, triggerAIProcess, saveDraftToExerciseCard, editAiDraftAdvanced,
       archiveSource, deleteSource,
