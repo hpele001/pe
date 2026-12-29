@@ -3097,10 +3097,10 @@
         var tabsHtml = ''
           + '<div class="tabs">'
           + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'console' ? 'active' : '') + '" onclick="window._setDutyTab(\'console\')">' + IC.shield + ' 追蹤中控台</button>'
-          + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'analytics' ? 'active' : '') + '" onclick="window._setDutyTab(\'analytics\')">' + IC.barChart + ' 數據分析</button>'
           + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'history' ? 'active' : '') + '" onclick="window._setDutyTab(\'history\')">' + IC.list + ' 歷史紀錄查詢</button>'
           + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'roster' ? 'active' : '') + '" onclick="window._setDutyTab(\'roster\')">' + IC.folder + ' 完整名冊</button>'
           + (isAdmin ? '<button type="button" class="tab-btn ' + (state.dutyTab === 'admin' ? 'active' : '') + '" onclick="window._setDutyTab(\'admin\')">' + IC.settings + ' 系統管理</button>' : '')
+          + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'analytics' ? 'active' : '') + '" onclick="window._setDutyTab(\'analytics\')">' + IC.barChart + ' 數據分析</button>'
           + '</div>';
         var reviewBanner = (isAdmin && state.reviewData && state.reviewData.isDue)
           ? '<div class="review-banner anim-surface"><span>距離上次系統健檢（' + esc(state.reviewData.lastDate) + '）已滿 ' + esc(state.reviewData.daysSince) + ' 天，建議執行季度滾動檢視。</span><button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往季度健檢</button></div>'
