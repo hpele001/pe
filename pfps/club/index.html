@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/pe/pfps/club/apple-touch-icon.png">
   <title>課後社團點名與動態追蹤系統</title>
   <script src="config.js"></script>
-  <script src="analytics.js"></script>
+  <script src="analytics.js?v=20261229-3"></script>
   <style>
     /* =====================================================================
        1. 雙層色彩 Token（Primitive 原語層 → Semantic 語意層，sRGB 回退＋OKLCH）
@@ -1746,6 +1746,12 @@
             return {
               studentId: st.studentId, className: st.className, seat: st.seat, name: st.name,
               isLeave: Boolean(lv), leaveReason: lv ? lv.reason : '',
+              futureLeaves: db.leaves.filter(function (l) {
+                return l.studentId === sid && (l.endDate || l.startDate) > t && (!l.clubId || l.clubId === club.clubId);
+              }).map(function (l) {
+                var md = l.startDate.slice(5).replace(/^0/, '').replace('-0', '/').replace('-', '/');
+                return { leaveId: l.leaveId, startDate: l.startDate, endDate: l.endDate || l.startDate, dateLabel: md, reason: l.reason, source: l.source || '', canCancel: l.clubId === club.clubId };
+              }),
               caseId: tr ? tr.caseId : '', caseStatus: tr ? tr.status : '',
               closingReason: tr ? tr.closingReason : '',
               isAbsent: Boolean(tr && tr.status !== '已結案'),
@@ -1753,13 +1759,30 @@
               guidanceTip: tip
             };
           });
+          var demoUpcoming = [
+            { dateStr: addDaysIso(t, 7), weekday: db.weekday, label: '下週' + db.weekday + ' ' + addDaysIso(t, 7).slice(5).replace(/^0/, '').replace('-0', '/').replace('-', '/') },
+            { dateStr: addDaysIso(t, 14), weekday: db.weekday, label: '週' + db.weekday + ' ' + addDaysIso(t, 14).slice(5).replace(/^0/, '').replace('-0', '/').replace('-', '/') }
+          ];
           return {
             ok: true, dateStr: t, weekday: db.weekday, teacherName: state.user ? state.user.name : '陳老師',
             leavePhone: CFG.LEAVE_PHONE, clubs: [club], activeClub: club,
+            upcomingDates: demoUpcoming,
             suspended: { suspended: suspended, reason: suspended ? '停課日' : '' },
             attendanceStatus: att ? att.status : '未點名', lastSubmittedAt: att ? att.lastAt : '',
             roster: roster
           };
+        }
+        if (action === 'registerClubFutureLeave') {
+          db.leaves.unshift({
+            leaveId: 'LV-DEMO-' + (Date.now() % 100000), startDate: p.dateStr, endDate: p.dateStr,
+            clubId: p.clubId || '', studentId: p.studentId, className: p.className, seat: p.seat, name: p.name,
+            reason: p.reason || '事假', source: '社團老師預約', by: state.user ? state.user.name : '陳老師'
+          });
+          return { ok: true };
+        }
+        if (action === 'cancelClubFutureLeave' || action === 'cancelTempLeave') {
+          db.leaves = db.leaves.filter(function (l) { return l.leaveId !== p.leaveId; });
+          return { ok: true };
         }
         if (action === 'submitClubAttendance') {
           var list = p.absentStudents || [];
@@ -1925,7 +1948,13 @@
             adminNotice: db.adminNotice || { title: '', content: '', contact: '', introUrl: '', enrollUrl: '' },
             dutyStaffToday: db.dutyOverride ? db.dutyOverride.split(/[、,，\s]+/).filter(Boolean) : ['鄧示範', '王總負'],
             dutyOverrideActive: !!db.dutyOverride,
-            clubCards: clubCards, cases: cases, leaves: db.leaves.slice(), closingReasons: CLOSING_REASONS
+            clubCards: clubCards, cases: cases,
+            leaves: db.leaves.filter(function (l) { return t >= l.startDate && t <= (l.endDate || l.startDate); }),
+            upcomingLeaves: db.leaves.filter(function (l) { return l.startDate > t; }).map(function (l) {
+              var cl = db.clubs.find(function (c) { return c.clubId === l.clubId; });
+              return Object.assign({}, l, { weekday: db.weekday, clubName: cl ? cl.name : '當日全部社團' });
+            }),
+            closingReasons: CLOSING_REASONS
           };
         }
         if (action === 'searchStudentsForLeave') {
@@ -1996,7 +2025,14 @@
           else if (p.name === '周小庭') sType = '高關懷家庭支持關注型';
           var strat = db.strategies.find(function (x) { return x.type === sType; }) || db.strategies[0];
           return {
-            ok: true, student: st, weekly: weekly, timeline: timeline, unitCounts: uc,
+            ok: true,
+            student: st,
+            weekly: weekly,
+            upcomingLeaves: db.leaves.filter(function (l) { return l.studentId === st.studentId && (l.endDate || l.startDate) > t; }).map(function (l) {
+              var cl = db.clubs.find(function (c) { return c.clubId === l.clubId; });
+              return { leaveId: l.leaveId, startDate: l.startDate, endDate: l.endDate || l.startDate, clubName: cl ? cl.name : '當日全部社團', reason: l.reason };
+            }),
+            timeline: timeline, unitCounts: uc,
             guidance: { statusType: sType, caution: strat.caution, teachingStrategy: strat.teachingStrategy, counselingMechanism: strat.counselingMechanism }
           };
         }
@@ -3164,11 +3200,27 @@
         if (tab === 'history' && !state.historyLoaded) window._searchHistory();
         if (tab === 'roster' && !state.rosterData) loadRosterDirectory();
       };
-      function loadAnalytics() {
-        callApi('getAnalyticsData', {}).then(function (r) {
-          if (r && r.ok) { state.analyticsData = r; if (state.dutyTab === 'analytics') renderStaff(); }
+      function loadAnalytics(termName) {
+        var req = termName ? { termName: termName } : (state.analyticsTerm ? { termName: state.analyticsTerm } : {});
+        callApi('getAnalyticsData', req).then(function (r) {
+          if (r && r.ok) {
+            state.analyticsData = r;
+            if (r.selectedTerm) state.analyticsTerm = r.selectedTerm;
+            if (state.dutyTab === 'analytics') renderStaff();
+          }
         });
       }
+      window._changeAnalyticsTerm = function (termName) {
+        state.analyticsTerm = termName;
+        state.analyticsData = null;
+        renderStaff();
+        loadAnalytics(termName);
+      };
+      window._refreshAnalytics = function () {
+        state.analyticsData = null;
+        renderStaff();
+        loadAnalytics(state.analyticsTerm || '');
+      };
       window._exportAnalyticsCsv = function (masked) {
         if (!window.ClubAnalytics || !state.analyticsData) return;
         window.ClubAnalytics.exportAnalyticsCsv(state.analyticsData, masked, CFG.SCHOOL_NAME);
