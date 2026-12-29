@@ -105,7 +105,7 @@
     <header v-if="currentCoach" class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 text-white transition-all">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <!-- Logo -->
-        <div class="flex items-center space-x-3 cursor-pointer btn-press" @click="navigate('home')">
+        <div class="flex items-center space-x-3 cursor-pointer btn-press" @click="navigate(isParent ? 'exercises' : 'home')">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center font-black text-lg text-white shadow-md shadow-blue-500/20">
             CF
           </div>
@@ -140,17 +140,17 @@
             <!-- 動作卡結果 -->
             <div v-if="globalSearchResults.exercises.length > 0" class="p-2 border-b border-slate-100">
               <div class="text-[11px] font-black text-blue-600 px-2 py-1 uppercase tracking-wider">動作庫 ({{ globalSearchResults.exercises.length }})</div>
-              <div v-for="ex in globalSearchResults.exercises" :key="ex.id" @click="editExercise(ex); showSearchDropdown = false" class="p-2.5 hover:bg-blue-50/70 rounded-xl cursor-pointer flex justify-between items-center transition">
+              <div v-for="ex in globalSearchResults.exercises" :key="ex.id" @click="isParent ? viewExerciseReadonly(ex) : editExercise(ex); showSearchDropdown = false" class="p-2.5 hover:bg-blue-50/70 rounded-xl cursor-pointer flex justify-between items-center transition">
                 <div>
                   <div class="font-bold text-slate-800 text-sm">{{ ex.name_zh }} <span class="text-slate-400 text-xs font-normal">| {{ ex.name_en }}</span></div>
                   <div class="text-xs text-slate-500">{{ ex.category }} · {{ ex.target_muscles || '無肌群標籤' }}</div>
                 </div>
-                <span class="text-xs px-2 py-1 bg-blue-100 text-blue-700 font-bold rounded-lg">檢視/編輯</span>
+                <span class="text-xs px-2 py-1 bg-blue-100 text-blue-700 font-bold rounded-lg">{{ isParent ? '檢視' : '檢視/編輯' }}</span>
               </div>
             </div>
 
             <!-- 課表結果 -->
-            <div v-if="globalSearchResults.workouts.length > 0" class="p-2 border-b border-slate-100">
+            <div v-if="!isParent && globalSearchResults.workouts.length > 0" class="p-2 border-b border-slate-100">
               <div class="text-[11px] font-black text-emerald-600 px-2 py-1 uppercase tracking-wider">課表庫 ({{ globalSearchResults.workouts.length }})</div>
               <div v-for="w in globalSearchResults.workouts" :key="w.id" @click="editWorkout(w.id); showSearchDropdown = false" class="p-2.5 hover:bg-emerald-50/70 rounded-xl cursor-pointer flex justify-between items-center transition">
                 <div>
@@ -174,7 +174,7 @@
             </div>
 
             <!-- 週規劃結果 -->
-            <div v-if="globalSearchResults.weekly_plans && globalSearchResults.weekly_plans.length > 0" class="p-2 border-b border-slate-100">
+            <div v-if="!isParent && globalSearchResults.weekly_plans && globalSearchResults.weekly_plans.length > 0" class="p-2 border-b border-slate-100">
               <div class="text-[11px] font-black text-indigo-600 px-2 py-1 tracking-wider">週規劃 ({{ globalSearchResults.weekly_plans.length }})</div>
               <div v-for="wp in globalSearchResults.weekly_plans" :key="wp.id" @click="openWeeklyPlan(wp.id, true); showSearchDropdown = false" class="p-2.5 hover:bg-indigo-50/70 rounded-xl cursor-pointer flex justify-between items-center transition">
                 <div>
@@ -195,22 +195,25 @@
         <!-- 導覽頁面切換與教練身分 -->
         <div class="flex items-center space-x-2 sm:space-x-3">
           <nav class="hidden lg:flex items-center space-x-1">
-            <button @click="navigate('home')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'home' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">工作台</button>
+            <button v-if="!isParent" @click="navigate('home')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'home' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">工作台</button>
             <button @click="navigate('sources')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'sources' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">素材庫</button>
             <button @click="navigate('exercises')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'exercises' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">動作庫</button>
-            <button @click="navigate('workouts')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'workouts' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">課表庫</button>
-            <button @click="navigate('weekly')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'weekly' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">週規劃</button>
+            <button v-if="!isParent" @click="navigate('workouts')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'workouts' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">課表庫</button>
+            <button v-if="!isParent" @click="navigate('weekly')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'weekly' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">週規劃</button>
             <button v-if="currentCoach.role === 'admin'" @click="navigate('admin')" :class="['px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition btn-press', currentTab === 'admin' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-slate-800']">後台管理</button>
           </nav>
 
-          <!-- 字體大小切換與教練身分 -->
+          <!-- 字體大小切換、重新整理與身分 -->
           <div class="flex items-center space-x-2 pl-3 border-l border-slate-700/80">
+            <button @click="loadAllData(true)" :disabled="isLoadingAll" title="重新載入最新資料" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-800 text-slate-300 border-slate-700 hover:text-white transition btn-press disabled:opacity-50">
+              {{ isLoadingAll ? '更新中...' : '↻ 更新' }}
+            </button>
             <button @click="toggleLargeFont" :title="isLargeFont ? '切換回標準字體' : '切換為放大字體'" :class="['px-2.5 py-1.5 rounded-xl text-xs font-bold border transition btn-press', isLargeFont ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white']">
               {{ isLargeFont ? 'A- 標準' : 'A+ 放大' }}
             </button>
             <div class="text-right">
               <div class="text-xs sm:text-sm font-bold text-slate-100">{{ currentCoach.coach_name }}</div>
-              <div class="text-[10px] text-blue-400 font-bold">{{ currentCoach.role === 'admin' ? '管理者' : '教練' }}</div>
+              <div class="text-[10px] text-blue-400 font-bold">{{ getRoleLabel(currentCoach.role) }}</div>
             </div>
             <button @click="logout(false)" title="登出系統" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-xl transition btn-press">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
@@ -219,13 +222,13 @@
         </div>
       </div>
 
-      <!-- 手機版底部導覽切換列 (iOS 底部膠囊風格) -->
+      <!-- 手機版底部導覽切換列 -->
       <div class="lg:hidden bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 py-2 flex justify-around text-xs">
-        <button @click="navigate('home')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'home' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">首頁</button>
+        <button v-if="!isParent" @click="navigate('home')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'home' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">首頁</button>
         <button @click="navigate('sources')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'sources' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">素材</button>
         <button @click="navigate('exercises')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'exercises' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">動作</button>
-        <button @click="navigate('workouts')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'workouts' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">課表</button>
-        <button @click="navigate('weekly')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'weekly' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">週規劃</button>
+        <button v-if="!isParent" @click="navigate('workouts')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'workouts' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">課表</button>
+        <button v-if="!isParent" @click="navigate('weekly')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'weekly' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">週規劃</button>
         <button v-if="currentCoach && currentCoach.role === 'admin'" @click="navigate('admin')" :class="['font-bold py-1 px-2 rounded-lg transition btn-press', currentTab === 'admin' ? 'text-blue-400 bg-slate-800' : 'text-slate-400']">管理</button>
       </div>
     </header>
@@ -460,7 +463,7 @@
             <h2 class="text-xl font-black text-slate-900">訓練素材靈感庫</h2>
             <p class="text-xs text-slate-500 mt-1">收集 Instagram Reels、YouTube 影片與教練靈感筆記，經 AI 提煉後轉入動作庫</p>
           </div>
-          <button @click="openNewSourceModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press flex items-center space-x-1.5 self-start sm:self-auto">
+          <button v-if="!isParent" @click="openNewSourceModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press flex items-center space-x-1.5 self-start sm:self-auto">
             <span>+ 貼入新素材</span>
           </button>
         </div>
@@ -528,7 +531,7 @@
                 <span>開啟影片 ↗</span>
               </a>
               <span v-else class="text-slate-300">筆記素材</span>
-              <div class="space-x-1.5 flex items-center">
+              <div v-if="!isParent" class="space-x-1.5 flex items-center">
                 <button v-if="currentCoach.role === 'admin'" @click="deleteSource(src.id)" class="px-2.5 py-1 text-red-500 hover:bg-red-50 font-bold rounded-lg btn-press">刪除</button>
                 <button v-if="src.status !== 'archived'" @click="archiveSource(src.id)" class="px-2.5 py-1 text-slate-400 hover:text-slate-600 font-bold rounded-lg btn-press">封存</button>
                 <button @click="triggerAIProcess(src)" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl shadow-sm btn-press">
@@ -547,7 +550,7 @@
             <h2 class="text-xl font-black text-slate-900">訓練動作知識庫</h2>
             <p class="text-xs text-slate-500 mt-1">田徑與體能專屬知識庫 · 中文為核心 · 8 大主分類 · 實體器材分級</p>
           </div>
-          <button @click="openNewExerciseModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press self-start sm:self-auto">
+          <button v-if="!isParent" @click="openNewExerciseModal" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl text-xs sm:text-sm shadow-md transition btn-press self-start sm:self-auto">
             + 新增動作卡
           </button>
         </div>
@@ -649,10 +652,13 @@
                 <span>影片 {{ ex.source_time_marker || '來源' }} ↗</span>
               </a>
               <span v-else class="text-slate-300">原創動作</span>
-              <div class="space-x-1 flex items-center">
+              <div v-if="!isParent" class="space-x-1 flex items-center">
                 <button v-if="currentCoach.role === 'admin'" @click="deleteExercise(ex.id)" class="px-2.5 py-1 text-red-500 hover:bg-red-50 font-bold rounded-lg btn-press">刪除</button>
                 <button @click="editExercise(ex)" class="px-3 py-1 bg-slate-100 hover:bg-blue-50 text-blue-700 font-bold rounded-xl btn-press">編輯</button>
                 <button @click="archiveExercise(ex.id)" class="px-2.5 py-1 text-slate-400 hover:text-slate-600 font-bold rounded-xl btn-press">封存</button>
+              </div>
+              <div v-else>
+                <button @click="viewExerciseReadonly(ex)" class="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-xl btn-press">查看詳情</button>
               </div>
             </div>
           </div>
@@ -845,7 +851,7 @@
                   <tr v-for="c in adminCoaches" :key="c.id" class="hover:bg-slate-50">
                     <td class="p-3 font-bold text-slate-900">{{ c.coach_name }}</td>
                     <td class="p-3 font-mono font-bold text-blue-600 bg-blue-50/50 rounded-lg">{{ c.passcode }}</td>
-                    <td class="p-3">{{ c.role === 'admin' ? '管理者' : '一般教練' }}</td>
+                    <td class="p-3">{{ getRoleLabel(c.role) }}</td>
                     <td class="p-3">
                       <span :class="['px-2 py-0.5 rounded-full font-bold', c.status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800']">
                         {{ c.status === 'active' ? '啟用中' : '已停用' }}
@@ -1378,7 +1384,8 @@
             <label class="block font-bold text-slate-700 mb-1">角色權限</label>
             <select v-model="coachFormData.role" class="w-full p-3 border rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold">
               <option value="coach">一般教練</option>
-              <option value="admin">管理者 (可管理教練名單與刪除資料)</option>
+              <option value="parent">家長（僅觀看素材庫與動作庫，不可編輯）</option>
+              <option value="admin">管理者 (可管理名單與刪除資料)</option>
             </select>
           </div>
           <div>
@@ -1636,6 +1643,40 @@
       </div>
     </div>
 
+    <!-- Modal 13: 動作卡唯讀詳情彈窗（供家長觀看，無編輯權限） -->
+    <div v-if="modals.exerciseViewer && viewingExercise" @click="modals.exerciseViewer = false" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div @click.stop class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto custom-scrollbar modal-enter text-xs">
+        <div class="flex justify-between items-start pb-3 border-b border-slate-100 gap-3">
+          <div>
+            <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">{{ viewingExercise.category }}</span>
+            <h3 class="font-black text-xl text-slate-900 mt-2">{{ viewingExercise.name_zh }}</h3>
+            <div v-if="viewingExercise.name_en" class="text-xs font-mono text-slate-400 mt-0.5">{{ viewingExercise.name_en }}</div>
+          </div>
+          <button @click="modals.exerciseViewer = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        </div>
+
+        <div v-if="canShowThumb(viewingExercise.source_url)" class="text-center bg-slate-50 p-3 rounded-2xl border border-slate-100">
+          <img :src="viewingExercise.source_url" :alt="viewingExercise.name_zh" class="max-h-56 mx-auto rounded-xl object-contain bg-white">
+        </div>
+
+        <div class="space-y-2.5 text-sm text-slate-700">
+          <div v-if="viewingExercise.target_muscles"><span class="font-black text-slate-900">目標肌群：</span>{{ viewingExercise.target_muscles }}</div>
+          <div v-if="viewingExercise.equipment && viewingExercise.equipment.length"><span class="font-black text-slate-900">所需器材：</span>{{ viewingExercise.equipment.join('、') }}</div>
+          <div v-if="viewingExercise.training_goals && viewingExercise.training_goals.length"><span class="font-black text-slate-900">訓練目的：</span>{{ viewingExercise.training_goals.join('、') }}</div>
+          <div v-if="viewingExercise.coaching_notes" class="p-4 bg-blue-50/70 rounded-2xl border border-blue-100 text-slate-800 whitespace-pre-line leading-relaxed">
+            <div class="font-black text-blue-800 mb-1">教學提示與安全提醒：</div>
+            {{ viewingExercise.coaching_notes }}
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+          <a v-if="viewingExercise.source_url" :href="viewingExercise.source_url" target="_blank" class="text-blue-600 hover:underline font-bold text-xs">開啟原始參考連結 ↗</a>
+          <span v-else></span>
+          <button @click="modals.exerciseViewer = false" class="px-5 py-2 bg-slate-900 text-white font-black rounded-2xl text-xs btn-press">關閉</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- 應用核心業務腳本 -->
@@ -1718,8 +1759,10 @@ const app = createApp({
       assignWorkout: false,
       customItem: false,
       fieldMode: false,
-      imagePreview: false
+      imagePreview: false,
+      exerciseViewer: false
     });
+    const viewingExercise = ref(null);
 
     // 防連點鎖
     const isSubmittingSource = ref(false);
@@ -1843,6 +1886,19 @@ const app = createApp({
     };
 
     // ==================== 計算屬性（前端即時篩選與搜尋） ====================
+    const isParent = computed(() => currentCoach.value?.role === "parent");
+
+    function getRoleLabel(role) {
+      if (role === "admin") return "管理者";
+      if (role === "parent") return "家長（僅觀看）";
+      return "一般教練";
+    }
+
+    function viewExerciseReadonly(ex) {
+      viewingExercise.value = ex;
+      modals.exerciseViewer = true;
+    }
+
     const pendingSources = computed(() => sources.value.filter(s => s.status === "new"));
 
     const filteredSources = computed(() => {
@@ -2054,9 +2110,10 @@ const app = createApp({
         currentCoach.value = res.coach;
         sessionToken.value = res.token;
         sessionStorage.setItem("COACHFLOW_SESSION", JSON.stringify(res));
+        if (res.coach?.role === "parent") currentTab.value = "exercises";
 
         showToast(`歡迎回來，${res.coach.coach_name}！`);
-        await loadAllData();
+        await loadAllData(true);
         resetIdleTimer();
       } catch (err) {
         loginError.value = err.message || "登入失敗，請確認姓名與驗證碼。";
@@ -2084,7 +2141,8 @@ const app = createApp({
           if (parsed && parsed.coach && parsed.token) {
             currentCoach.value = parsed.coach;
             sessionToken.value = parsed.token;
-            loadAllData();
+            if (parsed.coach?.role === "parent") currentTab.value = "exercises";
+            loadAllData(false);
             resetIdleTimer();
           }
         } catch (e) {
@@ -2093,11 +2151,16 @@ const app = createApp({
       }
     }
 
-    async function loadAllData() {
+    async function loadAllData(forceFresh = false) {
       isLoadingAll.value = true;
       try {
-        const data = await apiCall("bootstrap.all", {});
-        if (data.coach) currentCoach.value = data.coach;
+        const data = await apiCall("bootstrap.all", { no_cache: Boolean(forceFresh) });
+        if (data.coach) {
+          currentCoach.value = data.coach;
+          if (data.coach.role === "parent" && currentTab.value !== "exercises" && currentTab.value !== "sources") {
+            currentTab.value = "exercises";
+          }
+        }
         sources.value = data.sources || [];
         exercises.value = data.exercises || [];
         workouts.value = data.workouts || [];
@@ -2108,6 +2171,7 @@ const app = createApp({
         if (Array.isArray(data.default_equipment) && data.default_equipment.length) defaultEquipments.value = data.default_equipment;
         if (data.admin_coaches) adminCoaches.value = data.admin_coaches;
         if (data.activity_logs) activityLogs.value = data.activity_logs;
+        if (forceFresh) showToast("資料已同步更新");
       } catch (err) {
         showToast(err.message || "資料載入失敗");
       } finally {
@@ -2116,7 +2180,7 @@ const app = createApp({
     }
 
     async function loadSources(includeArchived = false) {
-      const params = includeArchived ? { status: "archived" } : {};
+      const params = includeArchived ? { status: "archived", no_cache: true } : { no_cache: true };
       const list = await apiCall("sources.list", params) || [];
       if (includeArchived) {
         const existingIds = new Set(sources.value.map(s => s.id));
@@ -2136,15 +2200,15 @@ const app = createApp({
     }
 
     async function loadExercises() {
-      exercises.value = await apiCall("exercises.list", { is_archived: false }) || [];
+      exercises.value = await apiCall("exercises.list", { is_archived: false, no_cache: true }) || [];
     }
 
     async function loadWorkouts() {
-      workouts.value = await apiCall("workouts.list", {}) || [];
+      workouts.value = await apiCall("workouts.list", { no_cache: true }) || [];
     }
 
     async function loadWeeklyPlans(keepPlanId = "") {
-      const plans = await apiCall("weekly_plans.list", {}) || [];
+      const plans = await apiCall("weekly_plans.list", { no_cache: true }) || [];
       weeklyPlans.value = plans;
       if (plans.length === 0) {
         activeWeeklyPlan.value = null;
@@ -2914,6 +2978,9 @@ const app = createApp({
 
     // ==================== 導覽與工具 ====================
     function navigate(tab) {
+      if (isParent.value && tab !== "exercises" && tab !== "sources") {
+        tab = "exercises";
+      }
       currentTab.value = tab;
       showSearchDropdown.value = false;
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2939,7 +3006,8 @@ const app = createApp({
     });
 
     return {
-      currentCoach, currentTab, toastMessage, isLoadingAll, isLargeFont, toggleLargeFont,
+      currentCoach, isParent, getRoleLabel, viewingExercise, viewExerciseReadonly,
+      currentTab, toastMessage, isLoadingAll, isLargeFont, toggleLargeFont,
       loginForm, loginError, isLoggingIn, handleLogin, logout,
       globalSearchKeyword, showSearchDropdown, globalSearchResults,
       sources, pendingSources, filteredSources, exercises, filteredExercises, visibleExercises,
