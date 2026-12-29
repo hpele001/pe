@@ -1260,6 +1260,31 @@
       100% { background-position: -200% 0; }
     }
 
+    /* 社團磚塊：預約未來請假微入口與標記 */
+    .tile-preleave-btn {
+      margin-left: auto; margin-right: 6px; padding: 2px 7px; border-radius: 999px;
+      border: 1px solid var(--color-border); background: var(--color-surface);
+      color: var(--color-text-secondary); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .tile-preleave-btn:hover { border-color: var(--color-accent-solid); color: var(--color-accent-solid); }
+    .tile-future-row {
+      display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; padding-top: 6px;
+      border-top: 1px dashed var(--color-border-hairline);
+    }
+    .tile-future-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid #C6D8E4; background: #EFF5F9; color: #1F4E68; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .tile-future-chip:hover { background: #E1EDF5; }
+    .date-pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .date-pill {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border);
+      background: var(--color-surface); color: var(--color-text-primary); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .date-pill.active {
+      background: var(--color-accent-solid); border-color: var(--color-accent-solid); color: #fff;
+    }
+
     /* 無障礙減少動態支援 */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -2688,8 +2713,18 @@
             leaveBtnHtml = '<button type="button" class="tile-leave-btn" onclick="event.stopPropagation();window._toggleLeave(\'' + esc(st.studentId) + '\')">請假</button>';
           }
           var showStatusTag = st.isLeave || st.caseStatus === '已結案' || isLeavePicked || Boolean(state.clubPickedAbsent[st.studentId]) || !st.guidanceTip;
+          var futureRowHtml = (st.futureLeaves && st.futureLeaves.length)
+            ? '<div class="tile-future-row">' + st.futureLeaves.map(function (fl) {
+                var act = fl.canCancel
+                  ? ' onclick="event.stopPropagation();window._cancelClubFutureLeave(\'' + esc(fl.leaveId) + '\',\'' + esc(st.name) + '\',\'' + esc(fl.dateLabel) + '\')" title="點擊可取消此預約請假"'
+                  : ' onclick="event.stopPropagation();showToast(\'此為值班端登記之全校請假，如需取消請洽值班老師\')"';
+                return '<button type="button" class="tile-future-chip"' + act + '>已約 ' + esc(fl.dateLabel) + ' 假</button>';
+              }).join('') + '</div>'
+            : '';
           return '<div class="' + cls + '"' + staggerAttr(idx) + clickAttr + '>'
-            + '  <div class="tile-top"><span class="tile-name">' + esc(st.name) + '</span><span class="tile-glyph">' + glyph + '</span></div>'
+            + '  <div class="tile-top"><span class="tile-name">' + esc(st.name) + '</span>'
+            + '    <button type="button" class="tile-preleave-btn" onclick="event.stopPropagation();window._openClubFutureLeave(\'' + esc(st.studentId) + '\')" title="預約下次上課請假">預假</button>'
+            + '    <span class="tile-glyph">' + glyph + '</span></div>'
             + '  <div class="tile-bottom"><span class="tile-class">' + esc(st.className) + ' ' + esc(st.seat) + '號</span>'
             + '  <span class="tile-actions">'
             + (st.guidanceTip ? '<button type="button" class="club-tip-btn" onclick="event.stopPropagation();window._showClubTip(\'' + esc(st.name) + '\',\'' + esc(st.guidanceTip) + '\')">' + IC.compass + ' 策略</button>' : '')
@@ -2697,6 +2732,7 @@
             + leaveBtnHtml
             + '  </span>'
             + '</div>'
+            + futureRowHtml
             + '</div>';
         }).join('') : '<div class="empty-state" style="grid-column:1/-1;padding:24px;">目前此篩選下沒有學生</div>';
 
@@ -2760,6 +2796,109 @@
         state.clubPickedAbsent = {};
         state.clubPickedLeave = {};
         loadClubView(cid);
+      };
+
+      // 社團老師端：預約未來上課日請假（不影響今日點名）
+      var clubFutureState = { student: null, dateStr: '', reason: '事假', custom: false };
+      function addDaysIso(baseIso, delta) {
+        var d = new Date(baseIso + 'T00:00:00');
+        d.setDate(d.getDate() + delta);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      window._openClubFutureLeave = function (studentId) {
+        var d = state.clubData;
+        if (!d || !d.roster) return;
+        var st = d.roster.find(function (x) { return x.studentId === studentId; });
+        if (!st) return;
+        var dates = Array.isArray(d.upcomingDates) ? d.upcomingDates : [];
+        var tomorrow = addDaysIso(d.dateStr || todayStr(), 1);
+        clubFutureState = {
+          student: st,
+          dateStr: dates.length ? dates[0].dateStr : tomorrow,
+          reason: '事假',
+          custom: dates.length === 0
+        };
+        var pills = dates.map(function (u, i) {
+          return '<button type="button" class="date-pill ' + (i === 0 ? 'active' : '') + '" data-cf-date="' + esc(u.dateStr) + '" onclick="window._pickClubFutureDate(\'' + esc(u.dateStr) + '\', false)">' + esc(u.label) + '</button>';
+        }).join('') + '<button type="button" class="date-pill ' + (dates.length === 0 ? 'active' : '') + '" data-cf-date="__custom" onclick="window._pickClubFutureDate(\'\', true)">其他日期</button>';
+        var reasons = ['事假', '病假', '公假', '其他'];
+        var rPills = reasons.map(function (r) {
+          return '<button type="button" class="date-pill ' + (r === '事假' ? 'active' : '') + '" data-cf-reason="' + esc(r) + '" onclick="window._pickClubFutureReason(\'' + esc(r) + '\')">' + esc(r) + '</button>';
+        }).join('');
+        openModal('預約請假｜' + st.className + ' ' + st.name,
+          '<div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:12px;">僅預約未來上課日請假，不會影響今日點名紀錄。</div>'
+          + '<div class="field"><label>選擇請假日期（' + esc(d.activeClub.name) + '）</label>'
+          + '  <div class="date-pill-row">' + pills + '</div>'
+          + '  <div id="cfCustomWrap" class="' + (dates.length ? 'hidden' : '') + '" style="margin-top:8px;">'
+          + '    <input id="cfCustomDate" class="input" type="date" min="' + esc(tomorrow) + '" value="' + esc(clubFutureState.dateStr) + '" onchange="window._onClubFutureCustomDate(this.value)">'
+          + '  </div></div>'
+          + '<div class="field"><label>假別（預設事假，可直接確認）</label><div class="date-pill-row">' + rPills + '</div></div>',
+          '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
+          + '<button id="cfSubmitBtn" type="button" class="btn btn-primary" onclick="window._submitClubFutureLeave()">確認預約請假</button>'
+        );
+      };
+      window._pickClubFutureDate = function (ds, isCustom) {
+        clubFutureState.custom = Boolean(isCustom);
+        if (!isCustom) clubFutureState.dateStr = ds;
+        else {
+          var inp = document.getElementById('cfCustomDate');
+          if (inp && inp.value) clubFutureState.dateStr = inp.value;
+        }
+        document.querySelectorAll('[data-cf-date]').forEach(function (el) {
+          var v = el.getAttribute('data-cf-date');
+          el.classList.toggle('active', isCustom ? v === '__custom' : v === ds);
+        });
+        var wrap = document.getElementById('cfCustomWrap');
+        if (wrap) wrap.classList.toggle('hidden', !isCustom);
+      };
+      window._onClubFutureCustomDate = function (v) { clubFutureState.dateStr = v; };
+      window._pickClubFutureReason = function (r) {
+        clubFutureState.reason = r;
+        document.querySelectorAll('[data-cf-reason]').forEach(function (el) {
+          el.classList.toggle('active', el.getAttribute('data-cf-reason') === r);
+        });
+      };
+      window._submitClubFutureLeave = function () {
+        if (!clubFutureState.student || !clubFutureState.dateStr) { showToast('請選擇請假日期'); return; }
+        var btn = document.getElementById('cfSubmitBtn');
+        if (btn) { btn.disabled = true; btn.textContent = '儲存中...'; }
+        var st = clubFutureState.student;
+        callApi('registerClubFutureLeave', {
+          clubId: state.clubData.activeClub.clubId,
+          dateStr: clubFutureState.dateStr,
+          studentId: st.studentId,
+          className: st.className,
+          seat: st.seat,
+          name: st.name,
+          reason: clubFutureState.reason
+        }).then(function (r) {
+          if (r && r.ok) {
+            closeModal();
+            showToast('已預約 ' + st.name + ' 於 ' + clubFutureState.dateStr + ' 請假');
+            loadClubView(state.clubData.activeClub.clubId);
+          } else {
+            if (btn) { btn.disabled = false; btn.textContent = '確認預約請假'; }
+            showToast((r && r.message) || '預約請假失敗');
+          }
+        });
+      };
+      window._cancelClubFutureLeave = function (leaveId, stuName, dateLabel) {
+        openModal('取消預約請假',
+          '<p style="margin:0 0 8px;">確定要取消 <strong>' + esc(stuName) + '</strong> 於 <strong>' + esc(dateLabel) + '</strong> 的預約請假嗎？</p>',
+          '<button type="button" class="btn" onclick="window._closeModal()">返回</button>'
+          + '<button type="button" class="btn btn-danger" onclick="window._doCancelClubFutureLeave(\'' + esc(leaveId) + '\')">確定取消</button>'
+        );
+      };
+      window._doCancelClubFutureLeave = function (leaveId) {
+        callApi('cancelClubFutureLeave', { clubId: state.clubData.activeClub.clubId, leaveId: leaveId }).then(function (r) {
+          if (r && r.ok) {
+            closeModal();
+            showToast('已取消該筆預約請假');
+            loadClubView(state.clubData.activeClub.clubId);
+          } else {
+            showToast((r && r.message) || '取消失敗');
+          }
+        });
       };
       window._toggleAbsent = function (sid) {
         if (Object.prototype.hasOwnProperty.call(state.clubPickedLeave, sid)) {
@@ -2921,7 +3060,7 @@
         }
         state.knownCaseIds = {};
         (res.cases || []).forEach(function (c) { state.knownCaseIds[c.caseId] = true; });
-        var sig = JSON.stringify({ cc: res.clubCards, cs: res.cases, lv: res.leaves, ds: res.dutyStaffToday, tm: res.activeTerm, ov: res.dutyOverrideActive });
+        var sig = JSON.stringify({ cc: res.clubCards, cs: res.cases, lv: res.leaves, ulv: res.upcomingLeaves, ds: res.dutyStaffToday, tm: res.activeTerm, ov: res.dutyOverrideActive });
         var changed = sig !== state.lastDutySig;
         state.lastDutySig = sig;
         state.dutyData = res;
@@ -2973,7 +3112,9 @@
             + '</div>'
           : '';
         var bodyHtml = state.dutyTab === 'console' ? buildConsoleHtml()
-          : (state.dutyTab === 'analytics' ? (window.ClubAnalytics && state.analyticsData ? window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO) : buildSkeletonHtml('正在整理統計圖表...', 4))
+          : (state.dutyTab === 'analytics' ? (window.ClubAnalytics && state.analyticsData
+              ? ((((state.analyticsData.totalCases || 0) < 5) ? '<div class="alert-box alert-info" style="margin-bottom:12px;">系統目前尚在初期累積階段，待累積數週點名與請假紀錄後，各項趨勢與圖表將更完整。</div>' : '') + window.ClubAnalytics.renderAnalyticsHtml(state.analyticsData, IS_DEMO))
+              : buildSkeletonHtml('正在整理統計圖表...', 4))
             : (state.dutyTab === 'history' ? buildHistoryHtml()
               : (state.dutyTab === 'roster' ? buildRosterHtml()
                 : '<div id="adminArea">' + buildSkeletonHtml('正在載入系統管理設定...', 3) + '</div>')));
@@ -3082,6 +3223,18 @@
             }).join('') + '</div></div>'
           : '';
 
+        var upcomingLeavesHtml = (d.upcomingLeaves && d.upcomingLeaves.length)
+          ? '<div class="card" style="margin-top:14px;"><div class="layer-title">' + IC.clock + ' 已預約未來請假（' + d.upcomingLeaves.length + ' 筆）</div>'
+            + '<div style="display:flex;flex-direction:column;gap:8px;">'
+            + d.upcomingLeaves.map(function (u) {
+              var dr = u.startDate === u.endDate ? (u.startDate + '（週' + (u.weekday || '') + '）') : (u.startDate + '～' + u.endDate);
+              return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;background:var(--color-bg-subtle);border-radius:8px;font-size:13px;">'
+                + '<span><strong class="tabular">' + esc(dr) + '</strong>｜' + esc(u.className) + ' <strong>' + esc(u.name) + '</strong>（' + esc(u.clubName) + '｜' + esc(u.reason) + (u.source ? '｜' + esc(u.source) : '') + '）</span>'
+                + '<button type="button" class="btn btn-sm" style="padding:3px 10px;font-size:12px;" onclick="window._cancelDutyLeave(\'' + esc(u.leaveId) + '\',\'' + esc(u.className + ' ' + u.name + ' ' + u.startDate) + '\')">取消</button>'
+                + '</div>';
+            }).join('') + '</div></div>'
+          : '';
+
         var isAdmin = state.user && state.user.role === '管理員';
         var dutyNames = (d.dutyStaffToday && d.dutyStaffToday.length) ? d.dutyStaffToday.join('、') : '未指派';
         var termBadgeText = d.isOffTerm
@@ -3123,7 +3276,8 @@
           + '<div class="lights-grid">' + lightsHtml + '</div>'
           + '<p class="section-heading">缺席追蹤卡片</p>'
           + casesHtml
-          + leavesHtml;
+          + leavesHtml
+          + upcomingLeavesHtml;
       }
 
       function buildNoticeBannerHtml(n) {
@@ -3318,8 +3472,21 @@
         pickedLeaveStudent = null;
         leaveSearchResults = [];
         var t = todayStr();
-        openModal('臨時請假登記（預設今日全時段）',
-          '<div class="field"><label>貼上 LINE 請假訊息自動帶入（選填）</label>'
+        var t1 = addDaysIso(t, 1);
+        var t2 = addDaysIso(t, 2);
+        openModal('臨時請假登記',
+          '<div class="field"><label>請假日期</label>'
+          + '  <div class="date-pill-row">'
+          + '    <button type="button" class="date-pill active" data-lv-preset="0" onclick="window._pickLeaveDatePreset(0)">今天（' + esc(t.slice(5)) + '）</button>'
+          + '    <button type="button" class="date-pill" data-lv-preset="1" onclick="window._pickLeaveDatePreset(1)">明天（' + esc(t1.slice(5)) + '）</button>'
+          + '    <button type="button" class="date-pill" data-lv-preset="2" onclick="window._pickLeaveDatePreset(2)">後天（' + esc(t2.slice(5)) + '）</button>'
+          + '    <button type="button" class="date-pill" data-lv-preset="custom" onclick="window._pickLeaveDatePreset(\'custom\')">多日／自訂</button>'
+          + '  </div>'
+          + '  <div id="lvCustomDates" class="hidden" style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+          + '    <div><label style="font-size:12px;">開始日期</label><input id="lvStart" class="input" type="date" value="' + esc(t) + '" onchange="var e=document.getElementById(\'lvEnd\');if(e&&e.value<this.value)e.value=this.value;"></div>'
+          + '    <div><label style="font-size:12px;">結束日期</label><input id="lvEnd" class="input" type="date" value="' + esc(t) + '"></div>'
+          + '  </div></div>'
+          + '<div class="field"><label>貼上 LINE 請假訊息自動帶入姓名與假別（選填）</label>'
           + '<input id="lvQuickPaste" class="input" placeholder="例如：2301陳宥任今天籃球課請假。" oninput="window._parseLineLeave(this.value)">'
           + '<div id="lvParseHint" style="font-size:12px;color:var(--color-accent-solid);margin-top:4px;"></div></div>'
           + '<div class="field"><label>搜尋學生（輸入姓名或班級）</label>'
@@ -3330,18 +3497,43 @@
           + '<select id="lvReason" class="select"><option>病假</option><option>事假</option><option>早退</option><option>家人接回</option></select></div>'
           + '<div class="field"><label>登記來源</label>'
           + '<select id="lvSource" class="select"><option>LINE 群組轉告</option><option>事前家長來電</option><option>導師轉告</option><option>社團老師登記</option><option>其他</option></select></div>'
-          + '<details style="margin-bottom:12px;"><summary style="cursor:pointer;font-size:13px;color:var(--color-accent-solid);font-weight:600;">進階選項（連請多日或指定社團）</summary>'
-          + '<div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
-          + '  <div class="field"><label>開始日期</label><input id="lvStart" class="input" type="date" value="' + esc(t) + '"></div>'
-          + '  <div class="field"><label>結束日期</label><input id="lvEnd" class="input" type="date" value="' + esc(t) + '"></div>'
-          + '</div>'
-          + '<div class="field"><label>指定社團（留空代表當日全部）</label>'
+          + '<details style="margin-bottom:12px;"><summary style="cursor:pointer;font-size:13px;color:var(--color-accent-solid);font-weight:600;">進階選項（指定單一社團）</summary>'
+          + '<div class="field" style="margin-top:8px;"><label>指定社團（留空代表當日全部）</label>'
           + '<select id="lvClub" class="select"><option value="">當日所有社團</option>'
           + ((state.dutyData && state.dutyData.clubCards) || []).map(function (c) { return '<option value="' + esc(c.clubId) + '">' + esc(c.name) + '</option>'; }).join('')
           + '</select></div></details>',
           '<button type="button" class="btn" onclick="window._closeModal()">取消</button>'
           + '<button type="button" class="btn btn-primary" onclick="window._submitLeave()">確認登記</button>'
         );
+      };
+      window._pickLeaveDatePreset = function (preset) {
+        document.querySelectorAll('[data-lv-preset]').forEach(function (el) {
+          el.classList.toggle('active', el.getAttribute('data-lv-preset') === String(preset));
+        });
+        var box = document.getElementById('lvCustomDates');
+        var sEl = document.getElementById('lvStart');
+        var eEl = document.getElementById('lvEnd');
+        if (preset === 'custom') {
+          if (box) box.classList.remove('hidden');
+        } else {
+          if (box) box.classList.add('hidden');
+          var ds = addDaysIso(todayStr(), Number(preset) || 0);
+          if (sEl) sEl.value = ds;
+          if (eEl) eEl.value = ds;
+        }
+      };
+      window._cancelDutyLeave = function (leaveId, label) {
+        openModal('取消預約請假',
+          '<p style="margin:0 0 8px;">確定要取消 <strong>' + esc(label) + '</strong> 的請假紀錄嗎？</p>',
+          '<button type="button" class="btn" onclick="window._closeModal()">返回</button>'
+          + '<button type="button" class="btn btn-danger" onclick="window._doCancelDutyLeave(\'' + esc(leaveId) + '\')">確定取消</button>'
+        );
+      };
+      window._doCancelDutyLeave = function (leaveId) {
+        callApi('cancelTempLeave', { leaveId: leaveId }).then(function (r) {
+          if (r && r.ok) { closeModal(); showToast('已取消該筆請假紀錄'); loadDutyView(true); }
+          else showToast((r && r.message) || '取消失敗');
+        });
       };
       window._parseLineLeave = function (raw) {
         var text = String(raw || '').trim();
@@ -3442,24 +3634,56 @@
         });
       };
 
-      // ===== 學生個人動態軌跡抽屜（含高頻尋獲地點水平條狀圖） =====
+      // ===== 學生個人資訊與動態抽屜（聯絡電話＋週去向＋門檻式輔導建議） =====
       window._openTrajectory = function (className, name) {
         callApi('getStudentTrajectory', { className: className, name: name }).then(function (res) {
-          if (!res || !res.ok) { showToast((res && res.message) || '讀取軌跡失敗'); return; }
+          if (!res || !res.ok) { showToast((res && res.message) || '讀取學生資料失敗'); return; }
+          var st = res.student || {};
+          var contactBtns = '';
+          if (st.parent1Phone) contactBtns += '<a class="tel-btn" href="tel:' + esc(st.parent1Phone) + '">' + IC.phone + ' ' + esc(st.parent1Label || '家長1') + ' ' + esc(st.parent1Phone) + '</a>';
+          if (st.parent2Phone) contactBtns += '<a class="tel-btn" href="tel:' + esc(st.parent2Phone) + '">' + IC.phone + ' ' + esc(st.parent2Label || '家長2') + ' ' + esc(st.parent2Phone) + '</a>';
+          if (st.aftercarePhone) contactBtns += '<a class="tel-btn" href="tel:' + esc(st.aftercarePhone) + '">' + IC.phone + ' ' + esc(st.aftercareName || '安親班') + ' ' + esc(st.aftercarePhone) + '</a>';
+          var metaTags = [];
+          if (st.seat) metaTags.push(st.seat + ' 號');
+          if (st.defaultDismiss) metaTags.push('放學：' + st.defaultDismiss);
+          if (st.aftercareName && !st.aftercarePhone) metaTags.push('安親班：' + st.aftercareName);
+          var contactHtml = '<div class="card" style="padding:12px 14px;margin-bottom:14px;background:var(--color-bg-subtle);">'
+            + '<div class="layer-title" style="margin:0 0 8px;">家長聯絡與基本資訊</div>'
+            + (metaTags.length ? '<div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px;">' + esc(metaTags.join('｜')) + '</div>' : '')
+            + (contactBtns ? '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + contactBtns + '</div>' : '<div style="font-size:13px;color:var(--color-text-secondary);">尚未建檔家長聯絡電話</div>')
+            + (st.specialNote ? '<div class="alert-box alert-warning" style="margin-top:10px;margin-bottom:0;font-size:13px;"><strong>備註：</strong>' + esc(st.specialNote) + '</div>' : '')
+            + '</div>';
+
           var wk = res.weekly || {};
           var weekHtml = ['一', '二', '三', '四', '五'].map(function (wd) {
             var arr = wk[wd] || [];
             return '<div class="week-cell"><strong>週' + wd + '</strong>' + (arr.length ? arr.map(esc).join('<br>') : '<span style="color:var(--color-text-secondary);">無登錄</span>') + '</div>';
           }).join('');
-          var tlHtml = (res.timeline || []).length
-            ? res.timeline.map(function (t) {
+
+          var upLeaves = Array.isArray(res.upcomingLeaves) ? res.upcomingLeaves : [];
+          var upLeaveHtml = upLeaves.length
+            ? '<div class="layer-title" style="margin-top:14px;">已預約未來請假（' + upLeaves.length + ' 筆）</div>'
+              + '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">'
+              + upLeaves.map(function (u) {
+                  var dr = u.startDate === u.endDate ? u.startDate : (u.startDate + '～' + u.endDate);
+                  return '<div style="font-size:13px;padding:6px 10px;background:#EFF5F9;border-radius:8px;">'
+                    + '<strong class="tabular">' + esc(dr) + '</strong>｜' + esc(u.clubName) + '（' + esc(u.reason) + '）</div>';
+                }).join('') + '</div>'
+            : '';
+
+          var timeline = Array.isArray(res.timeline) ? res.timeline : [];
+          var tlHtml = timeline.length
+            ? timeline.map(function (t) {
               return '<tr><td class="tabular">' + esc(t.dateStr) + '</td><td>' + esc(t.clubName) + '</td><td>' + esc(t.foundUnit || t.closingReason || t.status) + '</td><td class="tabular">' + (t.totalMins ? esc(t.totalMins) + ' 分' : '-') + '</td></tr>';
             }).join('')
-            : '<tr><td colspan="4" style="color:var(--color-text-secondary);text-align:center;">尚無缺席追蹤紀錄</td></tr>';
-          var barChart = buildUnitBarChartSvg(res.unitCounts || {});
+            : '<tr><td colspan="4" style="color:var(--color-text-secondary);text-align:center;">目前出席正常，尚無缺席追蹤紀錄</td></tr>';
+
+          // 門檻式顯示：僅當累積 >= 2 次缺席追蹤紀錄時，才呈現現況判讀與輔導建議及統計圖，避免初期混淆
+          var showInsights = timeline.length >= 2;
+          var barChart = showInsights ? buildUnitBarChartSvg(res.unitCounts || {}) : '';
           var gd = res.guidance || {};
-          var guidanceHtml = gd.statusType ? (
-            '<div style="margin-bottom:14px;">'
+          var guidanceHtml = (showInsights && gd.statusType) ? (
+            '<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--color-border-hairline);">'
             + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span class="layer-title" style="margin:0;">現況判讀與輔導建議</span>'
             + '<span class="badge ' + (gd.statusType === '高關懷家庭支持關注型' ? 'badge-danger' : (gd.statusType === '穩定投入型' ? 'badge-success' : 'badge-warning')) + '">' + esc(gd.statusType) + '</span></div>'
             + '<div class="guidance-grid">'
@@ -3474,14 +3698,16 @@
           document.getElementById('drawerRoot').innerHTML = ''
             + '<div class="drawer-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
             + '  <div class="drawer">'
-            + '    <div class="modal-head"><h3>' + esc(className) + ' ' + esc(name) + ' — 個人動態軌跡</h3>'
+            + '    <div class="modal-head"><h3>' + esc(className) + ' ' + esc(name) + '</h3>'
             + '      <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button></div>'
-            + guidanceHtml
-            + (barChart ? '<div class="layer-title">高頻尋獲地點統計</div>' + barChart : '')
-            + '    <div class="layer-title" style="margin-top:10px;">週一至週五常態去向總表</div>'
+            + contactHtml
+            + '    <div class="layer-title" style="margin-top:6px;">週一至週五常態去向總表</div>'
             + '    <div class="weekly-grid">' + weekHtml + '</div>'
+            + upLeaveHtml
             + '    <div class="layer-title" style="margin-top:16px;">本學期缺席與尋獲紀錄</div>'
             + '    <div class="table-wrap"><table><thead><tr><th>日期</th><th>社團</th><th>尋獲／去向</th><th>耗時</th></tr></thead><tbody>' + tlHtml + '</tbody></table></div>'
+            + (barChart ? '<div class="layer-title" style="margin-top:16px;">高頻尋獲地點統計</div>' + barChart : '')
+            + guidanceHtml
             + '  </div>'
             + '</div>';
         });
