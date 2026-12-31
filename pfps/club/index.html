@@ -1480,14 +1480,14 @@
       function buildStateFlowSvg(counts) {
         // 遵循 diagram-design：4px 網格、正交圓角連線、箭頭先於節點繪製、無陰影、單一 focal 高亮
         var nodes = [
-          { label: '待排查', count: counts['待排查'], x: 4, y: 12, fill: counts['待排查'] > 0 ? '#FCF2F1' : '#FFFFFF', stroke: counts['待排查'] > 0 ? '#A92B22' : '#DCE3E8', fg: counts['待排查'] > 0 ? '#A92B22' : '#4B5B65' },
+          { label: '待聯絡', count: counts['待排查'], x: 4, y: 12, fill: counts['待排查'] > 0 ? '#FCF2F1' : '#FFFFFF', stroke: counts['待排查'] > 0 ? '#A92B22' : '#DCE3E8', fg: counts['待排查'] > 0 ? '#A92B22' : '#4B5B65' },
           { label: '追蹤中', count: counts['追蹤中'], x: 96, y: 12, fill: counts['追蹤中'] > 0 ? '#FCF6ED' : '#FFFFFF', stroke: counts['追蹤中'] > 0 ? '#9A4A0A' : '#DCE3E8', fg: counts['追蹤中'] > 0 ? '#9A4A0A' : '#4B5B65' },
           { label: '前往社團', count: counts['正前往社團'], x: 188, y: 12, fill: counts['正前往社團'] > 0 ? '#F0F5FC' : '#FFFFFF', stroke: counts['正前往社團'] > 0 ? '#1B5299' : '#DCE3E8', fg: counts['正前往社團'] > 0 ? '#1B5299' : '#4B5B65' },
           { label: '已結案', count: counts['已結案'], x: 280, y: 12, fill: counts['已結案'] > 0 ? '#EFF7F4' : '#FFFFFF', stroke: counts['已結案'] > 0 ? '#166549' : '#DCE3E8', fg: counts['已結案'] > 0 ? '#166549' : '#4B5B65' }
         ];
         return '<svg class="state-flow-svg" viewBox="0 0 364 80" role="img" aria-labelledby="state-flow-title state-flow-desc">'
           + '<title id="state-flow-title">缺席協尋四階段狀態流程</title>'
-          + '<desc id="state-flow-desc">目前待排查 ' + counts['待排查'] + ' 件、追蹤中 ' + counts['追蹤中'] + ' 件、正前往社團 ' + counts['正前往社團'] + ' 件、已結案 ' + counts['已結案'] + ' 件</desc>'
+          + '<desc id="state-flow-desc">目前待聯絡 ' + counts['待排查'] + ' 件、追蹤中 ' + counts['追蹤中'] + ' 件、正前往社團 ' + counts['正前往社團'] + ' 件、已結案 ' + counts['已結案'] + ' 件</desc>'
           + '<defs><marker id="sf-arrow" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#4B5B65"/></marker></defs>'
           // 連線先畫（正交水平直線＋底部圓角折返）
           + '<line x1="80" y1="36" x2="94" y2="36" stroke="#4B5B65" stroke-width="1.2" marker-end="url(#sf-arrow)"/>'
@@ -1509,11 +1509,13 @@
         var order = ['待排查', '追蹤中', '正前往社團', '已結案'];
         var idx = Math.max(0, order.indexOf(status));
         var currCls = status === '待排查' ? 'curr-danger' : (status === '追蹤中' ? 'curr-warn' : (status === '正前往社團' ? 'curr-info' : 'curr-ok'));
-        return '<div class="stage-rail" aria-label="目前進度：' + esc(status) + '">' + order.map(function (label, i) {
+        var statusLabel = status === '待排查' ? '待聯絡' : status;
+        return '<div class="stage-rail" aria-label="目前進度：' + esc(statusLabel) + '">' + order.map(function (label, i) {
           var cls = 'stage-step';
           if (i < idx) cls += ' done';
           else if (i === idx) cls += ' is-curr ' + currCls;
-          return '<div class="' + cls + '"><div class="stage-bar"></div><div class="stage-txt">' + label + '</div></div>';
+          var disp = label === '待排查' ? '待聯絡' : label;
+          return '<div class="' + cls + '"><div class="stage-bar"></div><div class="stage-txt">' + disp + '</div></div>';
         }).join('') + '</div>';
       }
 
@@ -3204,7 +3206,7 @@
           + '  <button type="button" class="tab-btn ' + (state.dutyTab === 'analytics' ? 'active' : '') + '" onclick="window._setDutyTab(\'analytics\')">' + IC.barChart + ' 數據分析</button>'
           + '</div>';
         var reviewBanner = (isAdmin && state.reviewData && state.reviewData.isDue)
-          ? '<div class="review-banner anim-surface"><span>距離上次系統健檢（' + esc(state.reviewData.lastDate) + '）已滿 ' + esc(state.reviewData.daysSince) + ' 天，建議執行定期檢視。</span><button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往定期檢視</button></div>'
+          ? '<div class="review-banner anim-surface"><span>距離上次定期檢視（' + esc(state.reviewData.lastDate) + '）已滿 ' + esc(state.reviewData.daysSince) + ' 天，建議執行定期檢視。</span><button type="button" class="btn btn-sm btn-primary" onclick="window._setDutyTab(\'admin\')">前往定期檢視</button></div>'
           : '';
         var upAlert = isAdmin && state.dutyData && state.dutyData.upcomingTermAlert;
         var upcomingBanner = upAlert
@@ -3270,7 +3272,7 @@
         if (!window.ClubAnalytics || !state.analyticsData) return;
         window.ClubAnalytics.exportAnalyticsCsv(state.analyticsData, masked, CFG.SCHOOL_NAME);
         callApi('logRosterExport', { category: '統計分析原始資料', method: '下載 CSV', masked: masked, count: (state.analyticsData.rawExportRows || []).length });
-        showToast(masked ? '已下載去識別化研究 CSV' : '已下載統計原始 CSV');
+        showToast(masked ? '已下載匿名統計表 (CSV)' : '已下載統計明細 (CSV)');
       };
       window._printAnalytics = function () { window.print(); };
       window._setDutyFilter = function (f) {
@@ -3292,8 +3294,9 @@
         var filterKeys = ['全部', '待排查', '追蹤中', '正前往社團', '已結案'];
         var filterChips = filterKeys.map(function (k) {
           var cnt = k === '全部' ? totalCases : counts[k];
+          var dispK = k === '待排查' ? '待聯絡' : k;
           return '<button type="button" class="filter-chip ' + (state.dutyStatusFilter === k ? 'active' : '') + '" onclick="window._setDutyFilter(\'' + k + '\')">'
-            + k + ' <span class="tabular">' + cnt + '</span></button>';
+            + dispK + ' <span class="tabular">' + cnt + '</span></button>';
         }).join('');
 
         var overviewHtml = '<section class="overview-band">'
@@ -3304,7 +3307,7 @@
               { count: counts['追蹤中'], color: '#9A4A0A' },
               { count: counts['正前往社團'], color: '#1B5299' },
               { count: counts['已結案'], color: '#166549' }
-            ], totalCases, 'duty-status-bar', '缺席狀態比例條', '待排查 ' + counts['待排查'] + '、追蹤中 ' + counts['追蹤中'] + '、正前往社團 ' + counts['正前往社團'] + '、已結案 ' + counts['已結案'], 16)
+            ], totalCases, 'duty-status-bar', '缺席狀態比例條', '待聯絡 ' + counts['待排查'] + '、追蹤中 ' + counts['追蹤中'] + '、正前往社團 ' + counts['正前往社團'] + '、已結案 ' + counts['已結案'], 16)
           + '    <div class="filter-chips">' + filterChips + '</div>'
           + '  </div>'
           + '  <div class="overview-panel anim-stagger"' + staggerAttr(1) + '>'
@@ -3462,7 +3465,7 @@
             ? '<span class="badge badge-info">' + (c.goingOverdue ? '前往逾時未進班' : '正前往社團') + '</span>'
             : (c.status === '追蹤中'
               ? '<span class="badge badge-warning">追蹤中</span>'
-              : '<span class="badge badge-danger">待排查</span>'));
+              : '<span class="badge badge-danger">待聯絡</span>'));
 
         var destHtml = (c.destinations && c.destinations.length)
           ? c.destinations.map(function (d) {
@@ -3778,7 +3781,7 @@
       };
 
       // ===== 學生個人資訊與動態抽屜（聯絡電話＋週去向＋門檻式輔導建議） =====
-      window._openTrajectory = function (className, name) {
+      window._openTrajectory = function (className, name, fromClubDrawer) {
         callApi('getStudentTrajectory', { className: className, name: name }).then(function (res) {
           if (!res || !res.ok) { showToast((res && res.message) || '讀取學生資料失敗'); return; }
           var st = res.student || {};
@@ -3838,22 +3841,31 @@
             + '</div>'
           ) : '';
 
+          var canBackToClub = !!(fromClubDrawer && state.clubDrawer && state.clubDrawer.data);
           document.getElementById('drawerRoot').innerHTML = ''
             + '<div class="drawer-backdrop" id="activeDrawerBackdrop" onclick="if(event.target===this)window._closeDrawer()">'
             + '  <div class="drawer">'
-            + '    <div class="modal-head"><h3>' + esc(className) + ' ' + esc(name) + '</h3>'
+            + '    <div class="modal-head">'
+            + '      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">'
+            + (canBackToClub ? '<button type="button" class="btn btn-sm" onclick="window._backToClubDrawer()">← 返回社團名單</button>' : '')
+            + '        <h3 style="margin:0;">' + esc(className) + ' ' + esc(name) + '</h3>'
+            + '      </div>'
             + '      <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button></div>'
             + contactHtml
-            + '    <div class="layer-title" style="margin-top:6px;">週一至週五常態去向總表</div>'
+            + '    <div class="layer-title" style="margin-top:6px;">每週放學去向</div>'
             + '    <div class="weekly-grid">' + weekHtml + '</div>'
             + upLeaveHtml
-            + '    <div class="layer-title" style="margin-top:16px;">本學期缺席與尋獲紀錄</div>'
+            + '    <div class="layer-title" style="margin-top:16px;">本學期缺席紀錄</div>'
             + '    <div class="table-wrap"><table><thead><tr><th>日期</th><th>社團</th><th>尋獲／去向</th><th>處理時間</th></tr></thead><tbody>' + tlHtml + '</tbody></table></div>'
-            + (barChart ? '<div class="layer-title" style="margin-top:16px;">高頻尋獲地點統計</div>' + barChart : '')
+            + (barChart ? '<div class="layer-title" style="margin-top:16px;">常見去向統計</div>' + barChart : '')
             + guidanceHtml
             + '  </div>'
             + '</div>';
         });
+      };
+      window._backToClubDrawer = function () {
+        if (state.clubDrawer && state.clubDrawer.data) renderClubDutyDrawer();
+        else window._closeDrawer();
       };
       window._closeDrawer = function () {
         var el = document.getElementById('activeDrawerBackdrop');
@@ -3889,7 +3901,7 @@
           : (res.attendanceStatus === '已回報缺席' ? 'badge-danger' : 'badge-neutral');
 
         var modeBanner = dr.proxyMode
-          ? '<div class="alert-box alert-warning" style="margin-bottom:12px;">已開啟<strong>緊急代點名模式</strong>：可分別標記「缺席」或「請假」（已在缺席追蹤中的學生也可改記請假），完成後按下方按鈕送出。</div>'
+          ? '<div class="alert-box alert-warning" style="margin-bottom:12px;">已開啟<strong>代為點名模式</strong>：可分別標記「缺席」或「請假」（已在缺席追蹤中的學生也可改記請假），完成後按下方按鈕送出。</div>'
           : '';
 
         var rowsHtml = (res.roster || []).length
@@ -3931,7 +3943,7 @@
                   + '</span></td>';
               }
             }
-            var nameCell = '<button type="button" class="link-btn" onclick="window._openTrajectory(\'' + esc(s.className) + '\',\'' + esc(s.name) + '\')">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
+            var nameCell = '<button type="button" class="link-btn" onclick="window._openTrajectory(\'' + esc(s.className) + '\',\'' + esc(s.name) + '\',true)">' + esc(s.className) + ' ' + esc(s.name) + '</button>';
             var rowStyle = isLeavePicked ? ' style="background:#FDF6E7;"' : (isPicked ? ' style="background:var(--color-danger-bg);"' : '');
             return '<tr' + rowStyle + '>'
               + pickCol
@@ -3983,7 +3995,7 @@
           + '        <div style="font-size:12px;color:var(--color-text-secondary);" class="tabular">' + subMeta + '</div></div>'
           + '      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">'
           + ((state.user && state.user.role === '管理員') ? ('<button type="button" class="btn btn-sm" onclick="window._openClubEnrollAdmin(\'' + esc(cl.clubId || '') + '\')">編輯名單</button>') : '')
-          + '        <button type="button" class="btn btn-sm ' + (dr.proxyMode ? 'btn-primary' : '') + '" onclick="window._toggleClubProxyMode()">' + (dr.proxyMode ? '結束代點名' : '緊急代點名') + '</button>'
+          + '        <button type="button" class="btn btn-sm ' + (dr.proxyMode ? 'btn-primary' : '') + '" onclick="window._toggleClubProxyMode()">' + (dr.proxyMode ? '結束代點名' : '代為點名') + '</button>'
           + '        <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button>'
           + '      </div>'
           + '    </div>'
@@ -4403,7 +4415,7 @@
         var metaBar = '<div class="roster-meta-bar">'
           + '<span class="tabular">目前顯示 <strong>' + view.rows.length + '</strong> 筆（' + esc(view.filterSummary) + '）｜已自動隱藏家長與教師私人手機</span>'
           + '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
-          + (view.nameColIdx >= 0 ? '<button type="button" class="btn btn-sm" onclick="window._downloadRosterCsv(true)">' + IC.download + ' 下載去識別化匿名名冊（CSV）</button>' : '')
+          + (view.nameColIdx >= 0 ? '<button type="button" class="btn btn-sm" onclick="window._downloadRosterCsv(true)">' + IC.download + ' 下載匿名名冊（CSV）</button>' : '')
           + '<button type="button" class="btn btn-sm" onclick="window._downloadRosterCsv(false)">' + IC.download + ' 下載 Excel 用 CSV</button>'
           + '<button type="button" class="btn btn-primary btn-sm" onclick="window._printRoster()">' + IC.printer + ' 列印 A4 名冊</button>'
           + '</div></div>';
@@ -4462,13 +4474,13 @@
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = (CFG.SCHOOL_NAME || '') + '_' + view.catLabel + (masked ? '_去識別化' : '') + '_' + todayStr() + '.csv';
+        a.download = (CFG.SCHOOL_NAME || '') + '_' + view.catLabel + (masked ? '_匿名版' : '') + '_' + todayStr() + '.csv';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
         callApi('logRosterExport', { category: view.catLabel, method: '下載 CSV', masked: masked, count: view.rows.length });
-        showToast(masked ? '已下載去識別化 CSV' : '已下載 Excel 用 CSV');
+        showToast(masked ? '已下載匿名名冊 (CSV)' : '已下載 Excel 用 CSV');
       };
 
       window._printRoster = function () {
@@ -4528,11 +4540,11 @@
           var foldChevron = '<svg class="fold-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
           var reviewFoldCard = '<details class="card admin-fold anim-surface" style="border-color:' + (rev.isDue ? 'var(--color-warning-fg)' : 'var(--color-border-hairline)') + ';"' + (rev.isDue ? ' open' : '') + '>'
             + '<summary>'
-            + '  <span>季度健檢與逾時門檻設定（每 ' + esc(rev.cycleDays || 90) + ' 天）</span>'
+            + '  <span>定期檢視與逾時提醒設定（每 ' + esc(rev.cycleDays || 90) + ' 天）</span>'
             + '  <span class="fold-right"><span class="badge ' + (rev.isDue ? 'badge-warning' : 'badge-success') + '">距上次 ' + esc(rev.daysSince || 0) + ' 天</span>' + foldChevron + '</span>'
             + '</summary>'
             + '<div style="display:flex;justify-content:flex-end;margin-bottom:10px;">'
-            + '  <button type="button" class="btn btn-sm" onclick="window._copyAiReviewPack()">一鍵複製 AI 季度健檢包</button>'
+            + '  <button type="button" class="btn btn-sm" onclick="window._copyAiReviewPack()">一鍵複製 AI 定期檢視包</button>'
             + '</div>'
             + '<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:12px;">'
             + '  <label><input type="checkbox" class="rv-chk" value="名冊更新"> 名冊與人員更新</label>'
@@ -4549,9 +4561,9 @@
             + '</div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
             + '  <input id="rvSummary" class="input" style="flex:1;min-width:220px;" placeholder="輸入本季調整說明...">'
-            + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._saveQuarterly()">完成並儲存本季健檢</button>'
+            + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._saveQuarterly()">完成並儲存本次檢視</button>'
             + '</div>'
-            + (revLogs ? '<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>日期</th><th>執行者</th><th>檢核項目</th><th>修正摘要</th><th>下次健檢日</th></tr></thead><tbody>' + revLogs + '</tbody></table></div>' : '')
+            + (revLogs ? '<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>日期</th><th>執行者</th><th>檢核項目</th><th>修正摘要</th><th>下次檢視日</th></tr></thead><tbody>' + revLogs + '</tbody></table></div>' : '')
             + '</details>';
           var stratFoldCard = '<details class="card admin-fold">'
             + '<summary><span>學生輔導策略庫（亦可直接於試算表編修）</span>' + foldChevron + '</summary>'
@@ -5095,7 +5107,7 @@
       window._saveQuarterly = function () {
         var checked = Array.prototype.slice.call(document.querySelectorAll('.rv-chk:checked')).map(function (c) { return c.value; }).join('、');
         callApi('saveQuarterlyReview', {
-          checkedItems: checked || '例行健檢',
+          checkedItems: checked || '例行定期檢視',
           summary: document.getElementById('rvSummary').value.trim(),
           thresholds: {
             overdueMin: Number(document.getElementById('rvOverdue').value),
@@ -5104,16 +5116,16 @@
             consecWeeks: Number(document.getElementById('rvWeeks').value)
           }
         }).then(function (r) {
-          if (r && r.ok) { showToast('已存檔本季健檢紀錄，下次提醒：' + r.nextDate); loadAdminPanel(true); }
+          if (r && r.ok) { showToast('已存檔本次定期檢視紀錄，下次提醒：' + r.nextDate); loadAdminPanel(true); }
         });
       };
       window._copyAiReviewPack = function () {
         if (!window.ClubAnalytics) return;
         var txt = window.ClubAnalytics.buildAiQuarterlyPrompt(state.analyticsData, state.reviewData, CFG.SCHOOL_NAME);
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(function () { showToast('已複製去識別化 AI 健檢包，可直接貼給 AI 分析'); });
+          navigator.clipboard.writeText(txt).then(function () { showToast('已複製匿名 AI 定期檢視包，可直接貼給 AI 分析'); });
         } else {
-          openModal('複製 AI 季度健檢包', '<textarea class="textarea" rows="12">' + esc(txt) + '</textarea>',
+          openModal('複製 AI 定期檢視包', '<textarea class="textarea" rows="12">' + esc(txt) + '</textarea>',
             '<button type="button" class="btn btn-primary" onclick="window._closeModal()">關閉</button>');
         }
       };
