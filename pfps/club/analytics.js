@@ -271,7 +271,7 @@
         return '<tr><td><button type="button" class="trk-student-btn" style="color:#1F3F49;font-weight:600;text-decoration:underline;" onclick="window._openTrajectory(\'' + esc(x.className) + '\',\'' + esc(x.name) + '\')">' + esc(x.className) + ' ' + esc(x.name) + '</button></td>'
           + '<td class="tabular">' + x.absences + '</td><td class="tabular">' + x.missRate + '%</td>'
           + '<td><span class="badge ' + (x.level === '高關注' ? 'badge-danger' : 'badge-warning') + '">' + esc(x.level) + '</span></td></tr>';
-      }).join('') : '<tr><td colspan="4" style="color:#4B5B65;">目前無達關懷提醒門檻之學生</td></tr>') + '</tbody></table>';
+      }).join('') : '<tr><td colspan="4" style="color:#4B5B65;">目前沒有需要特別留意的學生</td></tr>') + '</tbody></table>';
     var r1Note = '<strong>統計說明：</strong>綜合未請假缺席次數、家長聯絡未接比例與曾自行返家紀錄整理而成。點擊學生姓名可查看聯絡方式與協助建議，此名單僅供行政與導師提早關懷聯繫使用。';
 
     // R2
@@ -325,7 +325,7 @@
         var sample = ((data.r4 && data.r4.lists && data.r4.lists[it.label]) || []).slice(0, 3).join('、') || '-';
         return '<tr><td>' + esc(it.label) + '</td><td class="tabular">' + it.value + '</td><td style="font-size:12px;">' + esc(sample) + '</td></tr>';
       }).join('') + '</tbody></table>';
-    var r4Note = '<strong>統計說明：</strong>僅針對所選期間內「已有點名紀錄之社團」學生進行分類（目前涵蓋 ' + (data.evaluatedStudentCount || 0) + ' 人），尚未開課點名的社團不強行計入；當學生累積兩次以上缺席時，點選學生姓名即可查看對應建議。';
+    var r4Note = '<strong>統計說明：</strong>僅針對所選期間內「已有點名紀錄之社團」學生進行分類（目前涵蓋 ' + (data.evaluatedStudentCount || 0) + ' 人），尚未開課點名的社團不列入計算；當學生累積兩次以上缺席時，點選學生姓名即可查看對應建議。';
 
     // R5
     var hmRows = (Array.isArray(data.r5Rows) && data.r5Rows.length) ? data.r5Rows : (isDemo ? ['體育動態', '音樂表演', '藝文靜態', '科技知性'] : null);
@@ -389,7 +389,7 @@
 
   function exportAnalyticsCsv(data, masked, schoolName) {
     var rows = (data && data.rawExportRows) || [];
-    var headers = ['日期', '星期', '社團', '班級', masked ? '匿名代碼' : '姓名', '狀態', '尋獲單位', '聯絡家長狀態', '結案去向', '總尋獲耗時分鐘'];
+    var headers = ['日期', '星期', '社團', '班級', masked ? '匿名代碼' : '姓名', '狀態', '尋獲單位', '聯絡家長狀態', '結案去向', '處理時間（分鐘）'];
     var idMap = {};
     var seq = 1;
     var lines = [headers.map(csvSafe).join(',')];
@@ -406,7 +406,7 @@
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = (schoolName || '') + '_課後社團分析資料' + (masked ? '_去識別化研究版' : '') + '.csv';
+    a.download = (schoolName || '') + '_課後社團分析資料' + (masked ? '_匿名統計表' : '') + '.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
