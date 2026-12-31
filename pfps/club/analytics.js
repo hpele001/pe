@@ -266,7 +266,7 @@
       { label: '優先關懷名單', value: r1High, display: r1High + ' 人', color: C.lava },
       { label: '持續留意名單', value: r1Mid, display: r1Mid + ' 人', color: C.ochre }
     ], 'r1-bar', '學生關懷提醒人數統計', C.lava);
-    var r1Tbl = '<table><thead><tr><th>學生（點擊看詳情）</th><th>缺席</th><th>未接比例</th><th>提醒等級</th></tr></thead><tbody>'
+    var r1Tbl = '<table><thead><tr><th>學生（點選看詳細資訊）</th><th>缺席</th><th>未接比例</th><th>提醒等級</th></tr></thead><tbody>'
       + ((data.r1 || []).length ? data.r1.map(function (x) {
         return '<tr><td><button type="button" class="trk-student-btn" style="color:#1F3F49;font-weight:600;text-decoration:underline;" onclick="window._openTrajectory(\'' + esc(x.className) + '\',\'' + esc(x.name) + '\')">' + esc(x.className) + ' ' + esc(x.name) + '</button></td>'
           + '<td class="tabular">' + x.absences + '</td><td class="tabular">' + x.missRate + '%</td>'
