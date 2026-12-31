@@ -3848,7 +3848,7 @@
             + '    <div class="weekly-grid">' + weekHtml + '</div>'
             + upLeaveHtml
             + '    <div class="layer-title" style="margin-top:16px;">本學期缺席與尋獲紀錄</div>'
-            + '    <div class="table-wrap"><table><thead><tr><th>日期</th><th>社團</th><th>尋獲／去向</th><th>耗時</th></tr></thead><tbody>' + tlHtml + '</tbody></table></div>'
+            + '    <div class="table-wrap"><table><thead><tr><th>日期</th><th>社團</th><th>尋獲／去向</th><th>處理時間</th></tr></thead><tbody>' + tlHtml + '</tbody></table></div>'
             + (barChart ? '<div class="layer-title" style="margin-top:16px;">高頻尋獲地點統計</div>' + barChart : '')
             + guidanceHtml
             + '  </div>'
@@ -3983,7 +3983,7 @@
           + '        <div style="font-size:12px;color:var(--color-text-secondary);" class="tabular">' + subMeta + '</div></div>'
           + '      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">'
           + ((state.user && state.user.role === '管理員') ? ('<button type="button" class="btn btn-sm" onclick="window._openClubEnrollAdmin(\'' + esc(cl.clubId || '') + '\')">編輯名單</button>') : '')
-          + '        <button type="button" class="btn btn-sm ' + (dr.proxyMode ? 'btn-primary' : '') + '" onclick="window._toggleClubProxyMode()">' + (dr.proxyMode ? '回到純檢視' : '緊急代點名') + '</button>'
+          + '        <button type="button" class="btn btn-sm ' + (dr.proxyMode ? 'btn-primary' : '') + '" onclick="window._toggleClubProxyMode()">' + (dr.proxyMode ? '結束代點名' : '緊急代點名') + '</button>'
           + '        <button type="button" class="btn btn-sm" onclick="window._closeDrawer()">' + IC.close + '</button>'
           + '      </div>'
           + '    </div>'
@@ -3996,7 +3996,7 @@
           + '      <span class="badge badge-danger">缺席 ' + esc(sum.absent) + '</span>'
           + '    </div>'
           +      modeBanner
-          + '    <div class="table-wrap"><table><thead><tr>' + (dr.proxyMode ? '<th style="width:108px;text-align:center;">操作</th>' : '') + '<th style="width:52px;">座號</th><th>班級姓名（點選看軌跡）</th><th>目前狀態</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>'
+          + '    <div class="table-wrap"><table><thead><tr>' + (dr.proxyMode ? '<th style="width:108px;text-align:center;">操作</th>' : '') + '<th style="width:52px;">座號</th><th>班級姓名（點選看詳細資訊）</th><th>目前狀態</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>'
           +      footerHtml
           + '  </div>'
           + '</div>';
@@ -4123,7 +4123,7 @@
                 + '<td class="tabular">' + (r.totalMins ? esc(r.totalMins) + ' 分' : '-') + '</td><td>' + esc(r.note || '') + '</td></tr>';
             }).join('')
             : '<tr><td colspan="8" style="text-align:center;color:var(--color-text-secondary);padding:24px;">查無符合條件的紀錄</td></tr>';
-          tableHtml = '<table><thead><tr><th>日期</th><th>社團</th><th>班級姓名</th><th>結果</th><th>尋獲單位</th><th>值班老師</th><th>耗時</th><th>備註</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
+          tableHtml = '<table><thead><tr><th>日期</th><th>社團</th><th>班級姓名</th><th>結果</th><th>尋獲單位</th><th>值班老師</th><th>處理時間</th><th>備註</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
         }
 
         return ''
@@ -4164,7 +4164,7 @@
         }
         return {
           title: '缺席追蹤明細',
-          headers: ['日期', '社團', '班級', '姓名', '結果', '尋獲單位', '值班老師', '耗時分鐘', '備註'],
+          headers: ['日期', '社團', '班級', '姓名', '結果', '尋獲單位', '值班老師', '處理時間（分鐘）', '備註'],
           rows: state.historyRows.map(function (r) {
             return [r.dateStr, r.clubName, r.className, r.name, r.voided ? '已作廢' : (r.closingReason || r.status), r.foundUnit, r.handler, r.totalMins, r.note];
           })
@@ -4624,7 +4624,7 @@
 
           var an = opts.adminNotice || {};
           var noticeCard = '<div class="card anim-surface" style="margin-bottom:16px;">'
-            + '<div class="layer-title" style="margin:0 0 6px;">本期行政公告與諮詢窗口（同步顯示於社團老師端與值班中控台）</div>'
+            + '<div class="layer-title" style="margin:0 0 6px;">本期行政公告與諮詢窗口（顯示於社團老師端與值班畫面）</div>'
             + '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">留空並儲存即可隱藏公告條。方便老師現場回覆家長報名期限、開課日期與分機窗口。</div>'
             + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">'
             + '  <input id="admNoticeTitle" class="input" placeholder="公告標題（如 116寒假營與115-2社團資訊）" value="' + esc(an.title || '') + '">'
@@ -4642,7 +4642,7 @@
             + '</div>';
 
           var healthCard = '<div class="card anim-surface" style="margin-bottom:16px;">'
-            + '<div class="layer-title" style="margin:0 0 6px;">全校名冊同步與開課前體檢</div>'
+            + '<div class="layer-title" style="margin:0 0 6px;">重新讀取名冊與開課前檢查</div>'
             + '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">若直接於試算表更新名冊或參數，可按「重新讀取最新名冊」立即套用；開課前可一鍵檢查師生聯絡電話與班級分機。</div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
             + '  <button type="button" class="btn btn-primary btn-sm" onclick="window._reloadRoster()">重新讀取最新名冊</button>'
@@ -4672,7 +4672,7 @@
             + '</details>';
 
           var logFoldCard = '<details class="card admin-fold">'
-            + '<summary><span>安全稽核紀錄（最近 25 筆）</span>' + foldChevron + '</summary>'
+            + '<summary><span>系統操作紀錄（最近 25 筆）</span>' + foldChevron + '</summary>'
             + '<div class="table-wrap"><table><thead><tr><th>時間</th><th>操作者</th><th>動作</th><th>對象</th><th>結果</th></tr></thead><tbody>' + logRows + '</tbody></table></div>'
             + '</details>';
 
@@ -4854,7 +4854,7 @@
         }).filter(function (x) { return x.name; });
         callApi('saveTermSettings', { termMode: mode, termSchedules: list }).then(function (r) {
           if (r && r.ok) {
-            showToast('已儲存期別設定，社團與去向已同步切換');
+            showToast('已儲存期別設定，社團與去向已更新');
             state.adminCache = null;
             state.rosterData = null;
             state.analyticsData = null;
@@ -4926,7 +4926,7 @@
           + '  <div class="modal" style="max-width:780px;width:95vw;max-height:88vh;overflow-y:auto;">'
           + '    <div class="modal-head">'
           + '      <div><h3 style="margin:0 0 4px;">社團名冊管理</h3>'
-          + '        <div style="font-size:12px;color:var(--color-text-secondary);">目前在籍 ' + (res.active || []).length + ' 人｜已退社 ' + (res.withdrawn || []).length + ' 人（異動會即時同步並留下稽核紀錄）</div></div>'
+          + '        <div style="font-size:12px;color:var(--color-text-secondary);">目前在籍 ' + (res.active || []).length + ' 人｜已退社 ' + (res.withdrawn || []).length + ' 人（異動會立即更新並留下操作紀錄）</div></div>'
           + '      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">'
           + '        <select class="select" style="width:auto;min-width:140px;" onchange="window._openClubEnrollAdmin(\'\', this.value)">' + termOpts + '</select>'
           + '        <select class="select" style="width:auto;min-width:165px;" onchange="window._openClubEnrollAdmin(this.value, \'' + esc(res.activeTerm || '') + '\')">' + (clubOpts || '<option value="">此期別尚無社團</option>') + '</select>'
